@@ -179,7 +179,7 @@
 
         async function loadAccidentData() {
             try {
-                const response = await fetch('http://localhost:8080/api/accidents');
+                const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
                 const accidents = await response.json();
                 
                 // 🟢 除錯：在 Console 印出資料結構，看看欄位名稱對不對
