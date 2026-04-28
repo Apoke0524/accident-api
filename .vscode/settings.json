@@ -1,0 +1,7 @@
+{
+    "chatgpt.commentCodeLensEnabled": false,
+    "java.debug.settings.onBuildFailureProceed": true,
+    "java.project.referencedLibraries": [
+        "lib/**/*.jar"
+    ]
+}
