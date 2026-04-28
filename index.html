@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高雄機車安全預警地圖</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; }
+        #map { width: 100vw; height: 100vh; }
+
+        /* 1. 狀態面板：移至右上方 (top 20px) */
+        #status {
+            position: fixed; 
+            top: 20px; 
+            right: 20px; 
+            z-index: 1000;
+            padding: 15px; 
+            border: 2px solid #2e7d32; 
+            border-radius: 12px;
+            font-family: 'Consolas', monospace; 
+            font-size: 14px; 
+            font-weight: bold;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+            min-width: 320px;
+            background: rgba(232, 245, 233, 0.95);
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        /* 2. 搜尋框：置中高級感 */
+        .leaflet-control-geocoder {
+            position: fixed !important;
+            top: 20px !important;
+            left: 50% !important;
+            transform: translateX(-50%) !important;
+            margin: 0 !important;
+            z-index: 1001;
+            width: 400px;
+            border-radius: 30px !important;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
+            border: 1px solid rgba(0,0,0,0.1) !important;
+        }
+
+        .leaflet-control-geocoder form input {
+            font-size: 16px !important;
+            padding: 12px 20px !important;
+            font-family: 'Microsoft JhengHei', sans-serif;
+        }
+
+        .cone-cluster {
+            background-image: url("alert.png");
+            background-size: contain;
+            background-repeat: no-repeat;
+            width: 40px !important; height: 40px !important;
+            background-color: transparent;
+        }
+        .cone-count {
+            display: block; width: 22px; height: 22px;
+            background: #d32f2f; color: white; border-radius: 50%;
+            text-align: center; font-size: 12px; line-height: 22px;
+            position: absolute; top: -5px; right: -5px;
+            border: 2px solid white; font-family: Arial, sans-serif;
+        }
+
+        .leaflet-routing-container { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="status">📡 系統初始化中...</div>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+    <script>
+        // --- 1. 地圖初始化 ---
+        const map = L.map('map', { zoomControl: false }).setView([22.7333, 120.2855], 15);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap | 事故資料來源：TDX'
+        }).addTo(map);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        const motoIcon = L.icon({
+            iconUrl: 'https://cdn-icons-png.flaticon.com/512/3721/3721619.png',
+            iconSize: [45, 45],
+            iconAnchor: [22, 45],
+            popupAnchor: [0, -50] 
+        });
+
+        let routingControl = null;
+
+        const markers = L.markerClusterGroup({
+            iconCreateFunction: function(cluster) {
+                return L.divIcon({
+                    html: `<div class="cone-cluster"><span class="cone-count">${cluster.getChildCount()}</span></div>`,
+                    className: 'custom-cluster-icon',
+                    iconSize: L.point(40, 40)
+                });
+            },
+            spiderfyOnMaxZoom: true,
+            zoomToBoundsOnClick: true
+        });
+
+        let userMarker = null;
+        let count = 0;
+
+        function startNavigation(destLat, destLng) {
+            if (routingControl) map.removeControl(routingControl);
+            if (!userMarker) { alert("尚未取得您的 GPS 定位！"); return; }
+            
+            const start = userMarker.getLatLng();
+
+            // 🟢 核心修改：定義自訂的路由引擎 (Router)
+            routingControl = L.Routing.control({
+                router: L.Routing.osrmv1({
+                    serviceUrl: 'https://router.project-osrm.org/route/v1',
+                    // 排除國道 (motorway) 與 收費路段 (toll)
+                    // 在台灣，收費路段幾乎等同於國道，這樣設定最保險
+                    urlParameters: {
+                        exclude: 'motorway,toll'
+                    }
+                }),
+                waypoints: [
+                    L.latLng(start.lat, start.lng),
+                    L.latLng(destLat, destLng)
+                ],
+                // 隱藏起點標記 (維持你之前的要求)
+                createMarker: function(i, wp) {
+                    if (i === 0) return null; 
+                    return L.marker(wp.latLng);
+                },
+                lineOptions: { styles: [{ color: '#3388ff', opacity: 0.7, weight: 6 }] },
+                addWaypoints: false,
+                draggableWaypoints: false,
+                fitSelectedRoutes: true
+            }).addTo(map);
+
+            map.closePopup(); 
+        }
+
+        const geocoder = L.Control.geocoder({
+            defaultMarkGeocode: false,
+            placeholder: "事故預警系統", 
+            errorMessage: "找不到地點"
+        })
+        .on('markgeocode', function(e) {
+            const center = e.geocode.center;
+            map.setView(center, 16);
+            startNavigation(center.lat, center.lng);
+            
+            // 這裡的搜尋結果氣泡也整合了按鈕
+            const popupHTML = `
+                <div style="display: flex; flex-direction: column; min-width: 150px;">
+                    <div style="font-weight: bold; margin-bottom: 8px;">${e.geocode.name}</div>
+                    <div style="display: flex; justify-content: flex-end;">
+                        <button onclick="startNavigation(${center.lat}, ${center.lng})" 
+                                style="padding: 5px 10px; background: #007bff; color: white; border: none; border-radius: 4px; font-size: 12px; cursor: pointer;">
+                            🚗 開始導航
+                        </button>
+                    </div>
+                </div>
+            `;
+            L.marker(center).addTo(map).bindPopup(popupHTML).openPopup();
+        })
+        .addTo(map);
+
+        async function loadAccidentData() {
+            try {
+                const response = await fetch('http://localhost:8080/api/accidents');
+                const accidents = await response.json();
+                
+                // 🟢 除錯：在 Console 印出資料結構，看看欄位名稱對不對
+                console.log("📡 API 回傳原始資料:", accidents);
+
+                // 如果資料為空，直接中斷
+                if (!accidents || accidents.length === 0) {
+                    console.warn("⚠️ API 回傳了空陣列！");
+                    return;
+                }
+
+                // 先清除舊的標記，避免重複載入
+                markers.clearLayers();
+
+                accidents.forEach(acc => {
+                    // 🟢 相容性檢查：同時檢查 lat/lng 與 latitude/longitude
+                    const lat = acc.lat || acc.latitude;
+                    const lng = acc.lng || acc.longitude;
+
+                    if (lat && lng) {
+                        const color = (acc.type === 'A1') ? '#ff0000' : '#0000ff';
+                        const typeLabel = (acc.type === 'A1') ? '🔴 A1 死亡' : '🔵 A2 受傷';
+                        
+                        const marker = L.circleMarker([lat, lng], {
+                            radius: 8, 
+                            fillColor: color, 
+                            color: "#fff",
+                            weight: 2, 
+                            fillOpacity: 0.8
+                        }).bindPopup(`<b>${typeLabel}</b><br>地點：${acc.site || '未知地點'}`);
+
+                        markers.addLayer(marker);
+                    }
+                });
+
+                // 🟢 確保聚合層有加到地圖上
+                if (!map.hasLayer(markers)) {
+                    map.addLayer(markers);
+                }
+                
+                console.log(`✅ 成功載入 ${markers.getLayers().length} 個事故點！`);
+
+            } catch (err) {
+                console.error("❌ API 連線或資料解析錯誤:", err);
+                const statusDiv = document.getElementById('status');
+                statusDiv.style.backgroundColor = "#ffebee";
+                statusDiv.innerHTML = "⚠️ API 連線失敗，請檢查 Java Backend 是否正常";
+            }
+        }
+
+        function updatePosition() {
+            count++;
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const { latitude, longitude, speed } = pos.coords;
+                const statusDiv = document.getElementById('status');
+                
+                statusDiv.style.backgroundColor = "rgba(232, 245, 233, 0.95)";
+                statusDiv.style.borderColor = "#2e7d32";
+                statusDiv.style.color = "#1b5e20";
+                
+                statusDiv.innerHTML = `
+                    [#${count}] 定位正常<br>
+                    緯度: ${latitude.toFixed(6)}<br>
+                    經度: ${longitude.toFixed(6)}<br>
+                    速度: ${speed ? (speed * 3.6).toFixed(1) : 0} km/h
+                `;
+
+                if (userMarker) {
+                    userMarker.setLatLng([latitude, longitude]);
+                } else {
+                    userMarker = L.marker([latitude, longitude], { icon: motoIcon })
+                                  .addTo(map)
+                                  .bindPopup("你的位置"); 
+                    map.flyTo([latitude, longitude], 16);
+                }
+            }, (err) => {
+                const statusDiv = document.getElementById('status');
+                statusDiv.style.backgroundColor = "rgba(255, 235, 238, 0.95)";
+                statusDiv.style.borderColor = "#c62828";
+                statusDiv.style.color = "#b71c1c";
+                statusDiv.innerText = `定位失敗: ${err.message}`;
+            }, { enableHighAccuracy: true });
+        }
+
+        loadAccidentData();
+        setInterval(updatePosition, 3000);
+        updatePosition();
+    </script>
+</body>
+</html>
