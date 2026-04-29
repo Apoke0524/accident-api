@@ -32,17 +32,13 @@
         @media (max-width: 768px) {
             .leaflet-control-geocoder { width: 90% !important; top: 15px !important; }
             #status { top: auto; bottom: 25px; left: 50%; right: auto; transform: translateX(-50%); min-width: 85%; padding: 12px; font-size: 13px; text-align: center; z-index: 1002; }
-            
-            /* 💡 這裡把原本的 130px 改成 160px，讓整組按鈕再往上提一點 */
             .leaflet-bottom.leaflet-right { bottom: 160px !important; }
-            
             .leaflet-control-attribution { font-size: 8px !important; background: rgba(255, 255, 255, 0.5) !important; margin: 0 !important; line-height: 1.2 !important; }
             .leaflet-control-zoom, .leaflet-control-custom { z-index: 9999 !important; }
         }
     </style>
 </head>
 <body>
-
     <div id="status">📡 系統初始化中...</div>
     <div id="map"></div>
 
@@ -58,48 +54,33 @@
 
         let latestPosition = null;
         let isFollowMode = true; 
+        let userMarker = null;
+        let updateCount = 0;
 
-        // 1. 建立自訂的 Leaflet 控件 (定位按鈕)
         L.Control.Locate = L.Control.extend({
             onAdd: function(map) {
                 const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
                 const btn = L.DomUtil.create('a', '', container);
-                btn.innerHTML = '🎯';
-                btn.href = '#';
-                btn.title = '回我的位置';
-                btn.style.fontSize = '18px';
-                btn.style.lineHeight = '30px';
-                btn.style.textAlign = 'center';
-                btn.style.textDecoration = 'none';
-                
+                btn.innerHTML = '🎯'; btn.href = '#'; btn.title = '回我的位置';
+                btn.style.fontSize = '18px'; btn.style.lineHeight = '30px'; btn.style.textAlign = 'center'; btn.style.textDecoration = 'none';
                 L.DomEvent.on(btn, 'click', function(e) {
-                    L.DomEvent.stopPropagation(e);
-                    L.DomEvent.preventDefault(e);
+                    L.DomEvent.stopPropagation(e); L.DomEvent.preventDefault(e);
                     isFollowMode = true;
                     if (latestPosition) {
                         const { latitude, longitude } = latestPosition.coords;
                         map.flyTo([latitude, longitude], 17);
                     }
-                    console.log("重新鎖定跟隨模式 🛰️");
                 });
                 return container;
             }
         });
 
-        // 2. 將定位按鈕加入地圖 (放在右下角)
         new L.Control.Locate({ position: 'bottomright' }).addTo(map);
-        
-        // 3. 將內建的縮放按鈕加入地圖 (它會自動排在定位按鈕的正下方)
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        const motoIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3721/3721619.png', iconSize: [45, 45], iconAnchor: [22, 45], popupAnchor: [0, -50] });
-        let routingControl = null;
-        let userMarker = null;
-        let updateCount = 0;
+        const motoIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3721/3721619.png', iconSize: [45, 45], iconAnchor: [22, 45] });
 
-        map.on('dragstart', () => {
-            isFollowMode = false;
-        });
+        map.on('dragstart', () => { isFollowMode = false; });
 
         const markers = L.markerClusterGroup({
             iconCreateFunction: (cluster) => L.divIcon({ html: `<div class="cone-cluster"><span class="cone-count">${cluster.getChildCount()}</span></div>`, className: 'custom-cluster-icon', iconSize: L.point(40, 40) })
@@ -131,23 +112,15 @@
                     statusDiv.innerHTML = `[#${updateCount}] 🛰️ 正在搜尋 GPS 訊號...`;
                     return;
                 }
-
                 const { latitude, longitude, speed } = latestPosition.coords;
                 const displaySpeed = speed ? Math.round(speed * 3.6) : 0;
-                
                 statusDiv.style.backgroundColor = isFollowMode ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
-                statusDiv.innerHTML = `[#${updateCount}] ${isFollowMode ? "中心鎖定中" : "自由瀏覽"} ${isFollowMode ? "🟢" : "📍"}<br>時速: ${displaySpeed} km/h`;
+                statusDiv.innerHTML = `[#${updateCount}] ${isFollowMode ? "中心鎖定中" : "自由瀏覽"}<br>時速: ${displaySpeed} km/h`;
 
-                if (userMarker) {
-                    userMarker.setLatLng([latitude, longitude]);
-                } else {
-                    userMarker = L.marker([latitude, longitude], { icon: motoIcon }).addTo(map);
-                    map.flyTo([latitude, longitude], 17);
-                }
+                if (userMarker) { userMarker.setLatLng([latitude, longitude]); }
+                else { userMarker = L.marker([latitude, longitude], { icon: motoIcon }).addTo(map); map.flyTo([latitude, longitude], 17); }
 
-                if (isFollowMode) {
-                    map.panTo([latitude, longitude]);
-                }
+                if (isFollowMode) { map.panTo([latitude, longitude]); }
             }, 1000);
         }
 
