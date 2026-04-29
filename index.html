@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>高雄機車安全預警地圖</title>
+    <title>高雄機車安全預警導航</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -15,62 +15,30 @@
         body { margin: 0; padding: 0; overflow: hidden; }
         #map { width: 100vw; height: 100vh; }
 
-        /* 1. 狀態面板：移至右上方 (top 20px) */
         #status {
-            position: fixed; 
-            top: 20px; 
-            right: 20px; 
-            z-index: 1000;
-            padding: 15px; 
-            border: 2px solid #2e7d32; 
-            border-radius: 12px;
-            font-family: 'Consolas', monospace; 
-            font-size: 14px; 
-            font-weight: bold;
-            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
-            min-width: 320px;
-            background: rgba(232, 245, 233, 0.95);
-            transition: all 0.3s ease;
-            white-space: nowrap;
+            position: fixed; top: 20px; right: 20px; z-index: 1000;
+            padding: 15px; border: 2px solid #2e7d32; border-radius: 12px;
+            font-family: 'Consolas', monospace; font-size: 14px; font-weight: bold;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2); min-width: 320px;
+            background: rgba(232, 245, 233, 0.95); transition: all 0.3s ease; white-space: nowrap;
         }
 
-        /* 2. 搜尋框：置中高級感 */
-        .leaflet-control-geocoder {
-            position: fixed !important;
-            top: 20px !important;
-            left: 50% !important;
-            transform: translateX(-50%) !important;
-            margin: 0 !important;
-            z-index: 1001;
-            width: 400px;
-            border-radius: 30px !important;
-            overflow: hidden;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
-            border: 1px solid rgba(0,0,0,0.1) !important;
-        }
-
-        .leaflet-control-geocoder form input {
-            font-size: 16px !important;
-            padding: 12px 20px !important;
-            font-family: 'Microsoft JhengHei', sans-serif;
-        }
-
-        .cone-cluster {
-            background-image: url("alert.png");
-            background-size: contain;
-            background-repeat: no-repeat;
-            width: 40px !important; height: 40px !important;
-            background-color: transparent;
-        }
-        .cone-count {
-            display: block; width: 22px; height: 22px;
-            background: #d32f2f; color: white; border-radius: 50%;
-            text-align: center; font-size: 12px; line-height: 22px;
-            position: absolute; top: -5px; right: -5px;
-            border: 2px solid white; font-family: Arial, sans-serif;
-        }
-
+        .leaflet-control-geocoder { position: fixed !important; top: 20px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 1001; width: 400px; border-radius: 30px !important; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; border: 1px solid rgba(0,0,0,0.1) !important; }
+        .leaflet-control-geocoder form input { font-size: 16px !important; padding: 12px 20px !important; font-family: 'Microsoft JhengHei', sans-serif; }
+        .cone-cluster { background-image: url("alert.png"); background-size: contain; background-repeat: no-repeat; width: 40px !important; height: 40px !important; background-color: transparent; }
+        .cone-count { display: block; width: 22px; height: 22px; background: #d32f2f; color: white; border-radius: 50%; text-align: center; font-size: 12px; line-height: 22px; position: absolute; top: -5px; right: -5px; border: 2px solid white; font-family: Arial, sans-serif; }
         .leaflet-routing-container { display: none; }
+
+        @media (max-width: 768px) {
+            .leaflet-control-geocoder { width: 90% !important; top: 15px !important; }
+            #status { top: auto; bottom: 25px; left: 50%; right: auto; transform: translateX(-50%); min-width: 85%; padding: 12px; font-size: 13px; text-align: center; z-index: 1002; }
+            
+            /* 💡 這裡把原本的 130px 改成 160px，讓整組按鈕再往上提一點 */
+            .leaflet-bottom.leaflet-right { bottom: 160px !important; }
+            
+            .leaflet-control-attribution { font-size: 8px !important; background: rgba(255, 255, 255, 0.5) !important; margin: 0 !important; line-height: 1.2 !important; }
+            .leaflet-control-zoom, .leaflet-control-custom { z-index: 9999 !important; }
+        }
     </style>
 </head>
 <body>
@@ -84,189 +52,107 @@
     <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
 
     <script>
-        // --- 1. 地圖初始化 ---
-        const map = L.map('map', { zoomControl: false }).setView([22.7333, 120.2855], 15);
-        
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap | 事故資料來源：TDX'
-        }).addTo(map);
+        const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([22.7333, 120.2855], 15);
+        L.control.attribution({ position: 'bottomleft' }).addTo(map);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
+        let latestPosition = null;
+        let isFollowMode = true; 
+
+        // 1. 建立自訂的 Leaflet 控件 (定位按鈕)
+        L.Control.Locate = L.Control.extend({
+            onAdd: function(map) {
+                const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
+                const btn = L.DomUtil.create('a', '', container);
+                btn.innerHTML = '🎯';
+                btn.href = '#';
+                btn.title = '回我的位置';
+                btn.style.fontSize = '18px';
+                btn.style.lineHeight = '30px';
+                btn.style.textAlign = 'center';
+                btn.style.textDecoration = 'none';
+                
+                L.DomEvent.on(btn, 'click', function(e) {
+                    L.DomEvent.stopPropagation(e);
+                    L.DomEvent.preventDefault(e);
+                    isFollowMode = true;
+                    if (latestPosition) {
+                        const { latitude, longitude } = latestPosition.coords;
+                        map.flyTo([latitude, longitude], 17);
+                    }
+                    console.log("重新鎖定跟隨模式 🛰️");
+                });
+                return container;
+            }
+        });
+
+        // 2. 將定位按鈕加入地圖 (放在右下角)
+        new L.Control.Locate({ position: 'bottomright' }).addTo(map);
+        
+        // 3. 將內建的縮放按鈕加入地圖 (它會自動排在定位按鈕的正下方)
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        const motoIcon = L.icon({
-            iconUrl: 'https://cdn-icons-png.flaticon.com/512/3721/3721619.png',
-            iconSize: [45, 45],
-            iconAnchor: [22, 45],
-            popupAnchor: [0, -50] 
-        });
-
+        const motoIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3721/3721619.png', iconSize: [45, 45], iconAnchor: [22, 45], popupAnchor: [0, -50] });
         let routingControl = null;
+        let userMarker = null;
+        let updateCount = 0;
+
+        map.on('dragstart', () => {
+            isFollowMode = false;
+        });
 
         const markers = L.markerClusterGroup({
-            iconCreateFunction: function(cluster) {
-                return L.divIcon({
-                    html: `<div class="cone-cluster"><span class="cone-count">${cluster.getChildCount()}</span></div>`,
-                    className: 'custom-cluster-icon',
-                    iconSize: L.point(40, 40)
-                });
-            },
-            spiderfyOnMaxZoom: true,
-            zoomToBoundsOnClick: true
+            iconCreateFunction: (cluster) => L.divIcon({ html: `<div class="cone-cluster"><span class="cone-count">${cluster.getChildCount()}</span></div>`, className: 'custom-cluster-icon', iconSize: L.point(40, 40) })
         });
-
-        let userMarker = null;
-        let count = 0;
-
-        function startNavigation(destLat, destLng) {
-            if (routingControl) map.removeControl(routingControl);
-            if (!userMarker) { alert("尚未取得您的 GPS 定位！"); return; }
-            
-            const start = userMarker.getLatLng();
-
-            // 🟢 核心修改：定義自訂的路由引擎 (Router)
-            routingControl = L.Routing.control({
-                router: L.Routing.osrmv1({
-                    serviceUrl: 'https://router.project-osrm.org/route/v1',
-                    // 排除國道 (motorway) 與 收費路段 (toll)
-                    // 在台灣，收費路段幾乎等同於國道，這樣設定最保險
-                    urlParameters: {
-                        exclude: 'motorway,toll'
-                    }
-                }),
-                waypoints: [
-                    L.latLng(start.lat, start.lng),
-                    L.latLng(destLat, destLng)
-                ],
-                // 隱藏起點標記 (維持你之前的要求)
-                createMarker: function(i, wp) {
-                    if (i === 0) return null; 
-                    return L.marker(wp.latLng);
-                },
-                lineOptions: { styles: [{ color: '#3388ff', opacity: 0.7, weight: 6 }] },
-                addWaypoints: false,
-                draggableWaypoints: false,
-                fitSelectedRoutes: true
-            }).addTo(map);
-
-            map.closePopup(); 
-        }
-
-        const geocoder = L.Control.geocoder({
-            defaultMarkGeocode: false,
-            placeholder: "事故預警系統", 
-            errorMessage: "找不到地點"
-        })
-        .on('markgeocode', function(e) {
-            const center = e.geocode.center;
-            map.setView(center, 16);
-            startNavigation(center.lat, center.lng);
-            
-            // 這裡的搜尋結果氣泡也整合了按鈕
-            const popupHTML = `
-                <div style="display: flex; flex-direction: column; min-width: 150px;">
-                    <div style="font-weight: bold; margin-bottom: 8px;">${e.geocode.name}</div>
-                    <div style="display: flex; justify-content: flex-end;">
-                        <button onclick="startNavigation(${center.lat}, ${center.lng})" 
-                                style="padding: 5px 10px; background: #007bff; color: white; border: none; border-radius: 4px; font-size: 12px; cursor: pointer;">
-                            開始導航
-                        </button>
-                    </div>
-                </div>
-            `;
-            L.marker(center).addTo(map).bindPopup(popupHTML).openPopup();
-        })
-        .addTo(map);
 
         async function loadAccidentData() {
             try {
                 const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
                 const accidents = await response.json();
-                
-                // 🟢 除錯：在 Console 印出資料結構，看看欄位名稱對不對
-                console.log("📡 API 回傳原始資料:", accidents);
-
-                // 如果資料為空，直接中斷
-                if (!accidents || accidents.length === 0) {
-                    console.warn("⚠️ API 回傳了空陣列！");
-                    return;
-                }
-
-                // 先清除舊的標記，避免重複載入
-                markers.clearLayers();
-
                 accidents.forEach(acc => {
-                    // 🟢 相容性檢查：同時檢查 lat/lng 與 latitude/longitude
                     const lat = acc.lat || acc.latitude;
                     const lng = acc.lng || acc.longitude;
-
                     if (lat && lng) {
-                        const color = (acc.type === 'A1') ? '#ff0000' : '#0000ff';
-                        const typeLabel = (acc.type === 'A1') ? '🔴 A1 死亡' : '🔵 A2 受傷';
-                        
-                        const marker = L.circleMarker([lat, lng], {
-                            radius: 8, 
-                            fillColor: color, 
-                            color: "#fff",
-                            weight: 2, 
-                            fillOpacity: 0.8
-                        }).bindPopup(`<b>${typeLabel}</b><br>地點：${acc.site || '未知地點'}`);
-
+                        const marker = L.circleMarker([lat, lng], { radius: 8, fillColor: (acc.type === 'A1') ? '#ff0000' : '#0000ff', color: "#fff", weight: 2, fillOpacity: 0.8 });
                         markers.addLayer(marker);
                     }
                 });
-
-                // 🟢 確保聚合層有加到地圖上
-                if (!map.hasLayer(markers)) {
-                    map.addLayer(markers);
-                }
-                
-                console.log(`✅ 成功載入 ${markers.getLayers().length} 個事故點！`);
-
-            } catch (err) {
-                console.error("❌ API 連線或資料解析錯誤:", err);
-                const statusDiv = document.getElementById('status');
-                statusDiv.style.backgroundColor = "#ffebee";
-                statusDiv.innerHTML = "⚠️ API 連線失敗，請檢查 Java Backend 是否正常";
-            }
+                map.addLayer(markers);
+            } catch (err) { document.getElementById('status').innerHTML = "⚠️ API 連線失敗"; }
         }
 
-        function updatePosition() {
-            count++;
-            navigator.geolocation.getCurrentPosition((pos) => {
-                const { latitude, longitude, speed } = pos.coords;
-                const statusDiv = document.getElementById('status');
+        function startTracking() {
+            const statusDiv = document.getElementById('status');
+            navigator.geolocation.watchPosition((pos) => { latestPosition = pos; }, (err) => { console.warn(err); }, { enableHighAccuracy: true, maximumAge: 0 });
+
+            setInterval(() => {
+                updateCount++;
+                if (!latestPosition) {
+                    statusDiv.innerHTML = `[#${updateCount}] 🛰️ 正在搜尋 GPS 訊號...`;
+                    return;
+                }
+
+                const { latitude, longitude, speed } = latestPosition.coords;
+                const displaySpeed = speed ? Math.round(speed * 3.6) : 0;
                 
-                statusDiv.style.backgroundColor = "rgba(232, 245, 233, 0.95)";
-                statusDiv.style.borderColor = "#2e7d32";
-                statusDiv.style.color = "#1b5e20";
-                
-                statusDiv.innerHTML = `
-                    [#${count}] 定位正常<br>
-                    緯度: ${latitude.toFixed(6)}<br>
-                    經度: ${longitude.toFixed(6)}<br>
-                    速度: ${speed ? (speed * 3.6).toFixed(1) : 0} km/h
-                `;
+                statusDiv.style.backgroundColor = isFollowMode ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
+                statusDiv.innerHTML = `[#${updateCount}] ${isFollowMode ? "中心鎖定中" : "自由瀏覽"} ${isFollowMode ? "🟢" : "📍"}<br>時速: ${displaySpeed} km/h`;
 
                 if (userMarker) {
                     userMarker.setLatLng([latitude, longitude]);
                 } else {
-                    userMarker = L.marker([latitude, longitude], { icon: motoIcon })
-                                  .addTo(map)
-                                  .bindPopup("你的位置"); 
-                    map.flyTo([latitude, longitude], 16);
+                    userMarker = L.marker([latitude, longitude], { icon: motoIcon }).addTo(map);
+                    map.flyTo([latitude, longitude], 17);
                 }
-            }, (err) => {
-                const statusDiv = document.getElementById('status');
-                statusDiv.style.backgroundColor = "rgba(255, 235, 238, 0.95)";
-                statusDiv.style.borderColor = "#c62828";
-                statusDiv.style.color = "#b71c1c";
-                statusDiv.innerText = `定位失敗: ${err.message}`;
-            }, { enableHighAccuracy: true });
+
+                if (isFollowMode) {
+                    map.panTo([latitude, longitude]);
+                }
+            }, 1000);
         }
 
         loadAccidentData();
-        setInterval(updatePosition, 1000);
-        updatePosition();
+        startTracking();
     </script>
 </body>
 </html>
