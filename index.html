@@ -230,42 +230,42 @@
             }
         }
 
-        function updatePosition() {
+        navigator.geolocation.watchPosition((pos) => {
             count++;
-            navigator.geolocation.getCurrentPosition((pos) => {
-                const { latitude, longitude, speed } = pos.coords;
-                const statusDiv = document.getElementById('status');
-                
-                statusDiv.style.backgroundColor = "rgba(232, 245, 233, 0.95)";
-                statusDiv.style.borderColor = "#2e7d32";
-                statusDiv.style.color = "#1b5e20";
-                
-                statusDiv.innerHTML = `
-                    [#${count}] 定位正常<br>
-                    緯度: ${latitude.toFixed(6)}<br>
-                    經度: ${longitude.toFixed(6)}<br>
-                    速度: ${speed ? (speed * 3.6).toFixed(1) : 0} km/h
-                `;
+            const { latitude, longitude, speed } = pos.coords;
+            const statusDiv = document.getElementById('status');
 
-                if (userMarker) {
-                    userMarker.setLatLng([latitude, longitude]);
-                } else {
-                    userMarker = L.marker([latitude, longitude], { icon: motoIcon })
-                                  .addTo(map)
-                                  .bindPopup("你的位置"); 
-                    map.flyTo([latitude, longitude], 16);
-                }
-            }, (err) => {
-                const statusDiv = document.getElementById('status');
-                statusDiv.style.backgroundColor = "rgba(255, 235, 238, 0.95)";
-                statusDiv.style.borderColor = "#c62828";
-                statusDiv.style.color = "#b71c1c";
-                statusDiv.innerText = `定位失敗: ${err.message}`;
-            }, { enableHighAccuracy: true });
-        }
+            map.setView([latitude, longitude], 15);
+    
+            statusDiv.style.backgroundColor = "rgba(232, 245, 233, 0.95)";
+            statusDiv.style.borderColor = "#2e7d32";
+            statusDiv.style.color = "#1b5e20";
+            
+            statusDiv.innerHTML = `
+                [#${count}] 定位正常<br>
+                緯度: ${latitude.toFixed(6)}<br>
+                經度: ${longitude.toFixed(6)}<br>
+                速度: ${speed ? (speed * 3.6).toFixed(1) : 0} km/h
+            `;
+
+            if (userMarker) {
+                userMarker.setLatLng([latitude, longitude]);
+            } else {
+                userMarker = L.marker([latitude, longitude], { icon: motoIcon })
+                                .addTo(map)
+                                .bindPopup("你的位置"); 
+                map.flyTo([latitude, longitude], 16);
+            }
+        }, (err) => {
+            count++;
+            const statusDiv = document.getElementById('status');
+            statusDiv.style.backgroundColor = "rgba(255, 235, 238, 0.95)";
+            statusDiv.style.borderColor = "#c62828";
+            statusDiv.style.color = "#b71c1c";
+            statusDiv.innerText = `定位失敗: ${err.message}`;
+        }, { enableHighAccuracy: true });
 
         loadAccidentData();
-        setInterval(updatePosition, 1000);
         updatePosition();
     </script>
 </body>
