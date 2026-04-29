@@ -23,8 +23,21 @@
             background: rgba(232, 245, 233, 0.95); transition: all 0.3s ease; white-space: nowrap;
         }
 
-        .leaflet-control-geocoder { position: fixed !important; top: 20px !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 1001; width: 400px; border-radius: 30px !important; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; border: 1px solid rgba(0,0,0,0.1) !important; }
+        /* 搜尋框：電腦版樣式 */
+        .leaflet-control-geocoder { 
+            position: fixed !important; 
+            top: 20px !important; 
+            left: 50% !important; 
+            transform: translateX(-50%) !important; 
+            z-index: 1001; 
+            width: 400px; 
+            border-radius: 30px !important; 
+            overflow: hidden; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; 
+            border: 1px solid rgba(0,0,0,0.1) !important; 
+        }
         .leaflet-control-geocoder form input { font-size: 16px !important; padding: 12px 20px !important; font-family: 'Microsoft JhengHei', sans-serif; }
+        
         .cone-cluster { background-image: url("alert.png"); background-size: contain; background-repeat: no-repeat; width: 40px !important; height: 40px !important; background-color: transparent; }
         .cone-count { display: block; width: 22px; height: 22px; background: #d32f2f; color: white; border-radius: 50%; text-align: center; font-size: 12px; line-height: 22px; position: absolute; top: -5px; right: -5px; border: 2px solid white; font-family: Arial, sans-serif; }
         .leaflet-routing-container { display: none; }
@@ -55,8 +68,47 @@
         let latestPosition = null;
         let isFollowMode = true; 
         let userMarker = null;
+        let routingControl = null;
         let updateCount = 0;
 
+        // 💡 導航功能
+        function startNavigation(destLat, destLng) {
+            if (routingControl) map.removeControl(routingControl);
+            if (!latestPosition) return;
+            
+            const start = [latestPosition.coords.latitude, latestPosition.coords.longitude];
+
+            routingControl = L.Routing.control({
+                router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1', urlParameters: { exclude: 'motorway,toll' } }),
+                waypoints: [ L.latLng(start[0], start[1]), L.latLng(destLat, destLng) ],
+                createMarker: (i, wp) => (i === 0 ? null : L.marker(wp.latLng)),
+                lineOptions: { styles: [{ color: '#3388ff', opacity: 0.7, weight: 6 }] },
+                addWaypoints: false, draggableWaypoints: false, fitSelectedRoutes: true
+            }).addTo(map);
+        }
+
+        // 💡 重新加回搜尋框功能 (JS 初始化)
+        const geocoder = L.Control.geocoder({
+            defaultMarkGeocode: false,
+            placeholder: "搜尋地點...",
+            errorMessage: "找不到地點"
+        })
+        .on('markgeocode', function(e) {
+            const center = e.geocode.center;
+            map.setView(center, 16);
+            isFollowMode = false; // 搜尋時切換到自由瀏覽
+
+            const popupHTML = `
+                <div style="padding: 5px;">
+                    <b>${e.geocode.name}</b><br>
+                    <button onclick="startNavigation(${center.lat}, ${center.lng})" style="margin-top: 8px; cursor: pointer; background: #2e7d32; color: white; border: none; border-radius: 4px; padding: 4px 8px;">開始導航</button>
+                </div>`;
+            
+            L.marker(center).addTo(map).bindPopup(popupHTML).openPopup();
+        })
+        .addTo(map);
+
+        // 定位按鈕
         L.Control.Locate = L.Control.extend({
             onAdd: function(map) {
                 const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
