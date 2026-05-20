@@ -10,7 +10,7 @@ async function requestWakeLock() {
     try {
         if ('wakeLock' in navigator) {
             wakeLock = await navigator.wakeLock.request('screen');
-            console.log('💡 螢幕喚醒鎖已啟動，保持最高效能！');
+            console.log('螢幕喚醒鎖已啟動，保持最高效能！');
             document.addEventListener('visibilitychange', async () => {
                 if (wakeLock !== null && document.visibilityState === 'visible') {
                     wakeLock = await navigator.wakeLock.request('screen');
