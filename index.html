@@ -11,38 +11,11 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
     
-    <style>
-        body { margin: 0; padding: 0; overflow: hidden; }
-        #map { width: 100vw; height: 100vh; background: #f0f0f0; }
-
-        #status {
-            position: fixed; top: 20px; right: 20px; z-index: 1000;
-            padding: 15px; border: 2px solid #2e7d32; border-radius: 12px;
-            font-family: 'Consolas', monospace; font-size: 14px; font-weight: bold;
-            box-shadow: 0 6px 12px rgba(0,0,0,0.2); min-width: 280px;
-            background: rgba(232, 245, 233, 0.95); transition: all 0.3s ease;
-        }
-
-        .leaflet-control-geocoder { 
-            position: fixed !important; top: 20px !important; left: 50% !important; 
-            transform: translateX(-50%) !important; z-index: 1001; width: 400px; 
-            border-radius: 30px !important; overflow: hidden; 
-            box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; 
-        }
-        
-        .cone-cluster { background-image: url("alert.png"); background-size: contain; background-repeat: no-repeat; width: 40px !important; height: 40px !important; }
-        .cone-count { display: block; width: 22px; height: 22px; background: #d32f2f; color: white; border-radius: 50%; text-align: center; font-size: 12px; line-height: 22px; position: absolute; top: -5px; right: -5px; border: 2px solid white; }
-        .leaflet-routing-container { display: none; }
-
-        @media (max-width: 768px) {
-            .leaflet-control-geocoder { width: 90% !important; top: 15px !important; }
-            #status { top: auto; bottom: 25px; left: 50%; right: auto; transform: translateX(-50%); min-width: 85%; padding: 10px; font-size: 13px; text-align: center; }
-            .leaflet-bottom.leaflet-right { bottom: 160px !important; }
-        }
-    </style>
+    <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
-    <div id="status">📡 系統初始化中...</div>
+    <div id="status"> 系統初始中... </div>
     <div id="map"></div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -50,142 +23,10 @@
     <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
     <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
 
-    <script>
-        const statusDiv = document.getElementById('status');
-        const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([22.7333, 120.2855], 15);
-        
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-
-        let latestPosition = null;
-        let isFollowMode = true; 
-        let userMarker = null;
-        let routingControl = null;
-        let updateCount = 0;
-
-        const motoIcon = L.icon({ 
-            iconUrl: 'https://cdn-icons-png.flaticon.com/512/3721/3721619.png', 
-            iconSize: [45, 45], 
-            iconAnchor: [22, 45],
-            popupAnchor: [0, -40]
-        });
-
-        const markers = L.markerClusterGroup({
-            iconCreateFunction: (cluster) => L.divIcon({ html: `<div class="cone-cluster"><span class="cone-count">${cluster.getChildCount()}</span></div>`, className: 'custom-cluster-icon', iconSize: L.point(40, 40) })
-        });
-
-        // 💡 修正：精準對齊 API 實際回傳的 JSON 欄位名稱 (site)
-        async function loadAccidentData() {
-            try {
-                const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
-                const accidents = await response.json();
-                
-                accidents.forEach(acc => {
-                    const lat = parseFloat(acc.lat || acc.latitude);
-                    const lng = parseFloat(acc.lng || acc.longitude);
-                    
-                    if (!isNaN(lat) && !isNaN(lng)) {
-                        
-                        // ✨ 這裡改成對應 API 裡的 "site"
-                        const loc = acc.site || "無地址資料"; 
-                        
-                        // ✨ 目前你的 API 沒傳送時間，所以先給預設值
-                        const time = acc.date || acc.occurrence_date || "時間未標註"; 
-                        
-                        const type = acc.type || "A2";
-
-                        const color = (type === 'A1') ? '#ff0000' : '#0000ff';
-                        const marker = L.circleMarker([lat, lng], { 
-                            radius: 8, 
-                            fillColor: color, 
-                            color: "#fff", 
-                            weight: 2, 
-                            fillOpacity: 0.8 
-                        });
-                        
-                        marker.bindPopup(`
-                            <div style="font-size:14px; line-height:1.5;">
-                                <b style="color:${color};">${type === 'A1' ? '⚠️ A1 死亡事故' : 'ℹ️ A2 受傷事故'}</b><br>
-                                <b>地點：</b>${loc}<br>
-                            </div>
-                        `);
-                        markers.addLayer(marker);
-                    }
-                });
-                map.addLayer(markers);
-            } catch (err) { 
-                console.error(err);
-                document.getElementById('status').innerHTML = "⚠️ API 連線失敗"; 
-            }
-        }
-
-        function startTracking() {
-            navigator.geolocation.watchPosition((pos) => { 
-                latestPosition = pos; 
-                const { latitude, longitude } = pos.coords;
-                if (userMarker) { 
-                    userMarker.setLatLng([latitude, longitude]); 
-                } else { 
-                    userMarker = L.marker([latitude, longitude], { icon: motoIcon }).addTo(map); 
-                    map.flyTo([latitude, longitude], 17); 
-                }
-                if (isFollowMode) map.panTo([latitude, longitude]);
-            }, (err) => { 
-                if(err.code === 1) statusDiv.innerHTML = "❌ 請允許定位權限";
-            }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-
-            setInterval(() => {
-                updateCount++;
-                if (!latestPosition) {
-                    statusDiv.innerHTML = `[#${updateCount}] 🛰️ 正在搜尋 GPS...`;
-                    return;
-                }
-                const { speed, accuracy } = latestPosition.coords;
-                const displaySpeed = speed ? Math.round(speed * 3.6) : 0;
-                statusDiv.style.backgroundColor = isFollowMode ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
-                statusDiv.innerHTML = `[#${updateCount}] ${isFollowMode ? "中心鎖定" : "自由瀏覽"}<br>時速: ${displaySpeed} km/h | 誤差: ${Math.round(accuracy)}m`;
-            }, 1000);
-        }
-
-        // 搜尋框與導航邏輯保持不變
-        const geocoder = L.Control.geocoder({ defaultMarkGeocode: false, placeholder: "搜尋地點..." })
-        .on('markgeocode', function(e) {
-            const center = e.geocode.center;
-            map.setView(center, 16);
-            isFollowMode = false;
-            L.marker(center).addTo(map).bindPopup(`<b>${e.geocode.name}</b><br><button onclick="startNavigation(${center.lat}, ${center.lng})" style="margin-top:8px; cursor:pointer;">開始導航</button>`).openPopup();
-        }).addTo(map);
-
-        function startNavigation(destLat, destLng) {
-            if (routingControl) map.removeControl(routingControl);
-            if (!latestPosition) return;
-            routingControl = L.Routing.control({
-                router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
-                waypoints: [ L.latLng(latestPosition.coords.latitude, latestPosition.coords.longitude), L.latLng(destLat, destLng) ],
-                createMarker: (i, wp) => (i === 0 ? null : L.marker(wp.latLng)),
-                lineOptions: { styles: [{ color: '#3388ff', opacity: 0.7, weight: 6 }] },
-                addWaypoints: false, draggableWaypoints: false, fitSelectedRoutes: true
-            }).addTo(map);
-        }
-
-        L.Control.Locate = L.Control.extend({
-            onAdd: function(map) {
-                const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
-                const btn = L.DomUtil.create('a', '', container);
-                btn.innerHTML = '🎯'; btn.href = '#'; btn.style.fontSize = '18px'; btn.style.lineHeight = '30px'; btn.style.textAlign = 'center';
-                L.DomEvent.on(btn, 'click', function(e) {
-                    L.DomEvent.stop(e); isFollowMode = true;
-                    if (latestPosition) map.flyTo([latestPosition.coords.latitude, latestPosition.coords.longitude], 17);
-                });
-                return container;
-            }
-        });
-        new L.Control.Locate({ position: 'bottomright' }).addTo(map);
-        L.control.zoom({ position: 'bottomright' }).addTo(map);
-
-        map.on('dragstart', () => isFollowMode = false);
-
-        loadAccidentData();
-        startTracking();
-    </script>
+    <script src="JS/mapCore.js"></script> <!-- 地圖 -->
+    <script src="JS/accidentData.js"></script> <!-- 車禍資料 -->
+    <script src="JS/navigation.js"></script> <!-- 定位 -->
+    <script src="JS/geolocation.js"></script> <!-- 導航、路徑 -->
+    
 </body>
 </html>

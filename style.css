@@ -1,0 +1,37 @@
+body { margin: 0; padding: 0; overflow: hidden; }
+#map { width: 100vw; height: 100vh; background: #f0f0f0; }
+
+#status {
+    position: fixed; top: 20px; right: 20px; z-index: 1000;
+    padding: 15px; border: 2px solid #306e34; border-radius: 12px;
+    font-family: 'Consolas', monospace; font-size: 14px; font-weight: bold;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.2); min-width: 280px;
+    background: rgba(232, 245, 233, 0.95); transition: all 0.3s ease;
+}
+
+/*The dialog box for searching route */
+.leaflet-control-geocoder { 
+    position: fixed !important; top: 20px !important; left: 50% !important; 
+    transform: translateX(-50%) !important; z-index: 1001; width: 400px; 
+    border-radius: 30px !important; overflow: hidden; 
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; 
+} 
+
+/*引入內建移動動畫*/
+.leaflet-marker-icon {
+    transition: transform 1s linear !important;
+}
+
+/*The icon of accidential marking */
+.cone-cluster { background-image: url("alert.png"); background-size: contain; background-repeat: no-repeat; width: 40px !important; height: 40px !important; }
+/*The icon of counting the accident */
+.cone-count { display: block; width: 22px; height: 22px; background: #d32f2f; color: white; border-radius: 50%; text-align: center; font-size: 12px; line-height: 22px; position: absolute; top: -5px; right: -5px; border: 2px solid white; }
+.leaflet-routing-container { display: none; }
+
+/*RWD (for cellphone) */
+@media (max-width: 768px) {
+    .leaflet-control-geocoder { width: 90% !important; top: 15px !important; }
+    #status { top: auto; bottom: 25px; left: 50%; right: auto; transform: translateX(-50%); min-width: 85%; padding: 10px; font-size: 13px; text-align: center; }
+    .leaflet-bottom.leaflet-right { bottom: 160px !important; }
+}
+
