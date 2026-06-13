@@ -1,5 +1,15 @@
-// 搜尋框與導航邏輯保持不變
-const geocoder = L.Control.geocoder({ defaultMarkGeocode: false, placeholder: "搜尋地點..." })
+const customGeocoder = L.Control.Geocoder.nominatim({
+    geocodingQueryParams: {
+        'accept-language': 'zh-TW,zh;q=0.9', // 強制回傳繁體中文
+        'countrycodes': 'tw'                 // 鎖定只搜尋台灣\
+    }
+});
+
+const geocoder = L.Control.geocoder({ 
+    geocoder: customGeocoder,  
+    defaultMarkGeocode: false, 
+    placeholder: "搜尋台灣地點或地址..."
+})
 .on('markgeocode', function(e) {
     const center = e.geocode.center;
     map.setView(center, 16);

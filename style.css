@@ -1,539 +1,94 @@
-body { margin: 0; padding: 0; overflow: hidden; }
-#map { width: 100vw; height: 100vh; background: #f0f0f0; }
-
-#status {
-    position: fixed; top: 20px; right: 20px; z-index: 1000;
-    padding: 15px; border: 2px solid #306e34; border-radius: 12px;
-    font-family: 'Consolas', monospace; font-size: 14px; font-weight: bold;
-    box-shadow: 0 6px 12px rgba(0,0,0,0.2); min-width: 280px;
-    background: rgba(232, 245, 233, 0.95); transition: all 0.3s ease;
+/*基礎與全域設定 (Global & Base Map)*/
+body { 
+    margin: 0; 
+    padding: 0; 
+    overflow: hidden; 
 }
 
-.leaflet-control-geocoder { 
-    position: fixed !important; top: 20px !important; left: 50% !important; 
-    transform: translateX(-50%) !important; z-index: 1001; width: 400px; 
-    border-radius: 30px !important; overflow: hidden; 
-    box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; 
-} 
-
-.leaflet-marker-icon {
-    transition: transform 1s linear !important;
+#map { 
+    width: 100vw; 
+    height: 100vh; 
+    background: #f0f0f0; 
 }
 
-/*The icon of accidential marking */
-.cone-cluster { background-image: url("alert.png"); background-size: contain; background-repeat: no-repeat; width: 40px !important; height: 40px !important; }
-/*The icon of counting the accident */
-.cone-count { display: block; width: 22px; height: 22px; background: #d32f2f; color: white; border-radius: 50%; text-align: center; font-size: 12px; line-height: 22px; position: absolute; top: -5px; right: -5px; border: 2px solid white; }
-.leaflet-routing-container { display: none; }
-
-/*RWD (for cellphone) */
-@media (max-width: 768px) {
-    .leaflet-control-geocoder { width: 90% !important; top: 15px !important; }
-    #status { top: auto; bottom: 25px; left: 50%; right: auto; transform: translateX(-50%); min-width: 85%; padding: 10px; font-size: 13px; text-align: center; }
-    .leaflet-bottom.leaflet-right { bottom: 160px !important; }
+/* 隱藏預設的導航路線文字框 */
+.leaflet-routing-container { 
+    display: none; 
 }
 
-.top-left-report-icon-btn {
-    position: fixed;
-    top: 10px;
-    left: 10px;
-    z-index: 1000; 
-    
-    width: 34px;
-    height: 30px;
-    background-color: #721922; 
-    color: white;
-    border: none;
-    border-radius: 4px; 
-    
-    font-size: 20px; 
-    cursor: pointer;
-    box-shadow: 0 1px 5px rgba(0,0,0,0.65);
-    
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    
-    transition: background-color 0.2s;
+/*強制淺色*/
+:root {
+    color-scheme: light;
 }
 
-.top-left-report-icon-btn:hover {
-    background-color: #c82333;
+/* 機車顏色 */
+.smooth-moto-marker {
+    width: 56px !important;
+    height: 56px !important;
+    background: transparent !important;
+    border: none !important;
 }
 
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(8px); 
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    z-index: 999999;
+.anti-squish-wrapper {
+    width: 56px !important;
+    height: 56px !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
 }
 
-.modal-content {
-    background: white;
-    padding: 25px;
-    border-radius: 15px;
-    width: 85%;
-    max-width: 400px;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+.anti-squish-wrapper svg {
+    min-width: 56px !important;
+    min-height: 56px !important;
+    display: block !important;
 }
 
-.modal-content label { display: block; margin-top: 15px; font-weight: bold; }
-.modal-content select, .modal-content textarea {
-    width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box;
-}
-.modal-content textarea { height: 80px; resize: none; }
 
-.modal-buttons { display: flex; justify-content: space-between; margin-top: 20px; }
-.btn-submit { background-color: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
-.btn-cancel { background-color: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
-
-.picker-modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.8);
-    z-index: 10000;
-    justify-content: center;
-    align-items: center;
-}
-
-.picker-modal-content {
-    background: white;
-    width: 95%;
-    max-width: 500px;
-    border-radius: 15px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
-.picker-modal-header {
-    padding: 15px;
-    background: #343a40;
-    color: white;
-    text-align: center;
-    font-weight: bold;
-    font-size: 1.1rem;
-}
-
-.picker-map-container {
-    position: relative;
-    height: 400px;
-    width: 100%;
-}
-
-.picker-map-canvas {
-    height: 100%;
-    width: 100%;
-}
-
-.picker-pin-wrapper {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -100%);
-    z-index: 1000;
-    pointer-events: none;
-}
-
-.picker-pin-icon {
-    width: 25px;
-    height: 41px;
-}
-
-.picker-pin-shadow {
-    width: 12px;
-    height: 4px;
-    background: rgba(0, 0, 0, 0.4);
-    border-radius: 50%;
-    position: absolute;
-    bottom: -2px;
-    left: 50%;
-    transform: translateX(-50%);
-    filter: blur(1px);
-}
-
-.picker-modal-footer {
-    padding: 15px;
-    text-align: center;
-    background: #f8f9fa;
-}
-
-.picker-coords-text {
-    font-size: 0.9rem;
-    color: #666;
-    margin-bottom: 12px;
-    font-family: monospace;
-}
-
-.picker-confirm-btn {
-    background: #dc3545;
-    color: white;
-    border: none;
-    padding: 12px 20px;
-    border-radius: 8px;
-    font-size: 1.1rem;
-    font-weight: bold;
-    cursor: pointer;
-    width: 100%;
-    box-shadow: 0 4px 6px rgba(220, 53, 69, 0.3);
-    transition: background 0.2s ease;
-}
-
-.picker-confirm-btn:hover {
-    background: #c82333;
-}
-
-.picker-cancel-btn {
-    background: transparent;
-    color: #6a737b;
-    border: none;
-    margin-top: 10px;
-    cursor: pointer;
-    font-size: 0.9rem;
-    text-decoration: underline;
-    transition: color 0.2s ease;
-}
-
-.picker-cancel-btn:hover {
-    color: #343a40;
-}
-
-.modal-overlay {
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(8px); 
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-}
-
-.modern-modal-content {
-    background: #ffffff;
-    width: 100%;
-    max-width: 500px;
-    padding: 30px;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    position: relative;
-    max-height: 85vh;
-    overflow-y: auto;
-}
-
-@keyframes popIn {
-    0% { transform: scale(0.9); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
-}
-
-.modern-modal-content::-webkit-scrollbar {
-    width: 6px;
-}
-.modern-modal-content::-webkit-scrollbar-thumb {
-    background-color: #cbd5e0;
-    border-radius: 10px;
-}
-
-.form-title {
-    margin: 0 0 6px 0;
-    color: #1a202c;
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-}
-.form-subtitle {
-    color: #718096;
-    font-size: 13px;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 2px solid #f7fafc;
-}
-
-.form-group {
-    margin-bottom: 20px;
-}
-.mt-2 {
-    margin-top: 10px;
-}
-
-.section-label {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: #4a5568;
-    margin-bottom: 10px;
-    letter-spacing: 0.5px;
-}
-
-.radio-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-.radio-label {
-    display: flex;
-    align-items: center;
-    background: #f8fafc;
-    border: 2px solid #e2e8f0;
-    padding: 14px 16px;
-    border-radius: 14px;
-    font-size: 15px;
-    color: #2d3748;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-.radio-label:hover {
-    background: #edf2f7;
-    border-color: #cbd5e0;
-}
-.radio-label input[type="radio"] {
-    margin-right: 12px;
-    transform: scale(1.3);
-    accent-color: #e53e3e;
-}
-
-.modern-input {
-    width: 100%;
-    padding: 14px 16px;
-    border: 2px solid #e2e8f0;
-    border-radius: 14px;
-    font-size: 15px;
-    color: #2d3748;
-    background-color: #ffffff;
-    transition: all 0.2s;
-    box-sizing: border-box; 
-    font-family: inherit;
-}
-
-.modern-input:focus {
-    outline: none;
-    border-color: #e53e3e; 
-    box-shadow: 0 0 0 4px rgba(229, 62, 62, 0.15);
-}
-
-textarea.modern-input {
-    min-height: 100px;
-    resize: none; 
-}
-
-.modal-buttons {
-    display: flex;
-    gap: 12px;
-    margin-top: 32px;
-}
-
-.modern-btn-cancel, .modern-btn-submit {
-    flex: 1; 
-    padding: 14px 0;
-    border-radius: 14px;
-    font-weight: 700;
-    font-size: 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border: none;
-    text-align: center;
-}
-
-.modern-btn-cancel {
-    background-color: #edf2f7;
-    color: #4a5568;
-}
-.modern-btn-cancel:hover {
-    background-color: #e2e8f0;
-    color: #1a202c;
-}
-
-.modern-btn-submit {
-    background-color: #e53e3e;
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(229, 62, 62, 0.3);
-}
-.modern-btn-submit:hover {
-    background-color: #c53030;
-    transform: translateY(-2px); 
-    box-shadow: 0 6px 16px rgba(229, 62, 62, 0.4);
-}
-.modern-btn-submit:active {
-    transform: translateY(0); 
-}
-
-/* 響應式設計 (RWD) */
-@media screen and (max-width: 768px) {
-    .modern-modal-content {
-        max-width: 90%;       
-        padding: 20px 15px;  
-        max-height: 80vh;    
-        overflow-y: auto;     
-        margin: auto;
-    }
-
-    .form-title {
-        font-size: 20px;
-    }
-    .form-subtitle {
-        font-size: 12px;
-        margin-bottom: 16px;
-        padding-bottom: 12px;
-    }
-    .section-label {
-        font-size: 13px;
-    }
-
-    .modern-input {
-        padding: 12px 14px;
-        font-size: 16px; 
-    }
-
-    .radio-label {
-        padding: 12px;
-        font-size: 14px;
-    }
-
-    .modal-buttons {
-        flex-direction: column-reverse;
-        gap: 10px;
-        margin-top: 24px;
-    }
-    .modern-btn-cancel, 
-    .modern-btn-submit {
-        width: 100%;
-        padding: 14px 0;
-        font-size: 16px;
-    }
-
-    .top-left-report-icon-btn {
-        position: fixed !important; 
-        top: 80px;     
-        left: 15px;    
-        bottom: auto;  
-        right: auto;   
-        
-        width: 55px;   
-        height: 55px;
-        font-size: 28px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        
-        z-index: 99999 !important; 
-        
-        pointer-events: auto !important; 
-        touch-action: manipulation;
-    }
-
-
-    .picker-modal-footer {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 15px;
-    }
-    .picker-confirm-btn, 
-    .picker-cancel-btn {
-        width: 100%;
-        margin: 0;
-    }
-}
-
-/* 響應式 */
-@media screen and (max-width: 400px) {
-    .modern-modal-content {
-        padding: 16px 12px;
-    }
-    .form-title {
-        font-size: 18px;
-    }
-}
-
-.top-right-close-btn {
-        position: absolute;
-        top: 16px;       
-        right: 16px;     
-        background: #edf2f7;
-        border: none;
-        border-radius: 50%;
-        width: 32px;
-        height: 32px;
-        font-size: 20px;
-        font-weight: bold;
-        color: #4a5568;
-        cursor: pointer;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        transition: all 0.2s ease;
-        z-index: 10;   
-    }
-
-.top-right-close-btn:hover {
-background: #e2e8f0;
-color: #1a202c;
-}
-
-/* 入場動畫 */
+/*入場動畫與載入畫面 (Splash Screen)*/
 #splash-screen {
     position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    width: 100vw;
+    top: 0; 
+    left: 0; 
+    right: 0; 
+    bottom: 0;
+    width: 100vw; 
     height: 100vh;
     background-color: #0d111b;
     z-index: 9999999;
     display: flex;
-    justify-content: center;
+    justify-content: center; 
     align-items: center;
     overflow: hidden; 
-    
     transition: opacity 1.5s ease-in-out, visibility 1.5s ease-in-out;
-    margin: 0; padding: 0;
+    margin: 0; 
+    padding: 0;
 }
 
 #splash-screen::before {
-    content: '';
-    position: absolute;
-    top: 50%;
+    content: ''; 
+    position: absolute; 
+    top: 50%; 
     left: 50%;
-
     width: 85vmin; 
     height: 85vmin;
     border-radius: 50%;
-    
     border: 4px solid transparent; 
     border-top-color: rgba(220, 53, 69, 0.9);  
     border-right-color: rgba(220, 53, 69, 0.2);
-    
-    box-shadow: 
-        inset 0 0 40px rgba(220, 53, 69, 0.1),
-        0 0 60px rgba(220, 53, 69, 0.2);
-
+    box-shadow: inset 0 0 40px rgba(220, 53, 69, 0.1), 0 0 60px rgba(220, 53, 69, 0.2);
     animation: slow-spin-background 3s linear infinite; 
 }
 
 #splash-screen::after {
-    content: '';
-    position: absolute;
-    top: 50%;
+    content: ''; 
+    position: absolute; 
+    top: 50%; 
     left: 50%;
-    
     width: 75vmin; 
     height: 75vmin;
     border-radius: 50%;
-    
     border: 2px dashed rgba(255, 255, 255, 0.15); 
     border-bottom-color: rgba(220, 53, 69, 0.6); 
-    
     animation: reverse-spin 9s linear infinite; 
 }
 
@@ -544,27 +99,36 @@ color: #1a202c;
 }
 
 .splash-title {
-    margin: 0 0 12px 0;
+    margin: 0 0 12px 0; 
     font-size: 28px; 
     font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "微軟正黑體", sans-serif;
     font-weight: 400; 
     color: rgba(255, 255, 255, 0.95); 
-    
     letter-spacing: 6px; 
     margin-right: -6px; 
 }
 
+/* 電腦版標題不斷行 */
+.title-break { 
+    display: none; 
+} 
+
 .splash-subtitle {
-    margin: 0;
-    font-size: 12px;
+    margin: 0; 
+    font-size: 12px; 
     color: rgba(255, 255, 255, 0.4); 
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
-    
-    letter-spacing: 5px;
+    letter-spacing: 5px; 
     margin-right: -5px; 
     font-weight: 300;
 }
 
+.splash-fade-out { 
+    opacity: 0; 
+    visibility: hidden; 
+}
+
+/* 入場專用動畫 Keyframes */
 @keyframes slow-spin-background {
     0% { transform: translate(-50%, -50%) rotate(0deg); }
     100% { transform: translate(-50%, -50%) rotate(360deg); }
@@ -580,11 +144,637 @@ color: #1a202c;
     100% { opacity: 1; transform: translateY(0); }
 }
 
-.splash-fade-out {
-    opacity: 0;
-    visibility: hidden;
+
+/*狀態列與搜尋列 */
+/* 狀態列 */
+#status {
+    position: fixed; 
+    top: 20px; 
+    right: 20px; 
+    z-index: 1000;
+    padding: 15px; 
+    border: 2px solid #306e34; 
+    border-radius: 12px;
+    font-family: 'Consolas', monospace; 
+    font-size: 14px; 
+    font-weight: bold;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.2); 
+    min-width: 280px;
+    background: rgba(232, 245, 233, 0.95); 
+    transition: all 0.3s ease;
 }
 
-.smooth-moto-marker {
+/* 搜尋列主體 */
+.leaflet-control-geocoder { 
+    position: fixed !important; 
+    top: 20px !important; 
+    left: 50% !important; 
+    transform: translateX(-50%) !important; 
+    z-index: 1001; 
+    width: 400px; 
+    border-radius: 30px !important; 
+    overflow: hidden; 
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; 
+} 
+
+/* 搜尋列內部排版微調 */
+.leaflet-control-geocoder-icon { 
+    margin-left: 8px !important; 
+}
+
+.leaflet-control-geocoder-form { 
+    width: calc(100% - 46px) !important; 
+    position: relative !important; 
+}
+
+.leaflet-control-geocoder-form input { 
+    width: 100% !important; 
+    padding-right: 30px !important; 
+    box-sizing: border-box !important; 
+}
+
+/* 搜尋列清除(X)按鈕置右 */
+.leaflet-control-geocoder-form [role="button"],
+.leaflet-control-geocoder-form .leaflet-control-geocoder-cancel,
+.leaflet-control-geocoder-form .leaflet-control-geocoder-clear {
+    position: absolute !important; 
+    right: 10px !important; 
+    top: 50% !important;
+    transform: translateY(-50%) !important; 
+}
+
+/* 搜尋結果下拉選單滿版修復 */
+.leaflet-control-geocoder-alternatives { 
+    width: 100% !important; 
+    max-width: none !important; 
+    box-sizing: border-box; 
+}
+
+.leaflet-control-geocoder-alternatives li { 
+    width: 100% !important; 
+    display: block !important; 
+}
+
+.leaflet-control-geocoder-alternatives a { 
+    width: 100% !important; 
+    box-sizing: border-box; 
+    display: block !important; 
+    white-space: normal !important; 
+}
+
+
+/*地圖標記與圖示*/
+.leaflet-marker-icon { 
+    transition: transform 1s linear !important; 
+}
+
+.smooth-moto-marker { 
     transition: transform 0.5s linear; 
+}
+
+/* 事故警示三角錐與計數器 */
+.cone-cluster { 
+    background-image: url("alert.png"); 
+    background-size: contain; 
+    background-repeat: no-repeat; 
+    width: 40px !important; 
+    height: 40px !important; 
+}
+
+.cone-count { 
+    display: block; 
+    width: 22px; 
+    height: 22px; 
+    background: #d32f2f; 
+    color: white; 
+    border-radius: 50%; 
+    text-align: center; 
+    font-size: 12px; 
+    line-height: 22px; 
+    position: absolute; 
+    top: -5px; 
+    right: -5px; 
+    border: 2px solid white; 
+}
+
+
+/*報案按鈕*/
+.top-left-report-icon-btn {
+    position: fixed; 
+    top: 10px; 
+    left: 10px; 
+    z-index: 1000; 
+    width: 34px; 
+    height: 30px;
+    background-color: #721922; 
+    color: white; 
+    border: none; 
+    border-radius: 4px; 
+    font-size: 20px; 
+    cursor: pointer; 
+    box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+    display: flex; 
+    justify-content: center; 
+    align-items: center;
+    transition: background-color 0.2s;
+}
+
+.top-left-report-icon-btn:hover { 
+    background-color: #c82333; 
+}
+
+
+/*彈出視窗與表單*/
+/* 共用遮罩層 (已合併重複設定) */
+.modal-overlay {
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    width: 100vw; 
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.45); 
+    backdrop-filter: blur(8px); 
+    display: flex; 
+    justify-content: center; 
+    align-items: center;
+    z-index: 999999;
+}
+
+/* --- A. 舊版/基礎彈出視窗 --- */
+.modal-content {
+    background: white; 
+    padding: 25px; 
+    border-radius: 15px; 
+    width: 85%; 
+    max-width: 400px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+}
+
+.modal-content label { 
+    display: block; 
+    margin-top: 15px; 
+    font-weight: bold; 
+}
+
+.modal-content select, 
+.modal-content textarea { 
+    width: 100%; 
+    padding: 10px; 
+    margin-top: 5px; 
+    border: 1px solid #ccc; 
+    border-radius: 5px; 
+    box-sizing: border-box; 
+}
+
+.modal-content textarea { 
+    height: 80px; 
+    resize: none; 
+}
+
+.modal-buttons { 
+    display: flex; 
+    justify-content: space-between; 
+    margin-top: 20px; 
+}
+
+.btn-submit { 
+    background-color: #28a745; 
+    color: white; 
+    border: none; 
+    padding: 10px 20px; 
+    border-radius: 5px; 
+    cursor: pointer; 
+}
+
+.btn-cancel { 
+    background-color: #6c757d; 
+    color: white; 
+    border: none; 
+    padding: 10px 20px; 
+    border-radius: 5px; 
+    cursor: pointer; 
+}
+
+/* --- B. 現代化表單視窗 --- */
+.modern-modal-content {
+    background: #ffffff; 
+    width: 100%; 
+    max-width: 500px; 
+    padding: 30px; 
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); 
+    position: relative; 
+    max-height: 85vh; 
+    overflow-y: auto;
+}
+
+.modern-modal-content::-webkit-scrollbar { 
+    width: 6px; 
+}
+
+.modern-modal-content::-webkit-scrollbar-thumb { 
+    background-color: #cbd5e0; 
+    border-radius: 10px; 
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.9); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.top-right-close-btn {
+    position: absolute; 
+    top: 16px; 
+    right: 16px; 
+    background: #edf2f7; 
+    border: none; 
+    border-radius: 50%;
+    width: 32px; 
+    height: 32px; 
+    font-size: 20px; 
+    font-weight: bold; 
+    color: #4a5568; 
+    cursor: pointer;
+    display: flex; 
+    justify-content: center; 
+    align-items: center; 
+    transition: all 0.2s ease; 
+    z-index: 10;   
+}
+
+.top-right-close-btn:hover { 
+    background: #e2e8f0; 
+    color: #1a202c; 
+}
+
+.form-title { 
+    margin: 0 0 6px 0; 
+    color: #1a202c; 
+    font-size: 24px; 
+    font-weight: 800; 
+    letter-spacing: 0.5px; 
+}
+
+.form-subtitle { 
+    color: #718096; 
+    font-size: 13px; 
+    margin-bottom: 24px; 
+    padding-bottom: 16px; 
+    border-bottom: 2px solid #f7fafc; 
+}
+
+.form-group { 
+    margin-bottom: 20px; 
+}
+
+.mt-2 { 
+    margin-top: 10px; 
+}
+
+.section-label { 
+    display: block; 
+    font-size: 13px; 
+    font-weight: 700; 
+    color: #4a5568; 
+    margin-bottom: 10px; 
+    letter-spacing: 0.5px; 
+}
+
+.radio-group { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px; 
+}
+
+.radio-label {
+    display: flex; 
+    align-items: center; 
+    background: #f8fafc; 
+    border: 2px solid #e2e8f0;
+    padding: 14px 16px; 
+    border-radius: 14px; 
+    font-size: 15px; 
+    color: #2d3748; 
+    font-weight: 600; 
+    cursor: pointer; 
+    transition: all 0.2s;
+}
+
+.radio-label:hover { 
+    background: #edf2f7; 
+    border-color: #cbd5e0; 
+}
+
+.radio-label input[type="radio"] { 
+    margin-right: 12px; 
+    transform: scale(1.3); 
+    accent-color: #e53e3e; 
+}
+
+.modern-input {
+    width: 100%; 
+    padding: 14px 16px; 
+    border: 2px solid #e2e8f0; 
+    border-radius: 14px;
+    font-size: 15px; 
+    color: #2d3748; 
+    background-color: #ffffff; 
+    transition: all 0.2s; 
+    box-sizing: border-box; 
+    font-family: inherit;
+}
+
+.modern-input:focus { 
+    outline: none; 
+    border-color: #e53e3e; 
+    box-shadow: 0 0 0 4px rgba(229, 62, 62, 0.15); 
+}
+
+textarea.modern-input { 
+    min-height: 100px; 
+    resize: none; 
+}
+
+.modal-buttons { 
+    display: flex; 
+    gap: 12px; 
+    margin-top: 32px; 
+}
+
+.modern-btn-cancel, 
+.modern-btn-submit { 
+    flex: 1; 
+    padding: 14px 0; 
+    border-radius: 14px; 
+    font-weight: 700; 
+    font-size: 16px; 
+    cursor: pointer; 
+    transition: all 0.2s ease; 
+    border: none; 
+    text-align: center; 
+}
+
+.modern-btn-cancel { 
+    background-color: #edf2f7; 
+    color: #4a5568; 
+}
+
+.modern-btn-cancel:hover { 
+    background-color: #e2e8f0; 
+    color: #1a202c; 
+}
+
+.modern-btn-submit { 
+    background-color: #e53e3e; 
+    color: #ffffff; 
+    box-shadow: 0 4px 12px rgba(229, 62, 62, 0.3); 
+}
+
+.modern-btn-submit:hover { 
+    background-color: #c53030; 
+    transform: translateY(-2px); 
+    box-shadow: 0 6px 16px rgba(229, 62, 62, 0.4); 
+}
+
+.modern-btn-submit:active { 
+    transform: translateY(0); 
+}
+
+/* --- C. 座標選擇器視窗 (Picker Modal) --- */
+.picker-modal-overlay {
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    width: 100vw; 
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.8); 
+    z-index: 10000; 
+    justify-content: center; 
+    align-items: center;
+}
+
+.picker-modal-content {
+    background: white; 
+    width: 95%; 
+    max-width: 500px; 
+    border-radius: 15px; 
+    overflow: hidden;
+    display: flex; 
+    flex-direction: column; 
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.picker-modal-header { 
+    padding: 15px; 
+    background: #343a40; 
+    color: white; 
+    text-align: center; 
+    font-weight: bold; 
+    font-size: 1.1rem; 
+}
+
+.picker-map-container { 
+    position: relative; 
+    height: 400px; 
+    width: 100%; 
+}
+
+.picker-map-canvas { 
+    height: 100%; 
+    width: 100%; 
+}
+
+.picker-pin-wrapper {
+    position: absolute; 
+    top: 50%; 
+    left: 50%; 
+    transform: translate(-50%, -100%); 
+    z-index: 1000; 
+    pointer-events: none;
+}
+
+.picker-pin-icon { 
+    width: 25px; 
+    height: 41px; 
+}
+
+.picker-pin-shadow {
+    width: 12px; 
+    height: 4px; 
+    background: rgba(0, 0, 0, 0.4); 
+    border-radius: 50%;
+    position: absolute; 
+    bottom: -2px; 
+    left: 50%; 
+    transform: translateX(-50%); 
+    filter: blur(1px);
+}
+
+.picker-modal-footer { 
+    padding: 15px; 
+    text-align: center; 
+    background: #f8f9fa; 
+}
+
+.picker-coords-text { 
+    font-size: 0.9rem; 
+    color: #666; 
+    margin-bottom: 12px; 
+    font-family: monospace; 
+}
+
+.picker-confirm-btn {
+    background: #dc3545; 
+    color: white; 
+    border: none; 
+    padding: 12px 20px; 
+    border-radius: 8px;
+    font-size: 1.1rem; 
+    font-weight: bold; 
+    cursor: pointer; 
+    width: 100%; 
+    box-shadow: 0 4px 6px rgba(220, 53, 69, 0.3); 
+    transition: background 0.2s ease;
+}
+
+.picker-confirm-btn:hover { 
+    background: #c82333; 
+}
+
+.picker-cancel-btn {
+    background: transparent; 
+    color: #6a737b; 
+    border: none; 
+    margin-top: 10px; 
+    cursor: pointer;
+    font-size: 0.9rem; 
+    text-decoration: underline; 
+    transition: color 0.2s ease;
+}
+
+.picker-cancel-btn:hover { 
+    color: #343a40; 
+}
+
+
+/*RWD*/
+@media screen and (max-width: 768px) {
+    /* 搜尋列與狀態列調整 */
+    .leaflet-control-geocoder { 
+        width: 90% !important; 
+        top: 15px !important; 
+    }
+    
+    #status { 
+        top: auto; 
+        bottom: 25px; 
+        left: 50%; 
+        right: auto; 
+        transform: translateX(-50%); 
+        min-width: 85%; 
+        padding: 10px; 
+        font-size: 13px; 
+        text-align: center; 
+    }
+    
+    .leaflet-bottom.leaflet-right { 
+        bottom: 180px !important; 
+    }
+
+    /* 載入畫面標題斷行 */
+    .title-break { 
+        display: block; 
+    }
+    
+    .splash-title { 
+        font-size: 22px; 
+        line-height: 1.5; 
+    }
+
+    /* 報案按鈕調整 (變大且移置左下) */
+    .top-left-report-icon-btn {
+        position: fixed !important; 
+        top: 80px; 
+        left: 15px; 
+        bottom: auto; 
+        right: auto; 
+        width: 55px; 
+        height: 55px; 
+        font-size: 28px; 
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 99999 !important; 
+        pointer-events: auto !important; 
+        touch-action: manipulation;
+    }
+
+    /* 現代化表單視窗調整 */
+    .modern-modal-content { 
+        max-width: 90%; 
+        padding: 20px 15px; 
+        max-height: 80vh; 
+        overflow-y: auto; 
+        margin: auto; 
+    }
+    
+    .form-title { 
+        font-size: 20px; 
+    }
+    
+    .form-subtitle { 
+        font-size: 12px; 
+        margin-bottom: 16px; 
+        padding-bottom: 12px; 
+    }
+    
+    .section-label { 
+        font-size: 13px; 
+    }
+    
+    .modern-input { 
+        padding: 12px 14px; 
+        font-size: 16px; 
+    }
+    
+    .radio-label { 
+        padding: 12px; 
+        font-size: 14px; 
+    }
+    
+    .modal-buttons { 
+        flex-direction: column-reverse; 
+        gap: 10px; 
+        margin-top: 24px; 
+    }
+    
+    .modern-btn-cancel, 
+    .modern-btn-submit { 
+        width: 100%; 
+        padding: 14px 0; 
+        font-size: 16px; 
+    }
+
+    /* 座標選擇器視窗調整 */
+    .picker-modal-footer { 
+        display: flex; 
+        flex-direction: column; 
+        gap: 10px; 
+        padding: 15px; 
+    }
+    
+    .picker-confirm-btn, 
+    .picker-cancel-btn { 
+        width: 100%; 
+        margin: 0; 
+    }
+}
+
+/* 更小螢幕的微調 */
+@media screen and (max-width: 400px) {
+    .modern-modal-content { 
+        padding: 16px 12px; 
+    }
+    
+    .form-title { 
+        font-size: 18px; 
+    }
 }
