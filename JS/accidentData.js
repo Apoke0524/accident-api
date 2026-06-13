@@ -1,3 +1,7 @@
+// 現在會遇到讀取資料分為三層:第一層(第0秒):民眾通報、第二層(第3秒):大部分靜態資料、第三層(第5秒):全部靜態資料。
+// 解決辦法:現在正在寫另一種讀取方式，讓他先全部放在一個陣列裡面，之後再一次放上去，但速度沒比較快。
+// 所以還在想辦法 --- QQ 
+
 let latestPosition = null;
         let isFollowMode = true; 
         let userMarker = null;
@@ -23,7 +27,7 @@ let latestPosition = null;
                 const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
                 const accidents = await response.json();
                 
-                // 🌟 1. 建立一個空陣列，用來暫存所有的標記
+                // 建立一個空陣列，用來暫存所有的標記
                 const markerArray = []; 
                 
                 accidents.forEach(acc => {
@@ -51,17 +55,15 @@ let latestPosition = null;
                             </div>
                         `);
                         
-                        // 🌟 2. 不要馬上加到地圖上，先推(push)進陣列裡排隊
                         markerArray.push(marker); 
                     }
                 });
                 
-                // 🌟 3. 迴圈跑完後，使用 addLayers (有加 s) 一次性整包加入！速度極快！
                 markers.addLayers(markerArray); 
                 map.addLayer(markers);
                 
             } catch (err) { 
                 console.error(err);
-                document.getElementById('status').innerHTML = "⚠️ API 連線失敗"; 
+                document.getElementById('status').innerHTML = "API 連線失敗"; 
             }
         }

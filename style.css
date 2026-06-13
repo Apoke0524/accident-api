@@ -9,7 +9,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     background: rgba(232, 245, 233, 0.95); transition: all 0.3s ease;
 }
 
-/*The dialog box for searching route */
 .leaflet-control-geocoder { 
     position: fixed !important; top: 20px !important; left: 50% !important; 
     transform: translateX(-50%) !important; z-index: 1001; width: 400px; 
@@ -17,7 +16,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; 
 } 
 
-/*引入內建移動動畫*/
 .leaflet-marker-icon {
     transition: transform 1s linear !important;
 }
@@ -35,11 +33,9 @@ body { margin: 0; padding: 0; overflow: hidden; }
     .leaflet-bottom.leaflet-right { bottom: 160px !important; }
 }
 
-/* 右下角浮動按鈕 */
-/* 左上角小三角形通報按鈕樣式 */
 .top-left-report-icon-btn {
     position: fixed;
-    top: 10px; /* 圖示位置 */
+    top: 10px;
     left: 10px;
     z-index: 1000; 
     
@@ -76,8 +72,7 @@ body { margin: 0; padding: 0; overflow: hidden; }
     display: flex;
     justify-content: center;
     align-items: center;
-    
-    /* 🌟 鎮壓陰魂：改成 999999，確保它能蓋住所有東西！ */
+
     z-index: 999999;
 }
 
@@ -112,7 +107,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     align-items: center;
 }
 
-/* 白色的主視窗 */
 .picker-modal-content {
     background: white;
     width: 95%;
@@ -124,7 +118,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* 頂部標題 */
 .picker-modal-header {
     padding: 15px;
     background: #343a40;
@@ -134,27 +127,24 @@ body { margin: 0; padding: 0; overflow: hidden; }
     font-size: 1.1rem;
 }
 
-/* 裝地圖的容器 */
 .picker-map-container {
     position: relative;
     height: 400px;
     width: 100%;
 }
 
-/* 讓 Leaflet 地圖填滿容器 */
 .picker-map-canvas {
     height: 100%;
     width: 100%;
 }
 
-/* 懸浮圖釘的包裝盒 */
 .picker-pin-wrapper {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -100%);
     z-index: 1000;
-    pointer-events: none; /* 關鍵魔法：讓滑鼠穿透圖釘去抓地圖 */
+    pointer-events: none;
 }
 
 .picker-pin-icon {
@@ -174,7 +164,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     filter: blur(1px);
 }
 
-/* 底部操作區 */
 .picker-modal-footer {
     padding: 15px;
     text-align: center;
@@ -188,7 +177,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     font-family: monospace;
 }
 
-/* 確認按鈕 */
 .picker-confirm-btn {
     background: #dc3545;
     color: white;
@@ -207,7 +195,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     background: #c82333;
 }
 
-/* 取消按鈕 */
 .picker-cancel-btn {
     background: transparent;
     color: #6a737b;
@@ -229,33 +216,30 @@ body { margin: 0; padding: 0; overflow: hidden; }
     width: 100vw;
     height: 100vh;
     background-color: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(8px); /* 讓背後的地圖模糊化，超有質感 */
+    backdrop-filter: blur(8px); 
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 1000;
 }
 
-/* 1. 表單主體：縮小寬度，加上內部捲軸 */
 .modern-modal-content {
     background: #ffffff;
     width: 100%;
-    max-width: 500px; /* 🌟 救命關鍵：限制最大寬度，絕對不會被無限拉長！ */
+    max-width: 500px;
     padding: 30px;
     border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
     position: relative;
-    max-height: 85vh; /* 電腦版如果內容太多，一樣讓它可以在框框內滾動 */
+    max-height: 85vh;
     overflow-y: auto;
 }
 
-/* 果凍彈跳動畫定義 */
 @keyframes popIn {
     0% { transform: scale(0.9); opacity: 0; }
     100% { transform: scale(1); opacity: 1; }
 }
 
-/* 隱藏醜醜的原生捲軸，換成細細的質感捲軸 */
 .modern-modal-content::-webkit-scrollbar {
     width: 6px;
 }
@@ -264,7 +248,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     border-radius: 10px;
 }
 
-/* 3. 標題與副標題 */
 .form-title {
     margin: 0 0 6px 0;
     color: #1a202c;
@@ -280,7 +263,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     border-bottom: 2px solid #f7fafc;
 }
 
-/* 表單群組間距 */
 .form-group {
     margin-bottom: 20px;
 }
@@ -288,7 +270,6 @@ body { margin: 0; padding: 0; overflow: hidden; }
     margin-top: 10px;
 }
 
-/* 標籤設計：全大寫、小字、粗體 */
 .section-label {
     display: block;
     font-size: 13px;
@@ -298,10 +279,9 @@ body { margin: 0; padding: 0; overflow: hidden; }
     letter-spacing: 0.5px;
 }
 
-/* 🌟 美化 Radio 選項 (變成卡片風格) */
 .radio-group {
     display: flex;
-    flex-direction: column; /* 改成直排，選項看起來更清楚 */
+    flex-direction: column;
     gap: 10px;
 }
 .radio-label {
@@ -324,10 +304,9 @@ body { margin: 0; padding: 0; overflow: hidden; }
 .radio-label input[type="radio"] {
     margin-right: 12px;
     transform: scale(1.3);
-    accent-color: #e53e3e; /* 把原生圈圈改成紅色系 */
+    accent-color: #e53e3e;
 }
 
-/* 🟢 核心設計：胖胖圓角輸入框 */
 .modern-input {
     width: 100%;
     padding: 14px 16px;
@@ -341,21 +320,17 @@ body { margin: 0; padding: 0; overflow: hidden; }
     font-family: inherit;
 }
 
-/* 滑鼠點擊輸入框時的發光效果 (Focus Ring) */
 .modern-input:focus {
     outline: none;
-    border-color: #e53e3e; /* 聚焦時變成通報紅色 */
+    border-color: #e53e3e; 
     box-shadow: 0 0 0 4px rgba(229, 62, 62, 0.15);
 }
 
 textarea.modern-input {
     min-height: 100px;
-    resize: none; /* 禁止使用者亂拉大小破壞版面 */
+    resize: none; 
 }
 
-/* ==========================================
-   🔘 底部按鈕區塊 (平分寬度、更像 App)
-   ========================================== */
 .modal-buttons {
     display: flex;
     gap: 12px;
@@ -363,7 +338,7 @@ textarea.modern-input {
 }
 
 .modern-btn-cancel, .modern-btn-submit {
-    flex: 1; /* 讓兩個按鈕一樣大 */
+    flex: 1; 
     padding: 14px 0;
     border-radius: 14px;
     font-weight: 700;
@@ -374,7 +349,6 @@ textarea.modern-input {
     text-align: center;
 }
 
-/* 取消按鈕 */
 .modern-btn-cancel {
     background-color: #edf2f7;
     color: #4a5568;
@@ -384,7 +358,6 @@ textarea.modern-input {
     color: #1a202c;
 }
 
-/* 送出按鈕 (警示紅) */
 .modern-btn-submit {
     background-color: #e53e3e;
     color: #ffffff;
@@ -392,28 +365,23 @@ textarea.modern-input {
 }
 .modern-btn-submit:hover {
     background-color: #c53030;
-    transform: translateY(-2px); /* 滑鼠放上去稍微浮起 */
+    transform: translateY(-2px); 
     box-shadow: 0 6px 16px rgba(229, 62, 62, 0.4);
 }
 .modern-btn-submit:active {
-    transform: translateY(0); /* 點擊時下壓 */
+    transform: translateY(0); 
 }
 
-/* ==========================================
-   📱 響應式設計 (RWD) - 手機版專用設定 (寬度小於 768px 時觸發)
-   ========================================== */
+/* 響應式設計 (RWD) */
 @media screen and (max-width: 768px) {
-    
-    /* 1. 表單主體：縮小四周的留白，把空間還給手機螢幕 */
     .modern-modal-content {
-        max-width: 90%;       /* 手機上讓它佔螢幕 90% 的寬度 */
-        padding: 20px 15px;   /* 把四周的留白縮小，把空間還給表單 */
-        max-height: 80vh;     /* 高度佔螢幕 80% */
-        overflow-y: auto;     /* 確保手指可以上下滑動 */
+        max-width: 90%;       
+        padding: 20px 15px;  
+        max-height: 80vh;    
+        overflow-y: auto;     
         margin: auto;
     }
 
-    /* 2. 標題與字體微縮，避免被擠到斷行 */
     .form-title {
         font-size: 20px;
     }
@@ -426,10 +394,9 @@ textarea.modern-input {
         font-size: 13px;
     }
 
-    /* 3. 輸入框與按鈕：迎合「胖手指」的觸控體驗 */
     .modern-input {
         padding: 12px 14px;
-        font-size: 16px; /* ⚠️ 關鍵：iOS 規定輸入框字體至少 16px，否則點擊時畫面會自動放大，很雷！ */
+        font-size: 16px; 
     }
 
     .radio-label {
@@ -437,9 +404,8 @@ textarea.modern-input {
         font-size: 14px;
     }
 
-    /* 4. 底部按鈕區塊：在超小螢幕上改為上下排列 */
     .modal-buttons {
-        flex-direction: column-reverse; /* 取消在下，送出在上 */
+        flex-direction: column-reverse;
         gap: 10px;
         margin-top: 24px;
     }
@@ -451,7 +417,7 @@ textarea.modern-input {
     }
 
     .top-left-report-icon-btn {
-        position: fixed !important; /* 加上 !important 強制覆蓋 */
+        position: fixed !important; 
         top: 80px;     
         left: 15px;    
         bottom: auto;  
@@ -462,14 +428,13 @@ textarea.modern-input {
         font-size: 28px;
         box-shadow: 0 4px 12px rgba(0,0,0,0.3);
         
-        z-index: 99999 !important; /* 加到 5 個 9，並加上 !important */
+        z-index: 99999 !important; 
         
-        /* 🌟 終極魔法：確保瀏覽器把點擊事件保留給按鈕，不傳給下面的地圖 */
         pointer-events: auto !important; 
-        touch-action: manipulation; /* 告訴手機這是用來點的，不是用來滑的 */
+        touch-action: manipulation;
     }
 
-    /* 6. 地圖選點視窗的底部：按鈕也改為上下排列 */
+
     .picker-modal-footer {
         display: flex;
         flex-direction: column;
@@ -483,9 +448,7 @@ textarea.modern-input {
     }
 }
 
-/* ==========================================
-   📱 針對特別小的螢幕 (例如 iPhone SE, 寬度小於 400px) 再次微調
-   ========================================== */
+/* 響應式 */
 @media screen and (max-width: 400px) {
     .modern-modal-content {
         padding: 16px 12px;
@@ -497,8 +460,8 @@ textarea.modern-input {
 
 .top-right-close-btn {
         position: absolute;
-        top: 16px;       /* 距離上方 16px */
-        right: 16px;     /* 距離右邊 16px */
+        top: 16px;       
+        right: 16px;     
         background: #edf2f7;
         border: none;
         border-radius: 50%;
@@ -512,7 +475,7 @@ textarea.modern-input {
         justify-content: center;
         align-items: center;
         transition: all 0.2s ease;
-        z-index: 10;     /* 確保不會被文字擋住 */
+        z-index: 10;   
     }
 
 .top-right-close-btn:hover {
@@ -520,22 +483,19 @@ background: #e2e8f0;
 color: #1a202c;
 }
 
-/* ==========================================
-   🚀 迎賓動畫 - 旗艦「背景掃描」版 (Atmospheric Cyber)
-   ========================================== */
+/* 入場動畫 */
 #splash-screen {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
     width: 100vw;
     height: 100vh;
-    background-color: #0d111b; /* 深邃科技黑藍色 */
+    background-color: #0d111b;
     z-index: 9999999;
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow: hidden; /* 確保超大圓圈不會產生捲軸 */
+    overflow: hidden; 
     
-    /* 🌟 核心退場：優雅淡化 */
     transition: opacity 1.5s ease-in-out, visibility 1.5s ease-in-out;
     margin: 0; padding: 0;
 }
@@ -545,23 +505,19 @@ color: #1a202c;
     position: absolute;
     top: 50%;
     left: 50%;
-    
-    /* 縮小到 85vmin，讓它完美包覆在螢幕內，形成一個真正的「圓環」 */
+
     width: 85vmin; 
     height: 85vmin;
     border-radius: 50%;
     
-    /* 加粗線條 (4px) 並大幅提升紅色的鮮豔度 (0.9) */
     border: 4px solid transparent; 
-    border-top-color: rgba(220, 53, 69, 0.9);   /* 極亮紅 */
-    border-right-color: rgba(220, 53, 69, 0.2); /* 尾巴漸弱 */
+    border-top-color: rgba(220, 53, 69, 0.9);  
+    border-right-color: rgba(220, 53, 69, 0.2);
     
-    /* 增強紅光暈影 */
     box-shadow: 
         inset 0 0 40px rgba(220, 53, 69, 0.1),
         0 0 60px rgba(220, 53, 69, 0.2);
-    
-    /* 轉速 3 秒，帶來系統極速啟動的感覺 */
+
     animation: slow-spin-background 3s linear infinite; 
 }
 
@@ -571,23 +527,19 @@ color: #1a202c;
     top: 50%;
     left: 50%;
     
-    /* 比外圈稍微小一點 */
     width: 75vmin; 
     height: 75vmin;
     border-radius: 50%;
     
-    /* 使用虛線 (dashed) 營造儀表板的「刻度感」 */
     border: 2px dashed rgba(255, 255, 255, 0.15); 
-    border-bottom-color: rgba(220, 53, 69, 0.6); /* 底部點綴一點紅光呼應 */
+    border-bottom-color: rgba(220, 53, 69, 0.6); 
     
-    /* 反向旋轉，速度稍微放慢，創造複雜的機械連動感 */
     animation: reverse-spin 9s linear infinite; 
 }
 
 .splash-text-group {
     position: relative; 
     text-align: center;
-    /* 只保留乾淨的進場浮現，拿掉像遊戲一樣的上下浮動 */
     animation: fadeUp 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
@@ -599,7 +551,7 @@ color: #1a202c;
     color: rgba(255, 255, 255, 0.95); 
     
     letter-spacing: 6px; 
-    margin-right: -6px; /* 🌟 關鍵修正：抵銷最後一個字元右邊的隱形空白 */
+    margin-right: -6px; 
 }
 
 .splash-subtitle {
@@ -609,11 +561,10 @@ color: #1a202c;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
     
     letter-spacing: 5px;
-    margin-right: -5px; /* 🌟 關鍵修正：抵銷最後一個字元右邊的隱形空白 */
+    margin-right: -5px; 
     font-weight: 300;
 }
 
-/* 背景超大圓圈緩慢旋轉 */
 @keyframes slow-spin-background {
     0% { transform: translate(-50%, -50%) rotate(0deg); }
     100% { transform: translate(-50%, -50%) rotate(360deg); }
@@ -624,19 +575,16 @@ color: #1a202c;
     100% { transform: translate(-50%, -50%) rotate(0deg); }
 }
 
-/* 文字進場浮現 */
 @keyframes fadeUp {
     0% { opacity: 0; transform: translateY(15px); }
     100% { opacity: 1; transform: translateY(0); }
 }
 
-/* 🌟 觸發「平滑淡化」退場的 Class */
 .splash-fade-out {
     opacity: 0;
     visibility: hidden;
 }
 
 .smooth-moto-marker {
-    /* 這裡的 0.5s 可以根據你 GPS 更新的頻率自己微調 */
     transition: transform 0.5s linear; 
 }

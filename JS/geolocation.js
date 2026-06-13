@@ -1,11 +1,10 @@
 let lastGpsTime = 0;
 let currentLat = 0;
 let currentLng = 0;
-let currentSpeed = 0;   // 單位：公尺/秒 (m/s)
-let currentHeading = 0; // 單位：角度 (0~360)
+let currentSpeed = 0;  
+let currentHeading = 0; 
 let wakeLock = null;
 
-// 螢幕喚醒鎖
 async function requestWakeLock() {
     try {
         if ('wakeLock' in navigator) {
@@ -22,7 +21,7 @@ async function requestWakeLock() {
     }
 }
 
-/* 自適應:若有抓到位置依照位置為主，抓不到用預測的 */
+// 車子的動畫邏輯(就是會360度旋轉那邊) --- 超好笑，我在想想辦法
 function startTracking() {
     navigator.geolocation.watchPosition((pos) => { 
         const coords = pos.coords;
@@ -35,20 +34,18 @@ function startTracking() {
         lastGpsTime = Date.now();               
 
        if (!userMarker) { 
-            // 第一次建立圖標時，順便把「初始車頭角度 (rotationAngle)」塞進去
             userMarker = L.marker([currentLat, currentLng], { 
                 icon: motoIcon,
-                rotationAngle: currentHeading // 👈 這裡加上角度
+                rotationAngle: currentHeading 
             }).addTo(map); 
             
             map.flyTo([currentLat, currentLng], 17); 
         } else {
-            // 圖標已經存在時，除了更新經緯度，也要更新車頭角度
             userMarker.setLatLng([currentLat, currentLng]);
             
             // 確保旋轉套件有載入成功，才執行旋轉 (避免報錯)
             if (typeof userMarker.setRotationAngle === 'function') {
-                userMarker.setRotationAngle(currentHeading); // 👈 更新角度
+                userMarker.setRotationAngle(currentHeading); 
             }
         }
         
@@ -59,7 +56,6 @@ function startTracking() {
         if(err.code === 1) statusDiv.innerHTML = "❌ 請允許定位權限";
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 
-    //推算
     setInterval(() => {
         updateCount++;
         
@@ -69,11 +65,10 @@ function startTracking() {
         }
 
         const now = Date.now();
-        const deltaTime = (now - lastGpsTime) / 1000; // 計算距離上次收到真實 GPS 過了幾秒
-        const displaySpeed = Math.round(currentSpeed * 3.6); // 換算成時速 km/h
+        const deltaTime = (now - lastGpsTime) / 1000; // 計算距離上次收到真實GPS過了幾秒
+        const displaySpeed = Math.round(currentSpeed * 3.6); // 換算成時速
 
-
-        // 自適應判斷
+        // 定位演算法
         if (deltaTime < 1.0) {
             //狀況 A：一秒內有更新 (完全信任真實數據)
             statusDiv.style.backgroundColor = isFollowMode ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";

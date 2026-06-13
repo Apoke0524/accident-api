@@ -93,10 +93,9 @@ document.addEventListener("DOMContentLoaded", () => {
         reportBtn.style.display = "none";
     });
 
-    // 點擊「取消」按鈕關閉
     closeModalBtn.addEventListener("click", () => {
         reportModal.style.display = "none";
-        reportBtn.style.display = "block"; // 確保按鈕回來
+        reportBtn.style.display = "block"; 
         reportForm.reset();
         addressInputContainer.style.display = "none"; 
         if(dragFeedback) dragFeedback.style.display = "none";
@@ -108,7 +107,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (closeTopRightBtn) {
         closeTopRightBtn.addEventListener("click", () => {
             reportModal.style.display = "none";
-            reportBtn.style.display = "block"; // 確保按鈕回來
+            reportBtn.style.display = "block"; 
             reportForm.reset();
             addressInputContainer.style.display = "none"; 
             if(dragFeedback) dragFeedback.style.display = "none";
@@ -117,14 +116,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // ✨ 新增：點擊外部空白處 (遮罩) 關閉視窗
     reportModal.addEventListener("click", (e) => {
-        // 確認滑鼠點擊的是最外層的黑色半透明背景，而不是白色表單內部
         if (e.target === reportModal) {
             reportModal.style.display = "none";
-            reportBtn.style.display = "block"; // 確保按鈕回來
+            reportBtn.style.display = "block"; 
             
-            // 順便把表單資料清空，跟按「取消」的效果一樣
             reportForm.reset();
             addressInputContainer.style.display = "none"; 
             if(dragFeedback) dragFeedback.style.display = "none";
@@ -193,7 +189,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 timestamp: Date.now()
             };
 
-            // 🌟 這裡套用了自動導航網址，手機跟電腦都不會再傳送失敗了！
             const apiResponse = await fetch(`${API_BASE_URL}/api/reports`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -212,7 +207,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon }).addTo(map);
             
-            // 🌟 呼叫全域的氣球產生器 (剛送出沒有 ID，所以給 null)
             const newPopupDom = window.createBeautifulPopup(null, payload.type, payload.description, payload.imageUrl, newMarker);
             newMarker.bindPopup(newPopupDom, { maxWidth: 260 }).openPopup();
              
@@ -220,7 +214,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             reportModal.style.display = "none";
             
-            // 🌟 核心修復：成功送出並關閉視窗後，把通報按鈕叫回來！
             reportBtn.style.display = "block";
             
             reportForm.reset();

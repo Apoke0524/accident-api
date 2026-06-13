@@ -8,7 +8,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
     popupContent.style.minWidth = "200px";
 
     let imageHtml = "";
-    // 🛡️ 防護網 1：確保 imageUrl 真的是字串，且不是空的，才渲染圖片
+    //確保 imageUrl 真的是字串，且不是空的，才渲染圖片
     if (typeof imageUrl === 'string' && imageUrl.trim() !== "") {
         imageHtml = `<img src="${imageUrl}" style="width: 100%; height: 180px; object-fit: cover; object-position: top center; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">`;
     }
@@ -36,7 +36,6 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
             resolveBtn.innerText = "處理中...";
 
             try {
-                // 📡 呼叫 Java 後端 DELETE API (套用自動導航網址)
                 if (id) {
                     const response = await fetch(`${API_BASE_URL}/api/reports/${id}`, {
                         method: "DELETE"
@@ -47,7 +46,6 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
                     }
                 }
 
-                // 成功後關閉氣球並拔除標記
                 map.closePopup();
                 marker.remove(); 
                 alert("✅ 狀況已排除！資料庫已同步清除。");
@@ -66,10 +64,9 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
 
 document.addEventListener("DOMContentLoaded", () => {
     
-    // 🌟 建立一個「即時通報專用」的獨立收納盒 (完全不會干擾你的 accidentData)
     const reportClusterGroup = L.markerClusterGroup({
         chunkedLoading: true,
-        maxClusterRadius: 50 // 收納半徑
+        maxClusterRadius: 50
     });
     map.addLayer(reportClusterGroup);
 
@@ -87,7 +84,6 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             reports.forEach(report => {
-                // 🚨 把原本的 .addTo(map) 拿掉
                 const marker = L.marker([report.latitude, report.longitude], { icon: customWarningIcon });
                 
                 const popupDom = window.createBeautifulPopup(
@@ -99,7 +95,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
                 marker.bindPopup(popupDom, { maxWidth: 260 });
 
-                // 🌟 把它丟進專屬的收納盒裡
                 reportClusterGroup.addLayer(marker);
             });
 
@@ -113,15 +108,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
 map.on('zoomstart', () => {
     if (userMarker && userMarker.getElement()) {
-        // 瞬間關閉平滑特效 (transition 設為 none)
         userMarker.getElement().style.transition = 'none';
     }
 });
 
-// 2. 當地圖「結束縮放」時
 map.on('zoomend', () => {
     if (userMarker && userMarker.getElement()) {
-        // 延遲 100 毫秒，等 Leaflet 把新座標徹底計算完畢後，再把平滑特效加回來
         setTimeout(() => {
             if (userMarker.getElement()) {
                 userMarker.getElement().style.transition = 'transform 0.5s linear';
