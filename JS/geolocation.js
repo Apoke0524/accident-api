@@ -1,15 +1,3 @@
-/*  目前測試結果報告 : 
-        1. 延遲已經解決沒有問題
-        2. 精準度在大路上沒有問題，但遇到小巷時會產生1~15公尺偏移
-    解決辦法 : 
-        1. 付費Google API
-        2. 放棄治療(當成未來展望也可以)
-        3. 自己寫(Map Matching/Snap to Road)演算法(爆幹吃效能)
-*/
-/*
-    靜止不動時系統會自己休息不去讀取信號，直到你移動(減少少效能浪費)
-*/ 
-
 let lastGpsTime = 0;
 let currentLat = 0;
 let currentLng = 0;
@@ -36,8 +24,6 @@ async function requestWakeLock() {
 
 /* 自適應:若有抓到位置依照位置為主，抓不到用預測的 */
 function startTracking() {
-    const statusDiv = document.getElementById('status');
-
     navigator.geolocation.watchPosition((pos) => { 
         const coords = pos.coords;
         latestPosition = pos; 

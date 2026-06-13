@@ -9,7 +9,8 @@ let latestPosition = null;
             iconUrl: 'https://cdn-icons-png.flaticon.com/512/3721/3721619.png', 
             iconSize: [45, 45], 
             iconAnchor: [22, 45],
-            popupAnchor: [0, -40]
+            popupAnchor: [0, -40],
+            className: 'smooth-moto-marker'
         });
 
         const markers = L.markerClusterGroup({
@@ -22,16 +23,16 @@ let latestPosition = null;
                 const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
                 const accidents = await response.json();
                 
+                // 🌟 1. 建立一個空陣列，用來暫存所有的標記
+                const markerArray = []; 
+                
                 accidents.forEach(acc => {
                     const lat = parseFloat(acc.lat || acc.latitude);
                     const lng = parseFloat(acc.lng || acc.longitude);
                     
                     if (!isNaN(lat) && !isNaN(lng)) {
-                        
                         const loc = acc.site || "none"; 
-                        
                         const time = acc.date || acc.occurrence_date || "none"; 
-                        
                         const type = acc.type || "A2";
 
                         const color = (type === 'A1') ? '#ff0000' : '#0000ff';
@@ -49,10 +50,16 @@ let latestPosition = null;
                                 <b>地點：</b>${loc}<br>
                             </div>
                         `);
-                        markers.addLayer(marker);
+                        
+                        // 🌟 2. 不要馬上加到地圖上，先推(push)進陣列裡排隊
+                        markerArray.push(marker); 
                     }
                 });
+                
+                // 🌟 3. 迴圈跑完後，使用 addLayers (有加 s) 一次性整包加入！速度極快！
+                markers.addLayers(markerArray); 
                 map.addLayer(markers);
+                
             } catch (err) { 
                 console.error(err);
                 document.getElementById('status').innerHTML = "⚠️ API 連線失敗"; 
