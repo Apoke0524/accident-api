@@ -12,7 +12,6 @@ import java.sql.PreparedStatement;
 
 public class ReportApiServer {
 
-    // 🔒 你的 Neon 資料庫連線資訊
     private static final String dbUrl = "jdbc:postgresql://ep-raspy-mouse-aorx8kmf.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channelBinding=require";
     private static final String dbUser = "neondb_owner";
     private static final String dbPass = "npg_l0wOXjkovDe3";
@@ -38,19 +37,18 @@ public class ReportApiServer {
     static class ReportHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+            // 🌟 修正 CORS 設定：精準允許 Vercel 網域，並允許所有必要的 Header
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
+            // 🌟 處理瀏覽器的 OPTIONS 預檢請求
             if ("OPTIONS".equals(exchange.getRequestMethod())) {
                 exchange.sendResponseHeaders(204, -1);
                 exchange.close();
                 return;
             }
 
-            // ==========================================
-            // 📝 處理 POST：新增通報
-            // ==========================================
             if ("POST".equals(exchange.getRequestMethod())) {
                 try {
                     InputStream is = exchange.getRequestBody();
@@ -78,19 +76,14 @@ public class ReportApiServer {
                 }
             }
 
-            // ==========================================
-            // 🗑️ 處理 DELETE：刪除通報 (🌟 這是全新加上的！)
-            // ==========================================
             if ("DELETE".equals(exchange.getRequestMethod())) {
                 try {
-                    // 從 URL 網址中抓取 ID，例如 /api/reports/5 -> 抓到 5
                     String path = exchange.getRequestURI().getPath();
                     String idStr = path.substring(path.lastIndexOf('/') + 1);
                     int id = Integer.parseInt(idStr);
                     
                     System.out.println("🗑️ 收到刪除請求，準備刪除 ID: " + id);
                     
-                    // 呼叫刪除功能
                     deleteFromNeon(id);
 
                     String response = "{\"status\": \"deleted\"}";
@@ -106,14 +99,20 @@ public class ReportApiServer {
         }
     }
 
-    // ==========================================
-    // 處理 GET 請求：從 Neon 撈取資料給前端
-    // ==========================================
     static class GetReportsHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+            // 🌟 修正 CORS 設定：精準允許 Vercel 網域
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+            // 🌟 致命傷修復：補上 GET 請求的 OPTIONS 預檢處理！
+            if ("OPTIONS".equals(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
 
             if ("GET".equals(exchange.getRequestMethod())) {
                 try {
@@ -136,13 +135,7 @@ public class ReportApiServer {
         }
     }
 
-    // ==========================================
-    // 🗄️ 資料庫操作區
-    // ==========================================
-
-    // 🌟 新增：執行 SQL DELETE 指令
     private static void deleteFromNeon(int id) {
-        // ⚠️ 這裡假設你的資料表主鍵欄位名稱叫做 id，如果不是，請改掉它
         String sql = "DELETE FROM user_reports WHERE id = ?"; 
         
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
@@ -171,10 +164,7 @@ public class ReportApiServer {
                 if (!first) json.append(",");
                 
                 json.append("{");
-                
-                // 🌟 最關鍵的一行：終於把 ID 包進 JSON 裡回傳給前端了！
                 json.append("\"id\":").append(rs.getInt("id")).append(","); 
-                
                 json.append("\"type\":\"").append(rs.getString("accident_type")).append("\",");
                 
                 String desc = rs.getString("description");
