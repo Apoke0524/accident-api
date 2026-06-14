@@ -189,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 timestamp: Date.now()
             };
 
-            const apiResponse = await fetch(`${API_BASE_URL}/api/reports`, {
+            const apiResponse = await fetch(`https://accident-api-6js1.onrender.com/api/reports`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload)
