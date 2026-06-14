@@ -14,11 +14,10 @@ public class ReportApiServer {
     private static final String dbUser = "neondb_owner";
     private static final String dbPass = "npg_l0wOXjkovDe3";
 
-    // 🌟 加上 public，讓 AccidentService 可以順利呼叫
     public static class ReportHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
@@ -75,11 +74,10 @@ public class ReportApiServer {
         }
     }
 
-    // 🌟 加上 public，讓 AccidentService 可以順利呼叫
     public static class GetReportsHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
