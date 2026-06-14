@@ -7,9 +7,9 @@ public class ReportDatabaseService {
 
     // 1. 你的 Neon 資料庫連線資訊 (建議未來改用環境變數讀取)
     // 注意：我幫你把 URL 裡面的明文密碼拿掉了，因為用 DriverManager 傳遞 user 和 pass 就夠了，這樣比較安全。
-    private static final String dbUrl = "jdbc:postgresql://ep-raspy-mouse-aorx8kmf.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channelBinding=require";
-    private static final String dbUser = "neondb_owner";
-    private static final String dbPass = "npg_l0wOXjkovDe3";
+    private static final String dbUrl = "DB_URL";
+    private static final String dbUser = "DB_USER";
+    private static final String dbPass = "DB_PASS";
 
     // 2. 接收前端資料並寫入 Neon 的方法
     public void insertUserReport(String type, String location, String situation, String description, String imageUrl, double lat, double lng) {
