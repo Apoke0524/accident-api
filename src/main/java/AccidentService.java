@@ -24,6 +24,7 @@ class Accident {
 }
 
 public class AccidentService {
+
     private static final String dbUrl = System.getenv("DB_URL");
     private static final String dbUser = System.getenv("DB_USER");
     private static final String dbPass = System.getenv("DB_PASS");

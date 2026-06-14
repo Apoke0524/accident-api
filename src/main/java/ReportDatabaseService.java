@@ -7,9 +7,9 @@ public class ReportDatabaseService {
 
     // 1. 你的 Neon 資料庫連線資訊 (建議未來改用環境變數讀取)
     // 注意：我幫你把 URL 裡面的明文密碼拿掉了，因為用 DriverManager 傳遞 user 和 pass 就夠了，這樣比較安全。
-    private static final String dbUrl = "DB_URL";
-    private static final String dbUser = "DB_USER";
-    private static final String dbPass = "DB_PASS";
+    private static final String dbUrl = System.getenv("DB_URL");
+    private static final String dbUser = System.getenv("DB_USER");
+    private static final String dbPass = System.getenv("DB_PASS");
 
     // 2. 接收前端資料並寫入 Neon 的方法
     public void insertUserReport(String type, String location, String situation, String description, String imageUrl, double lat, double lng) {

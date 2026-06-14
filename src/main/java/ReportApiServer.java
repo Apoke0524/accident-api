@@ -10,9 +10,10 @@ import java.sql.PreparedStatement;
 
 public class ReportApiServer {
 
-    private static final String dbUrl = "DB_URL";
-    private static final String dbUser = "DB_USER";
-    private static final String dbPass = "DB_PASS";
+
+    private static final String dbUrl = System.getenv("DB_URL");
+    private static final String dbUser = System.getenv("DB_USER");
+    private static final String dbPass = System.getenv("DB_PASS");
 
     public static class ReportHandler implements HttpHandler {
         @Override

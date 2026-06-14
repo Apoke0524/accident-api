@@ -12,9 +12,9 @@ public class TdxService {
 
     private final String clientId = "a1135508-6628e4a2-353e-4178";
     private final String clientSecret = "e31041f0-3571-4018-bf0b-c1423199e6dd";
-    private static final String dbUrl = "DB_URL";
-    private static final String dbUser = "DB_USER";
-    private static final String dbPass = "DB_PASS";
+    private static final String dbUrl = System.getenv("DB_URL");
+    private static final String dbUser = System.getenv("DB_USER");
+    private static final String dbPass = System.getenv("DB_PASS");
 
     private String accessToken = "";
 
