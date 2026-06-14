@@ -1,10 +1,8 @@
-import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.InputStream;
-import java.net.InetSocketAddress;
 import java.sql.ResultSet;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -16,22 +14,8 @@ public class ReportApiServer {
     private static final String dbUser = "neondb_owner";
     private static final String dbPass = "npg_l0wOXjkovDe3";
 
-    public static void main(String[] args) throws Exception {
-        String portEnv = System.getenv("PORT");
-        int port = (portEnv != null) ? Integer.parseInt(portEnv) : 5051;
-
-        HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
-        
-        server.createContext("/api/reports", new ReportHandler());
-        server.createContext("/api/get-reports", new GetReportsHandler());
-        
-        server.setExecutor(null);
-        server.start();
-        
-        System.out.println("Java 後端伺服器已啟動！監聽 Port: " + port);
-    }
-
-    static class ReportHandler implements HttpHandler {
+    // 🌟 加上 public，讓 AccidentService 可以順利呼叫
+    public static class ReportHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
@@ -91,7 +75,8 @@ public class ReportApiServer {
         }
     }
 
-    static class GetReportsHandler implements HttpHandler {
+    // 🌟 加上 public，讓 AccidentService 可以順利呼叫
+    public static class GetReportsHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
@@ -125,13 +110,10 @@ public class ReportApiServer {
 
     private static void deleteFromNeon(int id) {
         String sql = "DELETE FROM user_reports WHERE id = ?"; 
-        
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
             pstmt.setInt(1, id);
             pstmt.executeUpdate();
-            
         } catch (Exception e) {
             e.printStackTrace();
         }

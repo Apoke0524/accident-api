@@ -29,10 +29,18 @@ public class AccidentService {
     private static final String dbPass = System.getenv("DB_PASS");
 
     public static void main(String[] args) throws IOException {
-        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "10000"));
         
-        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        // 🌟 修正：綁定 0.0.0.0 確保 Render 外部流量進得來
+        HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
+        
+        // 🌟 1. 負責派發政府車禍圖資
         server.createContext("/api/accidents", new AccidentHandler());
+        
+        // 🌟 2. 負責接收與派發玩家的通報 (直接呼叫另一個檔案的 Handler)
+        server.createContext("/api/reports", new ReportApiServer.ReportHandler());
+        server.createContext("/api/get-reports", new ReportApiServer.GetReportsHandler());
+
         server.setExecutor(null); 
         
         System.out.println("========================================");
@@ -45,7 +53,6 @@ public class AccidentService {
     static class AccidentHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            // 🟢 CORS 處理 (跨來源資源共用)
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
@@ -61,10 +68,8 @@ public class AccidentService {
             String sql = "SELECT accident_type, latitude, longitude, address, weather FROM accident_data";
 
             try {
-                // 確保驅動程式載入
                 Class.forName("org.postgresql.Driver");
                 
-                // 檢查變數是否為空 (提醒開發者)
                 if (dbUrl == null) {
                     throw new Exception("環境變數 DB_URL 未設定！請在雲端平台設定 Environment Variables。");
                 }
@@ -89,7 +94,6 @@ public class AccidentService {
                 e.printStackTrace();
             }
 
-            // 組成 JSON 字串
             StringBuilder json = new StringBuilder("[");
             for (int i = 0; i < list.size(); i++) {
                 Accident a = list.get(i);
