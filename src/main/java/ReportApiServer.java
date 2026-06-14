@@ -17,32 +17,27 @@ public class ReportApiServer {
     private static final String dbPass = "npg_l0wOXjkovDe3";
 
     public static void main(String[] args) throws Exception {
-        HttpServer server = HttpServer.create(new InetSocketAddress(5051), 0);
+        String portEnv = System.getenv("PORT");
+        int port = (portEnv != null) ? Integer.parseInt(portEnv) : 5051;
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         
-        // 📥 1. 負責接收前端通報 (POST) 與 刪除通報 (DELETE)
         server.createContext("/api/reports", new ReportHandler());
-        
-        // 📤 2. 負責派發歷史通報 (GET)
         server.createContext("/api/get-reports", new GetReportsHandler());
         
         server.setExecutor(null);
         server.start();
         
-        System.out.println("🚀 Java 後端伺服器已啟動！");
-        System.out.println("   - 接收通報 (POST): http://localhost:5051/api/reports");
-        System.out.println("   - 刪除通報 (DELETE): http://localhost:5051/api/reports/{id}");
-        System.out.println("   - 讀取通報 (GET):  http://localhost:5051/api/get-reports");
+        System.out.println("Java 後端伺服器已啟動！監聽 Port: " + port);
     }
 
     static class ReportHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            // 🌟 修正 CORS 設定：精準允許 Vercel 網域，並允許所有必要的 Header
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
-            // 🌟 處理瀏覽器的 OPTIONS 預檢請求
             if ("OPTIONS".equals(exchange.getRequestMethod())) {
                 exchange.sendResponseHeaders(204, -1);
                 exchange.close();
@@ -53,7 +48,6 @@ public class ReportApiServer {
                 try {
                     InputStream is = exchange.getRequestBody();
                     String body = new String(is.readAllBytes());
-                    System.out.println("收到前端通報資料 (包含圖片解析中...)");
 
                     String type = extractJsonValue(body, "\"type\":\"");
                     String desc = extractJsonValue(body, "\"description\":\"");
@@ -82,8 +76,6 @@ public class ReportApiServer {
                     String idStr = path.substring(path.lastIndexOf('/') + 1);
                     int id = Integer.parseInt(idStr);
                     
-                    System.out.println("🗑️ 收到刪除請求，準備刪除 ID: " + id);
-                    
                     deleteFromNeon(id);
 
                     String response = "{\"status\": \"deleted\"}";
@@ -102,12 +94,10 @@ public class ReportApiServer {
     static class GetReportsHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            // 🌟 修正 CORS 設定：精準允許 Vercel 網域
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "https://accident-api.vercel.app");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
-            // 🌟 致命傷修復：補上 GET 請求的 OPTIONS 預檢處理！
             if ("OPTIONS".equals(exchange.getRequestMethod())) {
                 exchange.sendResponseHeaders(204, -1);
                 exchange.close();
@@ -116,7 +106,6 @@ public class ReportApiServer {
 
             if ("GET".equals(exchange.getRequestMethod())) {
                 try {
-                    System.out.println("🔍 前端正在請求歷史通報資料...");
                     String jsonResponse = fetchAllFromNeon();
                     
                     byte[] responseBytes = jsonResponse.getBytes("UTF-8");
@@ -126,7 +115,6 @@ public class ReportApiServer {
                     OutputStream os = exchange.getResponseBody();
                     os.write(responseBytes);
                     os.close();
-                    System.out.println("✅ 成功回傳資料給前端！");
                 } catch (Exception e) {
                     e.printStackTrace();
                     exchange.sendResponseHeaders(500, -1);
@@ -142,11 +130,9 @@ public class ReportApiServer {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
             pstmt.setInt(1, id);
-            int rowsAffected = pstmt.executeUpdate();
-            System.out.println("✅ 成功從資料庫刪除 " + rowsAffected + " 筆紀錄。");
+            pstmt.executeUpdate();
             
         } catch (Exception e) {
-            System.err.println("❌ 刪除資料庫失敗：");
             e.printStackTrace();
         }
     }
@@ -181,7 +167,6 @@ public class ReportApiServer {
                 first = false;
             }
         } catch (Exception e) {
-            System.err.println("❌ 撈取資料庫失敗：");
             e.printStackTrace();
         }
         json.append("]");
