@@ -1,4 +1,4 @@
-const API_BASE_URL = `http://${window.location.hostname}:5051`;
+const API_BASE_URL = `https://accident-api-6js1.onrender.com`;
 
 window.createBeautifulPopup = function(id, type, description, imageUrl, marker) {
     const popupContent = document.createElement('div');
@@ -30,20 +30,23 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
     // 綁定刪除事件
     const resolveBtn = popupContent.querySelector('.resolve-btn');
     resolveBtn.addEventListener('click', async () => {
+        if (!id) {
+            alert("⚠️ 這筆是剛新增的通報！請先「重新整理網頁」同步資料庫後，才能進行刪除。");
+            return; 
+        }
+
         if (confirm(`確定要解除這筆「${type}」的狀況並刪除通報嗎？`)) {
             
             resolveBtn.disabled = true;
             resolveBtn.innerText = "處理中...";
 
             try {
-                if (id) {
-                    const response = await fetch(`${API_BASE_URL}/api/reports/${id}`, {
-                        method: "DELETE"
-                    });
-                    
-                    if (!response.ok) {
-                        throw new Error("後端刪除失敗");
-                    }
+                const response = await fetch(`${API_BASE_URL}/api/reports/${id}`, {
+                    method: "DELETE"
+                });
+                
+                if (!response.ok) {
+                    throw new Error("後端刪除失敗");
                 }
 
                 map.closePopup();
@@ -52,7 +55,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
                 
             } catch (error) {
                 console.error("刪除錯誤:", error);
-                alert("❌ 刪除失敗，請確認 Java 後端伺服器狀態。");
+                alert("❌ 刪除失敗，請確認網路連線或伺服器狀態。");
                 resolveBtn.disabled = false;
                 resolveBtn.innerText = "✅ 狀況已排除";
             }
@@ -72,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function loadExistingReports() {
         try {
-            const response = await fetch(`https://accident-api-6js1.onrender.com/api/get-reports?t=${Date.now()}`);
+            const response = await fetch(`${API_BASE_URL}/api/get-reports?t=${Date.now()}`);
             if (!response.ok) throw new Error("無法連接到後端伺服器");
 
             const reports = await response.json();
