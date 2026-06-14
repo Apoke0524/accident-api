@@ -36,7 +36,8 @@ function startTracking() {
        if (!userMarker) { 
             userMarker = L.marker([currentLat, currentLng], { 
                 icon: motoIcon,
-                rotationAngle: currentHeading 
+                rotationAngle: currentHeading,
+                interactive: false
             }).addTo(map); 
             
             map.flyTo([currentLat, currentLng], 17); 
