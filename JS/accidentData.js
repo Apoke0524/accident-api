@@ -1,7 +1,7 @@
 // JS/accidentData.js
 
 // ==========================================
-// 1. 全域變數宣告 (千萬不能刪到這區！)
+// 1. 全域變數宣告區
 // ==========================================
 let markers = null; 
 window.accidentPoints = []; 
@@ -27,7 +27,6 @@ const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 6
 const encodedSvg = encodeURIComponent(svgIconString);
 const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
 
-// 將 motoIcon 設為全域，讓 geolocation.js 可以抓到
 window.motoIcon = L.divIcon({ 
     html: `<div style="
         width: 56px; height: 56px; 
@@ -41,17 +40,18 @@ window.motoIcon = L.divIcon({
 });
 
 // ==========================================
-// 3. 核心資料下載函式 (靜態熱點 + 民眾通報)
+// 3. 核心資料下載與渲染函式
 // ==========================================
 window.loadAccidentData = async function() {
-    // === 建立 / 清除群集標記 ===
     if (!markers) {
         markers = L.markerClusterGroup({
             iconCreateFunction: function(cluster) {
                 const childCount = cluster.getChildCount();
                 return L.divIcon({
-                    html: `<div class="cone-cluster"><span class="cone-count">${childCount}</span></div>`,
-                    className: 'custom-cluster-icon',
+                    html: `<div style="background-color: rgba(255, 152, 0, 0.9); border: 3px solid #fff; border-radius: 50%; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; font-size: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);">
+                        <span>${childCount}</span>
+                    </div>`,
+                    className: 'custom-cluster-icon-inline',
                     iconSize: [40, 40]
                 });
             }
@@ -76,23 +76,36 @@ window.loadAccidentData = async function() {
         if (accidentsResponse.ok) {
             const accidents = await accidentsResponse.json();
             accidents.forEach(acc => {
+                // 💡 終極解法：不管叫 lat 還是 latitude，只要有值就抓！
                 const lat = parseFloat(acc.lat || acc.latitude);
                 const lng = parseFloat(acc.lng || acc.longitude);
                 
                 if (!isNaN(lat) && !isNaN(lng)) {
-                    const loc = acc.site || "none"; 
-                    const type = acc.type || "A2";
-                    const color = (type === 'A1') ? '#ff0000' : '#0000ff';
+                    // 💡 同樣包容處理 site 或是 address
+                    const loc = acc.site || acc.address || "未提供地址"; 
+                    const type = acc.type || acc.accident_type || "A2";
+                    const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0000ff';
                     
                     window.accidentPoints.push({ lat: lat, lng: lng, type: type });
 
-                    const marker = L.circleMarker([lat, lng], { 
-                        radius: 8, fillColor: color, color: "#fff", weight: 2, fillOpacity: 0.8 
+                    const circleIcon = L.divIcon({
+                        className: 'custom-circle-icon',
+                        html: `<div style="
+                            width: 16px; height: 16px; 
+                            background-color: ${color}; 
+                            border: 2px solid #fff; 
+                            border-radius: 50%; 
+                            opacity: 0.8;
+                            box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+                        "></div>`,
+                        iconSize: [16, 16],
+                        iconAnchor: [8, 8]
                     });
-                    
+
+                    const marker = L.marker([lat, lng], { icon: circleIcon });
                     marker.bindPopup(`
                         <div style="font-size:14px; line-height:1.5;">
-                            <b style="color:${color};">${type === 'A1' ? '⚠️ A1 死亡事故' : 'ℹ️ A2 受傷事故'}</b><br>
+                            <b style="color:${color};">${type.includes('A1') ? '⚠️ A1 死亡事故' : 'ℹ️ A2 受傷事故'}</b><br>
                             <b>地點：</b>${loc}<br>
                         </div>
                     `);
@@ -109,19 +122,23 @@ window.loadAccidentData = async function() {
             if (reportsResponse.ok) {
                 const reports = await reportsResponse.json();
                 reports.forEach(report => {
+                    // 💡 終極解法：雙重包容！
                     const lat = parseFloat(report.lat || report.latitude);
                     const lng = parseFloat(report.lng || report.longitude);
 
                     if (!isNaN(lat) && !isNaN(lng)) {
-                        // 存進雷達系統
+                        const rType = report.type || report.accident_type || "民眾通報";
+                        const rDesc = report.description || "無詳細說明";
+                        const rLocName = report.site || report.location_name || "未知地點";
+                        const rSit = report.situation || "未知狀況";
+
                         window.userReportedData.push({
                             lat: lat,
                             lng: lng,
-                            type: report.type,
-                            description: report.description
+                            type: rType,
+                            description: rDesc
                         });
 
-                        // 畫在圖標上 (自訂驚嘆號圖示)
                         const customWarningIcon = L.divIcon({
                             className: 'custom-warning-marker',
                             html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 25px; height: 25px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5);">!</div>`,
@@ -130,40 +147,30 @@ window.loadAccidentData = async function() {
 
                         const marker = L.marker([lat, lng], { icon: customWarningIcon });
                         
-                        // 嘗試呼叫美麗的 Popup (如果有寫的話)
                         if (typeof window.createBeautifulPopup === 'function') {
-                            const popupDom = window.createBeautifulPopup(null, report.type, report.description, report.imageUrl, marker);
+                            const popupDom = window.createBeautifulPopup(null, rType, rDesc, report.imageUrl || report.image_url, marker);
                             marker.bindPopup(popupDom, { maxWidth: 260 });
                         } else {
-                            // 備用基本款 Popup
-                            marker.bindPopup(`<b>🚨 民眾通報：${report.type}</b><br>${report.description || '無詳細說明'}`);
+                            marker.bindPopup(`
+                                <div style="font-size:14px; line-height:1.5;">
+                                    <b>🚨 狀態：${rType}</b><br>
+                                    <b>地點：</b>${rLocName}<br>
+                                    <b>描述：</b>${rDesc}
+                                </div>
+                            `);
                         }
-                        
-                        markerArray.push(marker);
+                        marker.addTo(map);
                     }
                 });
-                console.log(`✅ 成功載入 ${window.userReportedData.length} 筆民眾通報資料！`);
             }
         } catch (reportErr) {
             console.warn("⚠️ 無法載入民眾通報資料:", reportErr);
         }
 
-        // --------------------------------------------------
-        // C. 把所有圖標加進地圖並更新狀態
-        // --------------------------------------------------
         markers.addLayers(markerArray); 
         if(statusDiv) statusDiv.innerHTML = "✅ 圖資載入完成！";
         
-        // 加上防呆保護，避免 geolocation 還沒準備好時報錯
-        setTimeout(() => {
-            let speed = typeof currentSpeed !== 'undefined' ? currentSpeed : 0;
-            let count = typeof updateCount !== 'undefined' ? updateCount : 0;
-            if(statusDiv && speed === 0) statusDiv.innerHTML = `[#${count}] 系統就緒`;
-        }, 2000);
-
     } catch (err) { 
         console.error("❌ 核心 API 連線失敗:", err);
-        const statusDiv = document.getElementById('status');
-        if(statusDiv) statusDiv.innerHTML = "❌ API 連線失敗"; 
     }
 };
