@@ -199,6 +199,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
             alert("🎉 通報成功！感謝您守護騎士安全。");
             
+            // 💡 關鍵修復點：立刻將剛送出的資料，手動塞進雷達的監控陣列中！
+            if (typeof window.userReportedData === 'undefined') {
+                window.userReportedData = [];
+            }
+            window.userReportedData.push({
+                latitude: finalLat,
+                longitude: finalLng,
+                type: payload.type,
+                description: payload.description
+            });
+            console.log(`📡 [系統同步] 已將新通報點(${finalLat}, ${finalLng})注入雷達監控陣列。目前共 ${window.userReportedData.length} 筆資料。`);
+            
             const customWarningIcon = L.divIcon({
                 className: 'custom-warning-marker',
                 html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 25px; height: 25px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5);">!</div>`,
