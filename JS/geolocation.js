@@ -1,5 +1,5 @@
-/* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版 + 扇形雷達升級版)
-    包含：GPS追蹤、斷訊預測、天氣動態調整、扇形碰撞演算法、語音預警
+/* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版 + 扇形雷達升級版 + 語音與預測修正版)
+   包含：GPS追蹤、斷訊預測、天氣動態調整、扇形碰撞演算法、語音預警
 */
 
 let lastGpsTime = 0;
@@ -95,9 +95,12 @@ function getAngleDiff(angle1, angle2) {
 window.checkCollisionRisk = function(lat, lng, heading) {
     if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
 
-    // 依據天氣調整反應時間
-    const reactionTime = isRaining ? 3.0 : 2.5;
-    let warningDist = Math.max(currentSpeed * reactionTime, 30); 
+    // 🛠️ 修正一：加上 TTS 語音播報的緩衝時間 (預設播報約需 2 秒)
+    const voiceDelay = 2.0;
+    const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
+    
+    // 🛠️ 修正一：保底距離從 30 提高到 60 公尺，確保低速也有足夠時間聽完語音
+    let warningDist = Math.max(currentSpeed * reactionTime, 60); 
     
     // 扇形雷達視角：左右各容許 45 度 (代表前方 90 度的扇形範圍)
     const VIEW_ANGLE = 45; 
@@ -180,8 +183,12 @@ function checkAndPlayAlerts() {
 
     // 條件D：民眾即時通報警告 (加入扇形視角判斷)
     if (typeof window.userReportedData !== 'undefined' && window.userReportedData.length > 0) {
-        const reactionTime = isRaining ? 3.0 : 2.5;
-        let reportWarningDist = Math.max(currentSpeed * reactionTime, 30); 
+        
+        // 🛠️ 修正一：同樣為民眾通報加上 TTS 緩衝時間與提高保底距離
+        const voiceDelay = 2.0;
+        const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
+        let reportWarningDist = Math.max(currentSpeed * reactionTime, 60); 
+        
         const VIEW_ANGLE = 45;
         
         for (let report of window.userReportedData) {
@@ -282,6 +289,9 @@ function startTracking() {
                     if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
                 } 
                 if (typeof isFollowMode !== 'undefined' && isFollowMode) map.panTo([currentLat, currentLng], { animate: false }); 
+                
+                // 🛠️ 修正二：將判斷警報的邏輯加入預測迴圈中，確保不被真實 GPS 延遲拖累
+                checkAndPlayAlerts(); 
             }
         } 
         else {

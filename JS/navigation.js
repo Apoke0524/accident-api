@@ -1,7 +1,7 @@
 const customGeocoder = L.Control.Geocoder.nominatim({
     geocodingQueryParams: {
         'accept-language': 'zh-TW,zh;q=0.9', // 強制回傳繁體中文
-        'countrycodes': 'tw'                 // 鎖定只搜尋台灣\
+        'countrycodes': 'tw'                 // 鎖定只搜尋台灣
     }
 });
 
@@ -17,17 +17,29 @@ const geocoder = L.Control.geocoder({
     L.marker(center).addTo(map).bindPopup(`<b>${e.geocode.name}</b><br><button onclick="startNavigation(${center.lat}, ${center.lng})" style="margin-top:8px; cursor:pointer;">開始導航</button>`).openPopup();
 }).addTo(map);
 
-function startNavigation(destLat, destLng) {
-    if (routingControl) map.removeControl(routingControl);
-    if (!latestPosition) return;
+window.startNavigation = function(destLat, destLng) {
+    if (typeof routingControl !== 'undefined' && routingControl) {
+        map.removeControl(routingControl);
+    }
+    
+    if (typeof latestPosition === 'undefined' || !latestPosition) {
+        alert("⚠️ 無法規劃路線：尚未取得您的真實 GPS 定位，請稍候或確認是否已允許定位權限！");
+        return;
+    }
+
     routingControl = L.Routing.control({
         router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
-        waypoints: [ L.latLng(latestPosition.coords.latitude, latestPosition.coords.longitude), L.latLng(destLat, destLng) ],
+        waypoints: [ 
+            L.latLng(latestPosition.coords.latitude, latestPosition.coords.longitude), 
+            L.latLng(destLat, destLng) 
+        ],
         createMarker: (i, wp) => (i === 0 ? null : L.marker(wp.latLng)),
         lineOptions: { styles: [{ color: '#3388ff', opacity: 0.7, weight: 6 }] },
-        addWaypoints: false, draggableWaypoints: false, fitSelectedRoutes: true
+        addWaypoints: false, 
+        draggableWaypoints: false, 
+        fitSelectedRoutes: true
     }).addTo(map);
-}
+};
 
 L.Control.Locate = L.Control.extend({
     onAdd: function(map) {

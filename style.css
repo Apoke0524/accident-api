@@ -64,6 +64,58 @@ body {
     padding: 0;
 }
 
+.splash-voice-group {
+    margin-top: 4vh;
+    margin-bottom: 2vh;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 12px 20px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.splash-voice-group label {
+    color: white;
+    font-size: 1.1rem;
+    font-weight: bold;
+    white-space: nowrap; 
+}
+
+.splash-voice-select {
+    padding: 8px 15px;
+    font-size: 1.1rem;
+    border-radius: 5px;
+    border: 2px solid #eb4a35;
+    background: #fff;
+    cursor: pointer;
+    outline: none;
+}
+
+.splash-btn-group {
+    margin-top: 3vh;
+}
+
+.splash-start-btn {
+    padding: 12px 40px;
+    font-size: 1.1rem;
+    background-color: #eb4a35;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.splash-start-btn:hover {
+    background-color: #c82333;
+    transform: scale(1.05); 
+}
+
 #splash-screen::before {
     content: ''; 
     position: absolute; 
@@ -106,6 +158,17 @@ body {
     color: rgba(255, 255, 255, 0.95); 
     letter-spacing: 6px; 
     margin-right: -6px; 
+}
+
+#splash-screen, 
+#splash-screen * {
+    pointer-events: auto !important;
+    z-index: 999999 !important;
+}
+
+/* 確保主畫面在隱藏時，絕對不會蓋在開場畫面上方 */
+#main-app {
+    z-index: 1 !important;
 }
 
 /* 電腦版標題不斷行 */
@@ -656,7 +719,6 @@ textarea.modern-input {
     color: #343a40; 
 }
 
-
 /*RWD*/
 @media screen and (max-width: 768px) {
     /* 搜尋列與狀態列調整 */
@@ -691,7 +753,39 @@ textarea.modern-input {
         line-height: 1.5; 
     }
 
-    /* 報案按鈕調整 (變大且移置左下) */
+    .splash-voice-group {
+        flex-direction: column;
+        padding: 15px;
+        gap: 12px;
+        margin-top: 3vh;
+    }
+
+    .splash-voice-group label {
+        font-size: 1rem;
+    }
+
+    .splash-voice-select {
+        width: 100%;
+        font-size: 1rem;
+        padding: 10px;
+    }
+
+    .splash-start-btn {
+        width: 90%;
+        font-size: 1rem;
+        padding: 14px 0;
+    }
+
+    #splash-screen::before {
+        width: 120vw; 
+        height: 120vw;
+    }
+
+    #splash-screen::after {
+        width: 105vw; 
+        height: 105vw;
+    }
+
     .top-left-report-icon-btn {
         position: fixed !important; 
         top: 80px; 
@@ -707,7 +801,6 @@ textarea.modern-input {
         touch-action: manipulation;
     }
 
-    /* 現代化表單視窗調整 */
     .modern-modal-content { 
         max-width: 90%; 
         padding: 20px 15px; 

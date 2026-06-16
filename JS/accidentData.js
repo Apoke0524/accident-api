@@ -1,6 +1,6 @@
 // JS/accidentData.js
 
-// 👇 已經幫你把多餘、會衝突的變數全部刪除了！
+// 已經幫你把多餘、會衝突的變數全部刪除了！
 let markers = null; 
 window.accidentPoints = []; 
 
@@ -98,7 +98,7 @@ async function loadAccidentData() {
         markers.addLayers(markerArray); 
         if(statusDiv) statusDiv.innerHTML = "圖資載入完成！";
         
-        // 👇 加上防呆保護，避免 geolocation 還沒準備好時報錯
+        // 加上防呆保護，避免 geolocation 還沒準備好時報錯
         setTimeout(() => {
             let speed = typeof currentSpeed !== 'undefined' ? currentSpeed : 0;
             let count = typeof updateCount !== 'undefined' ? updateCount : 0;
