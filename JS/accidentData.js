@@ -1,17 +1,10 @@
-// 現在會遇到讀取資料分為三層:第一層(第0秒):民眾通報、第二層(第3秒):大部分靜態資料、第三層(第5秒):全部靜態資料。
-// 解決辦法:現在正在寫另一種讀取方式，讓他先全部放在一個陣列裡面，之後再一次放上去，但速度沒比較快。
-// 所以還在想辦法 --- QQ 
+// JS/accidentData.js
 
-let latestPosition = null;
-let isFollowMode = true; 
-let userMarker = null;
-let routingControl = null;
-let updateCount = 0;
+// 👇 已經幫你把多餘、會衝突的變數全部刪除了！
 let markers = null; 
+window.accidentPoints = []; 
 
-
-// 摩托車與地圖圖示設定
-
+// 摩托車圖示設定
 const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
     <ellipse cx="32" cy="34" rx="14" ry="26" fill="rgba(0,0,0,0.3)" filter="blur(2px)"/>
     <path d="M 22 14 Q 32 4 42 14 L 44 26 L 20 26 Z" fill="#222"/>
@@ -42,7 +35,6 @@ const motoIcon = L.divIcon({
 });
 
 async function loadAccidentData() {
-
     if (!markers) {
         markers = L.markerClusterGroup({
             iconCreateFunction: function(cluster) {
@@ -67,6 +59,7 @@ async function loadAccidentData() {
         const accidents = await response.json();
         
         const markerArray = []; 
+        window.accidentPoints = []; 
         
         accidents.forEach(acc => {
             const lat = parseFloat(acc.lat || acc.latitude);
@@ -77,7 +70,12 @@ async function loadAccidentData() {
                 const type = acc.type || "A2";
                 const color = (type === 'A1') ? '#ff0000' : '#0000ff';
                 
-                // 產生標記
+                window.accidentPoints.push({
+                    lat: lat,
+                    lng: lng,
+                    type: type
+                });
+
                 const marker = L.circleMarker([lat, lng], { 
                     radius: 8, 
                     fillColor: color, 
@@ -98,11 +96,13 @@ async function loadAccidentData() {
         });
         
         markers.addLayers(markerArray); 
-        
         if(statusDiv) statusDiv.innerHTML = "圖資載入完成！";
         
+        // 👇 加上防呆保護，避免 geolocation 還沒準備好時報錯
         setTimeout(() => {
-            if(statusDiv && currentSpeed === 0) statusDiv.innerHTML = `[#${updateCount}] 系統就緒`;
+            let speed = typeof currentSpeed !== 'undefined' ? currentSpeed : 0;
+            let count = typeof updateCount !== 'undefined' ? updateCount : 0;
+            if(statusDiv && speed === 0) statusDiv.innerHTML = `[#${count}] 系統就緒`;
         }, 2000);
 
     } catch (err) { 
