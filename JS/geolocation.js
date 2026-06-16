@@ -1,5 +1,5 @@
-/* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版)
-    包含：GPS追蹤、斷訊預測、天氣動態調整、碰撞演算法、語音預警
+/* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版 + 扇形雷達升級版)
+    包含：GPS追蹤、斷訊預測、天氣動態調整、扇形碰撞演算法、語音預警
 */
 
 let lastGpsTime = 0;
@@ -63,7 +63,34 @@ async function checkWeather(lat, lng) {
 }
 
 // ==========================================
-// 🎯 1. 碰撞風險演算法 (靜態事故熱點)
+// 🛠️ 輔助數學函式：計算兩點之間的方位角 (Bearing)
+// ==========================================
+function getBearing(lat1, lng1, lat2, lng2) {
+    const toRad = Math.PI / 180;
+    const toDeg = 180 / Math.PI;
+
+    const dLng = (lng2 - lng1) * toRad;
+    const rLat1 = lat1 * toRad;
+    const rLat2 = lat2 * toRad;
+
+    const y = Math.sin(dLng) * Math.cos(rLat2);
+    const x = Math.cos(rLat1) * Math.sin(rLat2) -
+              Math.sin(rLat1) * Math.cos(rLat2) * Math.cos(dLng);
+
+    let bearing = Math.atan2(y, x) * toDeg;
+    return (bearing + 360) % 360; 
+}
+
+// ==========================================
+// 🛠️ 輔助數學函式：計算兩個角度的最小差值
+// ==========================================
+function getAngleDiff(angle1, angle2) {
+    let diff = Math.abs(angle1 - angle2) % 360;
+    return diff > 180 ? 360 - diff : diff;
+}
+
+// ==========================================
+// 🎯 1. 碰撞風險演算法 (靜態事故熱點) - 扇形雷達版
 // ==========================================
 window.checkCollisionRisk = function(lat, lng, heading) {
     if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
@@ -71,11 +98,26 @@ window.checkCollisionRisk = function(lat, lng, heading) {
     // 依據天氣調整反應時間
     const reactionTime = isRaining ? 3.0 : 2.5;
     let warningDist = Math.max(currentSpeed * reactionTime, 30); 
+    
+    // 扇形雷達視角：左右各容許 45 度 (代表前方 90 度的扇形範圍)
+    const VIEW_ANGLE = 45; 
 
     for (let point of window.accidentPoints) {
         let dist = map.distance([lat, lng], [point.lat, point.lng]);
         
         if (dist < warningDist) {
+            
+            // 時速大於 5 km/h (約 1.38 m/s) 才嚴格檢查角度，避免靜止時 GPS 亂飄
+            if (currentSpeed > 1.38) { 
+                let targetBearing = getBearing(lat, lng, point.lat, point.lng);
+                let angleDiff = getAngleDiff(heading, targetBearing);
+                
+                // 如果夾角大於容許視角，代表熱點不在前方，直接跳過！
+                if (angleDiff > VIEW_ANGLE) {
+                    continue; 
+                }
+            }
+
             const now = Date.now();
             
             // 同一條路防連扣機制 (距離小於 500 公尺，且 60 秒內不重複提醒)
@@ -86,7 +128,7 @@ window.checkCollisionRisk = function(lat, lng, heading) {
                 }
             }
 
-            console.log(`⚠️ 進入事故熱點！距離: ${Math.round(dist)}m (觸發標準: ${Math.round(warningDist)}m)`);
+            console.log(`⚠️ 進入事故熱點！距離: ${Math.round(dist)}m, 方向符合`);
             
             lastAlertedHotspot = { lat: point.lat, lng: point.lng };
             lastHotspotAlertTime = now;
@@ -136,14 +178,25 @@ function checkAndPlayAlerts() {
         }
     }
 
-    // 條件D：民眾即時通報警告
+    // 條件D：民眾即時通報警告 (加入扇形視角判斷)
     if (typeof window.userReportedData !== 'undefined' && window.userReportedData.length > 0) {
         const reactionTime = isRaining ? 3.0 : 2.5;
         let reportWarningDist = Math.max(currentSpeed * reactionTime, 30); 
+        const VIEW_ANGLE = 45;
         
         for (let report of window.userReportedData) {
             let dist = map.distance([currentLat, currentLng], [report.lat, report.lng]);
+            
             if (dist < reportWarningDist) {
+                // 通報點也要在前方才警告
+                if (currentSpeed > 1.38) {
+                    let targetBearing = getBearing(currentLat, currentLng, report.lat, report.lng);
+                    let angleDiff = getAngleDiff(currentHeading, targetBearing);
+                    if (angleDiff > VIEW_ANGLE) {
+                        continue; // 不在前方，跳過
+                    }
+                }
+
                 if (typeof window.playWarningVoice === 'function') {
                     window.playWarningVoice('user_report');
                 }
@@ -172,7 +225,7 @@ function startTracking() {
         checkWeather(currentLat, currentLng);
         checkAndPlayAlerts();
 
-       if (typeof userMarker === 'undefined' || !userMarker) { 
+        if (typeof userMarker === 'undefined' || !userMarker) { 
             userMarker = L.marker([currentLat, currentLng], { 
                 icon: motoIcon,
                 rotationAngle: currentHeading
@@ -190,7 +243,7 @@ function startTracking() {
         }
     }, (err) => { 
         console.warn('GPS 錯誤:', err); 
-        if(err.code === 1) statusDiv.innerHTML = "❌ 請允許定位權限";
+        if(err.code === 1 && statusDiv) statusDiv.innerHTML = "❌ 請允許定位權限";
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 
     // GPS 預測與斷訊處理
@@ -203,6 +256,8 @@ function startTracking() {
         const displaySpeed = Math.round(currentSpeed * 3.6); 
 
         const weatherText = isRaining ? "🌧️ 雨天模式" : "☀️ 晴天模式";
+
+        if (!statusDiv) return;
 
         if (deltaTime < 1.0) {
             statusDiv.style.backgroundColor = (typeof isFollowMode !== 'undefined' && isFollowMode) ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
