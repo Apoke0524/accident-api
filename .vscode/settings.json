@@ -1,0 +1,8 @@
+{
+    "chatgpt.commentCodeLensEnabled": false,
+    "java.debug.settings.onBuildFailureProceed": true,
+    "java.project.referencedLibraries": [
+        "lib/**/*.jar"
+    ],
+    "liveServer.settings.port": 5501
+}
