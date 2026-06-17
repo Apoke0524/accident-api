@@ -1,7 +1,7 @@
 let markers = null; 
 window.accidentPoints = []; 
 window.userReportedData = []; 
-window.reportMarkersRegistry = {}; // 💡 新增：通報標記專屬的「名冊」，用來實現瞬間刪除
+window.userReportLayer = null; // 💡 終極防護：民眾通報專屬的「獨立圖層」
 
 // 摩托車與地圖圖示設定
 const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
@@ -34,7 +34,7 @@ const motoIcon = L.divIcon({
 });
 
 // ==========================================
-// 全域函數：抓取照片 (支援自動載入與失敗重試)
+// 全域函數：抓取照片
 // ==========================================
 window.fetchReportImage = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
@@ -68,7 +68,7 @@ window.fetchReportImage = async function(element, reportId, event) {
 };
 
 // ==========================================
-// 💡 核心修復：瞬間刪除標記，絕不重新載入！
+// 💡 全域函數：從專屬圖層「瞬間秒殺」標記
 // ==========================================
 window.deleteUserReport = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
@@ -81,18 +81,21 @@ window.deleteUserReport = async function(element, reportId, event) {
         const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, { method: 'DELETE' });
         
         if (delRes.ok) {
-            // 1. 從雷達陣列中剔除 (避免雷達繼續播報)
+            // 1. 從雷達陣列中剔除
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
             
-            // 2. 💡 點對點瞬間抹除：從名冊中找到那顆驚嘆號，並直接從地圖上拔除！
-            if (window.reportMarkersRegistry[reportId]) {
-                map.removeLayer(window.reportMarkersRegistry[reportId]);
-                delete window.reportMarkersRegistry[reportId]; // 拔掉後從名冊中註銷
+            // 2. 💡 直接叫專屬圖層把這個點位化為灰燼！絕不殘留！
+            if (window.userReportLayer) {
+                window.userReportLayer.eachLayer(function (layer) {
+                    if (layer.reportId === reportId) {
+                        window.userReportLayer.removeLayer(layer);
+                    }
+                });
             }
-
-            alert("✅ 通報已成功解除！");
             
-            // 🚫 再也不呼叫 loadAccidentData()，畫面完全無縫接軌！
+            map.closePopup(); // 順手關閉卡片，畫面瞬間清空
+            alert("✅ 通報已成功解除！");
+            // 🚫 絕對不呼叫 loadAccidentData()，顧客完全不需要等待載入！
         } else {
             alert("❌ 刪除失敗，伺服器無回應。");
             element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
@@ -134,6 +137,9 @@ async function loadAccidentData() {
         const statusDiv = document.getElementById('status');
         if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
 
+        // ==========================================
+        // 1. 讀取靜態資料
+        // ==========================================
         const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
         const accidents = await response.json();
         
@@ -183,8 +189,11 @@ async function loadAccidentData() {
             
             window.userReportedData = []; 
 
-            // 💡 每次重新從 API 載入時，先清空名冊，避免殘留舊資料
-            window.reportMarkersRegistry = {}; 
+            // 💡 核心機制：建立或清空專屬圖層，確保每次更新都是乾淨的，絕不疊加舊殘影！
+            if (!window.userReportLayer) {
+                window.userReportLayer = L.layerGroup().addTo(map);
+            }
+            window.userReportLayer.clearLayers(); 
 
             reports.forEach(report => {
                 const rLat = parseFloat(report.lat || report.latitude || report.y);
@@ -212,8 +221,8 @@ async function loadAccidentData() {
                         })
                     });
 
-                    // 💡 將產生好的標記「登記入冊」，這樣全域函數就認得它了！
-                    window.reportMarkersRegistry[reportId] = reportMarker;
+                    // 💡 給標記掛上身分證，方便秒殺時認人
+                    reportMarker.reportId = reportId;
 
                     const popupHTML = `
                         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-width: 250px; margin: -14px -20px -14px -20px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
@@ -240,7 +249,9 @@ async function loadAccidentData() {
                     `;
 
                     reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
-                    reportMarker.addTo(map);
+                    
+                    // 💡 將標記加入我們的「專屬圖層」，統一列管！
+                    reportMarker.addTo(window.userReportLayer);
 
                     reportMarker.on('popupopen', function() {
                         const imgBox = document.getElementById(`img-box-${reportId}`);
