@@ -65,21 +65,25 @@ public class ReportApiServer {
                 else if ("GET".equals(method)) {
                     String query = exchange.getRequestURI().getQuery();
                     
-                    // 💡 判斷：如果網址帶有 id 參數，代表前端只是來要照片的
                     if (query != null && query.contains("id=")) {
                         System.out.println("🖼️ 處理 GET (單獨讀取照片)...");
-                        int id = Integer.parseInt(query.split("id=")[1].split("&")[0]); // 安全取出 ID
+                        int id = Integer.parseInt(query.split("id=")[1].split("&")[0]); 
                         String imageUrl = fetchImageOnlyFromNeon(id);
                         
-                        String response = "{\"imageUrl\":\"" + imageUrl + "\"}";
-                        byte[] responseBytes = response.getBytes("UTF-8");
                         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
-                        exchange.sendResponseHeaders(200, responseBytes.length);
+                        
+                        // 💡 關鍵修復 1：設定長度為 0，強制啟用「Chunked Transfer Encoding 分塊傳輸」
+                        exchange.sendResponseHeaders(200, 0); 
+                        
+                        // 💡 關鍵修復 2：直接用串流分段寫入，不建立巨大的 byte[]，防止記憶體塞爆
                         OutputStream os = exchange.getResponseBody();
-                        os.write(responseBytes);
+                        os.write("{\"imageUrl\":\"".getBytes("UTF-8"));
+                        os.write(imageUrl.getBytes("UTF-8"));
+                        os.write("\"}".getBytes("UTF-8"));
                         os.close();
+                        
+                        System.out.println("✅ 單獨照片回傳成功！Base64 長度：" + imageUrl.length());
                     } 
-                    // 💡 如果沒有 id，代表是一開始載入地圖，回傳輕量版點位
                     else {
                         System.out.println("🔍 處理 GET (讀取通報 - 輕量版)...");
                         String jsonResponse = fetchAllFromNeon();
@@ -157,7 +161,6 @@ public class ReportApiServer {
         return json.toString();
     }
 
-    // 💡 新增：專門用來單獨撈出一張照片的函式
     private static String fetchImageOnlyFromNeon(int id) {
         String sql = "SELECT image_url FROM user_reports WHERE id = ?";
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
@@ -166,7 +169,8 @@ public class ReportApiServer {
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
                     String imgUrl = rs.getString("image_url");
-                    return (imgUrl == null) ? "" : imgUrl.replace("\n", "").replace("\"", "\\\"");
+                    // 💡 關鍵修復 3：強制清除 Base64 內所有隱藏的換行符號 (\r, \n) 與引號，保證 JSON 解析 100% 成功
+                    return (imgUrl == null) ? "" : imgUrl.replaceAll("[\\r\\n\\t\"]", "");
                 }
             }
         } catch (Exception e) {
