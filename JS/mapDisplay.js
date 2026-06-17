@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function loadExistingReports() {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/reports?t=${Date.now()}`);
+            const response = await fetch(`${API_BASE_URL}/api/get-reports?t=${Date.now()}`);
             if (!response.ok) throw new Error("無法連接到後端伺服器");
 
             const reports = await response.json();
