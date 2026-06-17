@@ -1,5 +1,5 @@
 /* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版)
-   包含：GPS追蹤、斷訊航位推算、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警
+   包含：GPS追蹤、斷訊航位推算、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警、視覺呼吸燈警報
 */
 
 let lastGpsTime = 0;
@@ -10,6 +10,57 @@ let currentHeading = 0;
 let wakeLock = null;
 let updateCount = 0;    
 let gpsWatchId = null;
+window.isFollowMode = true;
+
+// ==========================================
+// 💡 新增：自動注入紅色邊緣呼吸燈 CSS 與控制函數
+// ==========================================
+const warningStyle = document.createElement('style');
+warningStyle.innerHTML = `
+    @keyframes redBreathing {
+        0% { box-shadow: inset 10px 0 30px rgba(220, 53, 69, 0), inset -10px 0 30px rgba(220, 53, 69, 0); }
+        50% { box-shadow: inset 40px 0 80px rgba(220, 53, 69, 0.6), inset -40px 0 80px rgba(220, 53, 69, 0.6); }
+        100% { box-shadow: inset 10px 0 30px rgba(220, 53, 69, 0), inset -10px 0 30px rgba(220, 53, 69, 0); }
+    }
+    .screen-warning-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none; /* 絕對不能阻擋手指操作地圖！ */
+        z-index: 99999;
+        opacity: 0;
+        transition: opacity 0.3s ease-in-out;
+    }
+    .screen-warning-overlay.active {
+        opacity: 1;
+        animation: redBreathing 1.2s infinite ease-in-out;
+    }
+`;
+document.head.appendChild(warningStyle);
+
+window.warningTimeout = null;
+window.triggerScreenWarning = function() {
+    let overlay = document.getElementById('danger-breathing-overlay');
+    // 如果尚未建立，自動在畫面上生成這層隱形防護罩
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'danger-breathing-overlay';
+        overlay.className = 'screen-warning-overlay';
+        document.body.appendChild(overlay);
+    }
+    
+    // 啟動動畫
+    overlay.classList.add('active');
+    
+    // 5 秒後自動熄滅 (時間可依據你的語音長度調整)
+    if (window.warningTimeout) clearTimeout(window.warningTimeout);
+    window.warningTimeout = setTimeout(() => {
+        overlay.classList.remove('active');
+    }, 5000); 
+};
+
 
 // 天氣與獨立冷卻機制狀態
 let isRaining = false;
@@ -109,7 +160,6 @@ window.checkCollisionRisk = function(lat, lng, heading) {
     return false;
 };
 
-
 function checkAndPlayAlerts() {
     if (!window.welcomeVoiceDone) {
         if (updateCount % 50 === 0) console.warn("🔒 系統雷達已暫停：請在畫面上『任意點擊一次』解鎖語音！");
@@ -127,7 +177,7 @@ function checkAndPlayAlerts() {
         }
     }
 
-    // 2. 觸發超速警告
+    // 2. 觸發超速警告 (僅播放聲音，不閃呼吸燈)
     if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
         if (typeof window.playWarningVoice === 'function') window.playWarningVoice('over_speed');
     }
@@ -135,6 +185,7 @@ function checkAndPlayAlerts() {
     // 3. 觸發靜態事故熱點警告
     if (typeof window.checkCollisionRisk === 'function' && window.checkCollisionRisk(currentLat, currentLng, currentHeading)) {
         if (typeof window.playWarningVoice === 'function') window.playWarningVoice('accident_hotspot');
+        window.triggerScreenWarning(); // 💡 觸發螢幕紅框呼吸閃爍！
     }
 
     // 4. 觸發民眾即時通報警告
@@ -148,7 +199,6 @@ function checkAndPlayAlerts() {
             let rLng = report.lng || report.longitude;
             if (!rLat || !rLng) continue; 
 
-            // 算出所有變數
             let dist = map.distance([currentLat, currentLng], [rLat, rLng]);
             let targetBearing = getBearing(currentLat, currentLng, rLat, rLng);
             let angleDiff = getAngleDiff(currentHeading, targetBearing);
@@ -161,6 +211,7 @@ function checkAndPlayAlerts() {
                 if (typeof window.playWarningVoice === 'function') {
                     console.log('🚨 成功觸發民眾通報語音：user_report');
                     window.playWarningVoice('user_report');
+                    window.triggerScreenWarning(); // 💡 觸發螢幕紅框呼吸閃爍！
                     userReportCooldowns[reportKey] = now; 
                 }
                 break; 
@@ -174,7 +225,6 @@ function checkAndPlayAlerts() {
 function startTracking() {
     const statusDiv = document.getElementById('status');
 
-    // 接收硬體 GPS 訊號
     gpsWatchId = navigator.geolocation.watchPosition((pos) => { 
         const coords = pos.coords;
         latestPosition = pos; 
@@ -183,7 +233,6 @@ function startTracking() {
         currentLng = coords.longitude;
         currentSpeed = coords.speed || 0;       
         
-        // 停紅燈防禦：時速小於 1.8km/h 時鎖定車頭，防止風向標亂轉
         if (coords.heading !== null && !isNaN(coords.heading) && currentSpeed > 0.5) {
             currentHeading = coords.heading;
         } 
@@ -192,7 +241,6 @@ function startTracking() {
         checkWeather(currentLat, currentLng);
         checkAndPlayAlerts();
 
-        // 渲染地圖圖標
         if (typeof userMarker === 'undefined' || !userMarker) { 
             userMarker = L.marker([currentLat, currentLng], { 
                 icon: motoIcon, rotationAngle: currentHeading
@@ -203,14 +251,13 @@ function startTracking() {
             if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
         }
         
-        if (typeof isFollowMode !== 'undefined' && isFollowMode) map.panTo([currentLat, currentLng]);
+        if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng]);
         
     }, (err) => { 
         console.warn('GPS 錯誤:', err); 
         if(err.code === 1 && statusDiv) statusDiv.innerHTML = "❌ 請允許定位權限";
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 
-    // 100ms 預測迴圈：處理 GPS 延遲與畫面平滑過渡
     setInterval(() => {
         updateCount++;
         if (!lastGpsTime || !statusDiv) return;
@@ -219,24 +266,22 @@ function startTracking() {
         const deltaTime = (now - lastGpsTime) / 1000; 
         const displaySpeed = Math.round(currentSpeed * 3.6); 
 
-        // 動態天氣狀態文字
         let weatherText = "☀️ 晴天模式";
         if (currentWeatherCode >= 50) weatherText = "🌧️ 雨天模式";
         else if (currentWeatherCode >= 1 && currentWeatherCode <= 48) weatherText = "☁️ 陰天/多雲"; 
 
         if (deltaTime < 1.0) {
-            statusDiv.style.backgroundColor = (typeof isFollowMode !== 'undefined' && isFollowMode) ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof isFollowMode !== 'undefined' && isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (📍 真實定位中)`;
+            statusDiv.style.backgroundColor = (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
+            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (📍 真實定位中)`;
         } 
         else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
-            // 啟動航位推算 (Dead Reckoning)
             statusDiv.style.backgroundColor = "#fff3cd";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof isFollowMode !== 'undefined' && isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (🚀 預測代打中)`;
+            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (🚀 預測代打中)`;
 
             if (currentSpeed > 0) {
                 const distanceMoved = currentSpeed * 0.1; 
                 const radHeading = currentHeading * (Math.PI / 180);
-                const R = 6378137; // 地球半徑
+                const R = 6378137; 
                 
                 currentLat += (distanceMoved * Math.cos(radHeading)) / R * (180 / Math.PI);
                 currentLng += (distanceMoved * Math.sin(radHeading)) / (R * Math.cos(currentLat * (Math.PI / 180))) * (180 / Math.PI);
@@ -245,13 +290,12 @@ function startTracking() {
                     userMarker.setLatLng([currentLat, currentLng]);
                     if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
                 } 
-                if (typeof isFollowMode !== 'undefined' && isFollowMode) map.panTo([currentLat, currentLng], { animate: false }); 
+                if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng], { animate: false }); 
                 
-                checkAndPlayAlerts(); // 預測期間依然維持警報系統運作
+                checkAndPlayAlerts(); 
             }
         } 
         else {
-            // 防呆機制：超過3秒未收到真實訊號，停止盲目推算
             statusDiv.style.backgroundColor = "#f8d7da";
             statusDiv.innerHTML = `[#${updateCount}] ⚠️ GPS 訊號遺失 (超過3秒)<br>停止推算...`;
         }
