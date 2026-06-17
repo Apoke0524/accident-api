@@ -61,9 +61,6 @@ async function checkWeather(lat, lng) {
     }
 }
 
-// ==========================================
-// 🛠️ 空間幾何輔助函式 (方位角與夾角計算)
-// ==========================================
 function getBearing(lat1, lng1, lat2, lng2) {
     const toRad = Math.PI / 180;
     const toDeg = 180 / Math.PI;
@@ -81,13 +78,9 @@ function getAngleDiff(angle1, angle2) {
     return diff > 180 ? 360 - diff : diff;
 }
 
-// ==========================================
-// 🎯 碰撞風險演算法 (扇形雷達與反應時間推算)
-// ==========================================
 window.checkCollisionRisk = function(lat, lng, heading) {
     if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
 
-    // 距離門檻 = (物理反應時間 + 語音播報所需2秒) * 當下時速。保底 60 公尺。
     const voiceDelay = 3.5;
     const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
     let warningDist = Math.max(currentSpeed * reactionTime, 60); 
@@ -118,7 +111,6 @@ window.checkCollisionRisk = function(lat, lng, heading) {
 
 
 function checkAndPlayAlerts() {
-    // 💡 診斷 1：如果沒點擊螢幕，每 5 秒印出一次警告，提醒你要點擊！
     if (!window.welcomeVoiceDone) {
         if (updateCount % 50 === 0) console.warn("🔒 系統雷達已暫停：請在畫面上『任意點擊一次』解鎖語音！");
         return;
@@ -161,9 +153,6 @@ function checkAndPlayAlerts() {
             let targetBearing = getBearing(currentLat, currentLng, rLat, rLng);
             let angleDiff = getAngleDiff(currentHeading, targetBearing);
             let reportKey = `${rLat},${rLng}`; 
-
-            // 💡 診斷 2：只要進入範圍，絕對印出距離讓你確認！
-            console.log(`[民眾雷達] 距離:${Math.round(dist)}m (門檻:${Math.round(reportWarningDist)}m) | 角度差:${Math.round(angleDiff)}°`);
             
             if (dist < reportWarningDist) {
                 if (currentSpeed > 1.38 && angleDiff > 45) continue; 
@@ -178,14 +167,10 @@ function checkAndPlayAlerts() {
             }
         }
     } else {
-        // 💡 診斷 3：如果陣列真的是空的，印出警告
         if (updateCount % 50 === 0) console.warn("⚠️ 雷達未偵測到任何民眾通報資料 (陣列為空)");
     }
 }
 
-// =====================================
-// 🛰️ 核心追蹤引擎 (真實 GPS + 斷訊航位推算)
-// =====================================
 function startTracking() {
     const statusDiv = document.getElementById('status');
 
