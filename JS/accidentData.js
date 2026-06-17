@@ -1,6 +1,7 @@
 let markers = null; 
 window.accidentPoints = []; 
 window.userReportedData = []; 
+window.reportMarkersRegistry = {}; // 💡 新增：通報標記專屬的「名冊」，用來實現瞬間刪除
 
 // 摩托車與地圖圖示設定
 const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
@@ -33,14 +34,13 @@ const motoIcon = L.divIcon({
 });
 
 // ==========================================
-// 全域函數：防止地圖刷新導致按鈕失效
+// 全域函數：抓取照片 (支援自動載入與失敗重試)
 // ==========================================
 window.fetchReportImage = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
     if (element.dataset.loaded === "true") return;
 
     element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">⏳ 正在連線調閱照片...</div>';
-    element.style.cursor = 'default';
 
     try {
         const res = await fetch(`https://accident-api-6js1.onrender.com/api/reports?id=${reportId}`);
@@ -56,19 +56,20 @@ window.fetchReportImage = async function(element, reportId, event) {
             element.style.height = "auto";
             element.style.background = "transparent";
             element.dataset.loaded = "true";
-            element.onclick = null; 
         } else {
             element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">❌ 通報者未附上照片</div>';
             element.dataset.loaded = "true";
         }
     } catch (err) {
         console.error("照片載入失敗:", err);
-        element.innerHTML = '<div style="color: #dc3545; font-size: 13px; padding: 10px 0; font-weight:bold;">⚠️ 網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>';
+        element.innerHTML = `<div style="color: #dc3545; font-size: 13px; padding: 20px 0; font-weight:bold; cursor:pointer;" onclick="window.fetchReportImage(this.parentElement, ${reportId}, event)">⚠️ 網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>`;
         element.dataset.loaded = "false";
-        element.style.cursor = 'pointer';
     }
 };
 
+// ==========================================
+// 💡 核心修復：瞬間刪除標記，絕不重新載入！
+// ==========================================
 window.deleteUserReport = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
     if (!confirm("確定要解除並刪除這個通報點嗎？")) return;
@@ -80,9 +81,18 @@ window.deleteUserReport = async function(element, reportId, event) {
         const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, { method: 'DELETE' });
         
         if (delRes.ok) {
+            // 1. 從雷達陣列中剔除 (避免雷達繼續播報)
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
+            
+            // 2. 💡 點對點瞬間抹除：從名冊中找到那顆驚嘆號，並直接從地圖上拔除！
+            if (window.reportMarkersRegistry[reportId]) {
+                map.removeLayer(window.reportMarkersRegistry[reportId]);
+                delete window.reportMarkersRegistry[reportId]; // 拔掉後從名冊中註銷
+            }
+
             alert("✅ 通報已成功解除！");
-            if (typeof loadAccidentData === 'function') loadAccidentData(); 
+            
+            // 🚫 再也不呼叫 loadAccidentData()，畫面完全無縫接軌！
         } else {
             alert("❌ 刪除失敗，伺服器無回應。");
             element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
@@ -100,7 +110,6 @@ async function loadAccidentData() {
         markers = L.markerClusterGroup({
             iconCreateFunction: function(cluster) {
                 const childCount = cluster.getChildCount();
-                // 💡 群集圖示保留你最愛的 alert.png 與右上角數字標籤
                 return L.divIcon({
                     html: `
                         <div style="position: relative; width: 44px; height: 44px; overflow: visible;">
@@ -125,9 +134,6 @@ async function loadAccidentData() {
         const statusDiv = document.getElementById('status');
         if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
 
-        // ==========================================
-        // 1. 讀取靜態資料 (💡 恢復為高質感的紅/藍實心小圓點)
-        // ==========================================
         const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
         const accidents = await response.json();
         
@@ -141,13 +147,10 @@ async function loadAccidentData() {
             if (!isNaN(lat) && !isNaN(lng)) {
                 const loc = acc.site || acc.address || "none"; 
                 const type = acc.type || acc.accident_type || "A2";
-                
-                // 💡 判斷 A1 紅色，A2 藍色
                 const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0066ff';
 
                 window.accidentPoints.push({ lat: lat, lng: lng, type: type });
                 
-                // 💡 恢復成簡潔的小圓點 (大小設為 14px，讓密集區域看起來更舒適)
                 const marker = L.marker([lat, lng], {
                     icon: L.divIcon({
                         html: `<div style="width: 14px; height: 14px; background-color: ${color}; border: 2px solid #fff; border-radius: 50%; opacity: 0.9; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
@@ -180,6 +183,9 @@ async function loadAccidentData() {
             
             window.userReportedData = []; 
 
+            // 💡 每次重新從 API 載入時，先清空名冊，避免殘留舊資料
+            window.reportMarkersRegistry = {}; 
+
             reports.forEach(report => {
                 const rLat = parseFloat(report.lat || report.latitude || report.y);
                 const rLng = parseFloat(report.lng || report.longitude || report.x);
@@ -197,7 +203,6 @@ async function loadAccidentData() {
                         description: rDesc
                     });
 
-                    // 💡 民眾通報保持為較大的驚嘆號，用以和靜態資料區分
                     const reportMarker = L.marker([rLat, rLng], {
                         icon: L.divIcon({
                             html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.4);">!</div>`,
@@ -207,13 +212,15 @@ async function loadAccidentData() {
                         })
                     });
 
+                    // 💡 將產生好的標記「登記入冊」，這樣全域函數就認得它了！
+                    window.reportMarkersRegistry[reportId] = reportMarker;
+
                     const popupHTML = `
                         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-width: 250px; margin: -14px -20px -14px -20px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
                             
-                            <div onclick="window.fetchReportImage(this, ${reportId}, event)" style="cursor: pointer; background: #f0f2f5; height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: background 0.3s; border-bottom: 1px solid #eaeaea;">
+                            <div id="img-box-${reportId}" style="background: #f0f2f5; height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: background 0.3s; border-bottom: 1px solid #eaeaea;">
                                 <div style="font-size: 28px; margin-bottom: 5px;">📸</div>
-                                <div style="font-size: 14px; color: #0d6efd; font-weight: bold;">點擊調閱現場照片</div>
-                                <div style="font-size: 11px; color: #888; margin-top: 4px;">(智能省流量模式)</div>
+                                <div style="font-size: 14px; color: #0d6efd; font-weight: bold;">準備調閱現場照片...</div>
                             </div>
                             
                             <div style="padding: 16px;">
@@ -234,6 +241,13 @@ async function loadAccidentData() {
 
                     reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
                     reportMarker.addTo(map);
+
+                    reportMarker.on('popupopen', function() {
+                        const imgBox = document.getElementById(`img-box-${reportId}`);
+                        if (imgBox && imgBox.dataset.loaded !== "true") {
+                            window.fetchReportImage(imgBox, reportId, null);
+                        }
+                    });
                 }
             });
         } catch (reportErr) {
