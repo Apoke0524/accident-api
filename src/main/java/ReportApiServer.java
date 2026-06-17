@@ -63,17 +63,36 @@ public class ReportApiServer {
                     os.close();
                 } 
                 else if ("GET".equals(method)) {
-                    System.out.println("🔍 處理 GET (讀取通報 - 輕量版)...");
-                    String jsonResponse = fetchAllFromNeon();
+                    String query = exchange.getRequestURI().getQuery();
                     
-                    byte[] responseBytes = jsonResponse.getBytes("UTF-8");
-                    exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
-                    exchange.sendResponseHeaders(200, responseBytes.length);
-                    
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(responseBytes);
-                    os.close();
-                    System.out.println("✅ GET 回傳成功！");
+                    // 💡 判斷：如果網址帶有 id 參數，代表前端只是來要照片的
+                    if (query != null && query.contains("id=")) {
+                        System.out.println("🖼️ 處理 GET (單獨讀取照片)...");
+                        int id = Integer.parseInt(query.split("id=")[1].split("&")[0]); // 安全取出 ID
+                        String imageUrl = fetchImageOnlyFromNeon(id);
+                        
+                        String response = "{\"imageUrl\":\"" + imageUrl + "\"}";
+                        byte[] responseBytes = response.getBytes("UTF-8");
+                        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
+                        exchange.sendResponseHeaders(200, responseBytes.length);
+                        OutputStream os = exchange.getResponseBody();
+                        os.write(responseBytes);
+                        os.close();
+                    } 
+                    // 💡 如果沒有 id，代表是一開始載入地圖，回傳輕量版點位
+                    else {
+                        System.out.println("🔍 處理 GET (讀取通報 - 輕量版)...");
+                        String jsonResponse = fetchAllFromNeon();
+                        
+                        byte[] responseBytes = jsonResponse.getBytes("UTF-8");
+                        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
+                        exchange.sendResponseHeaders(200, responseBytes.length);
+                        
+                        OutputStream os = exchange.getResponseBody();
+                        os.write(responseBytes);
+                        os.close();
+                        System.out.println("✅ GET 輕量版回傳成功！");
+                    }
                 } 
                 else {
                     System.out.println("⚠️ 收到未知方法：" + method);
@@ -136,6 +155,25 @@ public class ReportApiServer {
         }
         json.append("]");
         return json.toString();
+    }
+
+    // 💡 新增：專門用來單獨撈出一張照片的函式
+    private static String fetchImageOnlyFromNeon(int id) {
+        String sql = "SELECT image_url FROM user_reports WHERE id = ?";
+        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, id);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    String imgUrl = rs.getString("image_url");
+                    return (imgUrl == null) ? "" : imgUrl.replace("\n", "").replace("\"", "\\\"");
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("❌ 讀取照片失敗：");
+            e.printStackTrace();
+        }
+        return "";
     }
 
     private static String extractJsonValue(String json, String key) {
