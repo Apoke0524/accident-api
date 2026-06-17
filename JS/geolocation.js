@@ -1,7 +1,6 @@
 /* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版)
    包含：GPS追蹤、斷訊航位推算、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警、視覺呼吸燈警報
 */
-
 let lastGpsTime = 0;
 let currentLat = 0;
 let currentLng = 0;
@@ -58,7 +57,7 @@ window.triggerScreenWarning = function() {
     if (window.warningTimeout) clearTimeout(window.warningTimeout);
     window.warningTimeout = setTimeout(() => {
         overlay.classList.remove('active');
-    }, 5000); 
+    }, 3500); 
 };
 
 
@@ -132,7 +131,7 @@ function getAngleDiff(angle1, angle2) {
 window.checkCollisionRisk = function(lat, lng, heading) {
     if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
 
-    const voiceDelay = 3.5;
+    const voiceDelay = 3.7;
     const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
     let warningDist = Math.max(currentSpeed * reactionTime, 60); 
     const VIEW_ANGLE = 45; // 左右各45度，形成前方90度扇形偵測區
