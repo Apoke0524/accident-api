@@ -32,12 +32,79 @@ const motoIcon = L.divIcon({
     iconAnchor: [28, 28]
 });
 
+// ==========================================
+// 💡 核心修復 1：將點擊事件獨立成全域函數，徹底解決「地圖刷新後按鈕失效」的幽靈 Bug！
+// ==========================================
+window.fetchReportImage = async function(element, reportId, event) {
+    if (event) event.stopPropagation(); 
+    if (element.dataset.loaded === "true") return;
+
+    element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">⏳ 正在連線調閱照片...</div>';
+    element.style.cursor = 'default';
+
+    try {
+        const res = await fetch(`https://accident-api-6js1.onrender.com/api/reports?id=${reportId}`);
+        const data = await res.json();
+
+        if (data.imageUrl && data.imageUrl.length > 20) {
+            let imgSrc = data.imageUrl;
+            
+            // 💡 核心修復 2：智能判斷！如果資料庫裡存的 Base64 漏了前綴，自動補上，確保圖片絕對能顯示
+            if (!imgSrc.startsWith("data:image")) {
+                imgSrc = "data:image/jpeg;base64," + imgSrc;
+            }
+
+            element.innerHTML = `<img src="${imgSrc}" style="width: 100%; max-height: 250px; object-fit: cover; display: block; border-radius: 12px 12px 0 0;">`;
+            element.style.height = "auto";
+            element.style.background = "transparent";
+            element.dataset.loaded = "true";
+            element.onclick = null; // 成功後才拔除點擊事件
+        } else {
+            element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">❌ 通報者未附上照片</div>';
+            element.dataset.loaded = "true";
+        }
+    } catch (err) {
+        console.error("照片載入失敗:", err);
+        // 💡 允許使用者重試，不再一錯就死當
+        element.innerHTML = '<div style="color: #dc3545; font-size: 13px; padding: 10px 0; font-weight:bold;">⚠️ 網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>';
+        element.dataset.loaded = "false";
+        element.style.cursor = 'pointer';
+    }
+};
+
+// 💡 刪除按鈕也一併升級為全域綁定，永不失效
+window.deleteUserReport = async function(element, reportId, event) {
+    if (event) event.stopPropagation(); 
+    if (!confirm("確定要解除並刪除這個通報點嗎？")) return;
+
+    element.innerHTML = "⏳ 刪除中...";
+    element.disabled = true;
+
+    try {
+        const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, { method: 'DELETE' });
+        
+        if (delRes.ok) {
+            window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
+            alert("✅ 通報已成功解除！");
+            if (typeof loadAccidentData === 'function') loadAccidentData(); // 重新整理地圖
+        } else {
+            alert("❌ 刪除失敗，伺服器無回應。");
+            element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
+            element.disabled = false;
+        }
+    } catch (err) {
+        alert("❌ 網路連線錯誤！");
+        element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
+        element.disabled = false;
+    }
+};
+
 async function loadAccidentData() {
     if (!markers) {
         markers = L.markerClusterGroup({
             iconCreateFunction: function(cluster) {
                 const childCount = cluster.getChildCount();
-                // 💡 完美的通知標籤設計：白底紅字圓圈放在右上角
+                // 完美保留你的 iOS Badge 風格 (右上角白底紅字)
                 return L.divIcon({
                     html: `
                         <div style="position: relative; width: 44px; height: 44px; overflow: visible;">
@@ -78,17 +145,18 @@ async function loadAccidentData() {
             if (!isNaN(lat) && !isNaN(lng)) {
                 const loc = acc.site || acc.address || "none"; 
                 const type = acc.type || acc.accident_type || "A2";
-                
                 const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0000ff';
 
                 window.accidentPoints.push({ lat: lat, lng: lng, type: type });
                 
                 const marker = L.marker([lat, lng], {
                     icon: L.divIcon({
-                        html: `<div style="width: 16px; height: 16px; background-color: ${color}; border: 2px solid #fff; border-radius: 50%; opacity: 0.9; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
+                        html: `<div style="display: flex; justify-content: center; align-items: center; width: 32px; height: 32px; overflow: visible;">
+                                 <img src="../alert.png" style="width: 100%; height: 100%; display: block;" alt="alert">
+                               </div>`,
                         className: '', 
-                        iconSize: [16, 16],
-                        iconAnchor: [8, 8]
+                        iconSize: [32, 32],
+                        iconAnchor: [16, 32]
                     })
                 });
                 
@@ -106,7 +174,7 @@ async function loadAccidentData() {
         markers.addLayers(markerArray); 
 
         // ==========================================
-        // 2. 讀取民眾通報資料
+        // 2. 讀取民眾通報資料 (完美套用全域 onclick)
         // ==========================================
         try {
             const resR = await fetch('https://accident-api-6js1.onrender.com/api/reports');
@@ -124,7 +192,9 @@ async function loadAccidentData() {
                     const rDesc = report.description || "無詳細說明";
                     const reportId = report.id; 
 
+                    // 💡 注意這裡：我們把 id 也存進去了，方便後續刪除時可以精準定位
                     window.userReportedData.push({
+                        id: reportId,
                         lat: rLat,
                         lng: rLng,
                         type: rType,
@@ -140,10 +210,11 @@ async function loadAccidentData() {
                         })
                     });
 
+                    // 💡 移除了原本醜陋的 getElementById，直接把函數寫進 onclick="window.fetchReportImage(this, ...)" 裡面
                     const popupHTML = `
                         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-width: 250px; margin: -14px -20px -14px -20px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
                             
-                            <div id="img-box-${reportId}" style="cursor: pointer; background: #f0f2f5; height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: background 0.3s; border-bottom: 1px solid #eaeaea;">
+                            <div onclick="window.fetchReportImage(this, ${reportId}, event)" style="cursor: pointer; background: #f0f2f5; height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: background 0.3s; border-bottom: 1px solid #eaeaea;">
                                 <div style="font-size: 28px; margin-bottom: 5px;">📸</div>
                                 <div style="font-size: 14px; color: #0d6efd; font-weight: bold;">點擊調閱現場照片</div>
                                 <div style="font-size: 11px; color: #888; margin-top: 4px;">(智能省流量模式)</div>
@@ -158,7 +229,7 @@ async function loadAccidentData() {
                                     <b style="color:#222;">📝 描述：</b>${rDesc}
                                 </div>
                                 
-                                <button id="delete-btn-${reportId}" style="width: 100%; padding: 10px; background: #fff; color: #dc3545; border: 1px solid #dc3545; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px;">
+                                <button onclick="window.deleteUserReport(this, ${reportId}, event)" style="width: 100%; padding: 10px; background: #fff; color: #dc3545; border: 1px solid #dc3545; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px;">
                                     <span style="font-size: 16px;">🗑️</span> 解除此通報
                                 </button>
                             </div>
@@ -167,75 +238,9 @@ async function loadAccidentData() {
 
                     reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
                     reportMarker.addTo(map);
-
-                    reportMarker.on('popupopen', function() {
-                        const imgBox = document.getElementById(`img-box-${reportId}`);
-                        const deleteBtn = document.getElementById(`delete-btn-${reportId}`);
-                        
-                        if (imgBox && !imgBox.dataset.loaded) {
-                            imgBox.onclick = async function(e) {
-                                e.stopPropagation(); 
-                                
-                                imgBox.innerHTML = '<div style="color: #666; font-size: 13px;">⏳ 正在調閱照片...</div>';
-                                imgBox.style.cursor = 'default';
-                                
-                                try {
-                                    const res = await fetch(`https://accident-api-6js1.onrender.com/api/reports?id=${reportId}`);
-                                    const data = await res.json();
-                                    
-                                    if (data.imageUrl && data.imageUrl.length > 20) {
-                                        imgBox.innerHTML = `<img src="${data.imageUrl}" style="width: 100%; max-height: 250px; object-fit: cover; display: block;">`;
-                                        imgBox.style.height = "auto";
-                                        imgBox.style.background = "transparent";
-                                        
-                                        const imgElement = imgBox.querySelector('img');
-                                        if (imgElement) {
-                                            imgElement.onload = () => reportMarker.getPopup().update();
-                                        }
-                                    } else {
-                                        imgBox.innerHTML = '<div style="color: #888; font-size: 13px;">❌ 通報者未附上照片</div>';
-                                    }
-                                    imgBox.dataset.loaded = "true";
-                                    imgBox.onclick = null; 
-                                } catch (err) {
-                                    console.error("照片載入失敗:", err);
-                                    imgBox.innerHTML = '<div style="color: #dc3545; font-size: 13px;">⚠️ 照片載入失敗，請檢查網路</div>';
-                                    imgBox.onclick = null;
-                                }
-                            };
-                        }
-
-                        if (deleteBtn) {
-                            deleteBtn.onclick = async function(e) {
-                                e.stopPropagation(); 
-                                
-                                if (confirm("確定要解除並刪除這個通報點嗎？")) {
-                                    deleteBtn.innerHTML = "⏳ 刪除中...";
-                                    deleteBtn.disabled = true;
-                                    
-                                    try {
-                                        const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, {
-                                            method: 'DELETE'
-                                        });
-                                        
-                                        if (delRes.ok) {
-                                            map.removeLayer(reportMarker); 
-                                            window.userReportedData = window.userReportedData.filter(r => r.lat !== rLat && r.lng !== rLng);
-                                            alert("✅ 通報已成功解除！");
-                                        } else {
-                                            alert("❌ 刪除失敗，伺服器無回應。");
-                                            deleteBtn.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
-                                            deleteBtn.disabled = false;
-                                        }
-                                    } catch (err) {
-                                        alert("❌ 網路連線錯誤！");
-                                        deleteBtn.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
-                                        deleteBtn.disabled = false;
-                                    }
-                                }
-                            };
-                        }
-                    });
+                    
+                    // 💥 這裡的 reportMarker.on('popupopen', ...) 已經被我們完全消滅了！
+                    // 再也不會有「點不進去」的問題了！
                 }
             });
         } catch (reportErr) {
