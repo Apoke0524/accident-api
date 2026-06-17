@@ -33,7 +33,7 @@ const motoIcon = L.divIcon({
 });
 
 // ==========================================
-// 💡 核心修復 1：將點擊事件獨立成全域函數，徹底解決「地圖刷新後按鈕失效」的幽靈 Bug！
+// 全域函數：防止地圖刷新導致按鈕失效
 // ==========================================
 window.fetchReportImage = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
@@ -48,8 +48,6 @@ window.fetchReportImage = async function(element, reportId, event) {
 
         if (data.imageUrl && data.imageUrl.length > 20) {
             let imgSrc = data.imageUrl;
-            
-            // 💡 核心修復 2：智能判斷！如果資料庫裡存的 Base64 漏了前綴，自動補上，確保圖片絕對能顯示
             if (!imgSrc.startsWith("data:image")) {
                 imgSrc = "data:image/jpeg;base64," + imgSrc;
             }
@@ -58,21 +56,19 @@ window.fetchReportImage = async function(element, reportId, event) {
             element.style.height = "auto";
             element.style.background = "transparent";
             element.dataset.loaded = "true";
-            element.onclick = null; // 成功後才拔除點擊事件
+            element.onclick = null; 
         } else {
             element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">❌ 通報者未附上照片</div>';
             element.dataset.loaded = "true";
         }
     } catch (err) {
         console.error("照片載入失敗:", err);
-        // 💡 允許使用者重試，不再一錯就死當
         element.innerHTML = '<div style="color: #dc3545; font-size: 13px; padding: 10px 0; font-weight:bold;">⚠️ 網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>';
         element.dataset.loaded = "false";
         element.style.cursor = 'pointer';
     }
 };
 
-// 💡 刪除按鈕也一併升級為全域綁定，永不失效
 window.deleteUserReport = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
     if (!confirm("確定要解除並刪除這個通報點嗎？")) return;
@@ -86,7 +82,7 @@ window.deleteUserReport = async function(element, reportId, event) {
         if (delRes.ok) {
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
             alert("✅ 通報已成功解除！");
-            if (typeof loadAccidentData === 'function') loadAccidentData(); // 重新整理地圖
+            if (typeof loadAccidentData === 'function') loadAccidentData(); 
         } else {
             alert("❌ 刪除失敗，伺服器無回應。");
             element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
@@ -104,7 +100,7 @@ async function loadAccidentData() {
         markers = L.markerClusterGroup({
             iconCreateFunction: function(cluster) {
                 const childCount = cluster.getChildCount();
-                // 完美保留你的 iOS Badge 風格 (右上角白底紅字)
+                // 💡 群集圖示保留你最愛的 alert.png 與右上角數字標籤
                 return L.divIcon({
                     html: `
                         <div style="position: relative; width: 44px; height: 44px; overflow: visible;">
@@ -130,7 +126,7 @@ async function loadAccidentData() {
         if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
 
         // ==========================================
-        // 1. 讀取靜態資料
+        // 1. 讀取靜態資料 (💡 恢復為高質感的紅/藍實心小圓點)
         // ==========================================
         const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
         const accidents = await response.json();
@@ -145,18 +141,19 @@ async function loadAccidentData() {
             if (!isNaN(lat) && !isNaN(lng)) {
                 const loc = acc.site || acc.address || "none"; 
                 const type = acc.type || acc.accident_type || "A2";
-                const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0000ff';
+                
+                // 💡 判斷 A1 紅色，A2 藍色
+                const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0066ff';
 
                 window.accidentPoints.push({ lat: lat, lng: lng, type: type });
                 
+                // 💡 恢復成簡潔的小圓點 (大小設為 14px，讓密集區域看起來更舒適)
                 const marker = L.marker([lat, lng], {
                     icon: L.divIcon({
-                        html: `<div style="display: flex; justify-content: center; align-items: center; width: 32px; height: 32px; overflow: visible;">
-                                 <img src="../alert.png" style="width: 100%; height: 100%; display: block;" alt="alert">
-                               </div>`,
+                        html: `<div style="width: 14px; height: 14px; background-color: ${color}; border: 2px solid #fff; border-radius: 50%; opacity: 0.9; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
                         className: '', 
-                        iconSize: [32, 32],
-                        iconAnchor: [16, 32]
+                        iconSize: [14, 14],
+                        iconAnchor: [7, 7]
                     })
                 });
                 
@@ -174,7 +171,7 @@ async function loadAccidentData() {
         markers.addLayers(markerArray); 
 
         // ==========================================
-        // 2. 讀取民眾通報資料 (完美套用全域 onclick)
+        // 2. 讀取民眾通報資料
         // ==========================================
         try {
             const resR = await fetch('https://accident-api-6js1.onrender.com/api/reports');
@@ -192,7 +189,6 @@ async function loadAccidentData() {
                     const rDesc = report.description || "無詳細說明";
                     const reportId = report.id; 
 
-                    // 💡 注意這裡：我們把 id 也存進去了，方便後續刪除時可以精準定位
                     window.userReportedData.push({
                         id: reportId,
                         lat: rLat,
@@ -201,6 +197,7 @@ async function loadAccidentData() {
                         description: rDesc
                     });
 
+                    // 💡 民眾通報保持為較大的驚嘆號，用以和靜態資料區分
                     const reportMarker = L.marker([rLat, rLng], {
                         icon: L.divIcon({
                             html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.4);">!</div>`,
@@ -210,7 +207,6 @@ async function loadAccidentData() {
                         })
                     });
 
-                    // 💡 移除了原本醜陋的 getElementById，直接把函數寫進 onclick="window.fetchReportImage(this, ...)" 裡面
                     const popupHTML = `
                         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-width: 250px; margin: -14px -20px -14px -20px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
                             
@@ -238,9 +234,6 @@ async function loadAccidentData() {
 
                     reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
                     reportMarker.addTo(map);
-                    
-                    // 💥 這裡的 reportMarker.on('popupopen', ...) 已經被我們完全消滅了！
-                    // 再也不會有「點不進去」的問題了！
                 }
             });
         } catch (reportErr) {
