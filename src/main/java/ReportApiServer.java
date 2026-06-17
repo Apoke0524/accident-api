@@ -75,9 +75,12 @@ public class ReportApiServer {
         }
     }
 
-    public static class GetReportsHandler implements HttpHandler {
+   public static class GetReportsHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
+            // 💡 探測器 1：只要瀏覽器一敲門，馬上印出來！
+            System.out.println("👉 收到 /api/reports (民眾通報) 請求！方法: " + exchange.getRequestMethod());
+            
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -90,6 +93,7 @@ public class ReportApiServer {
 
             if ("GET".equals(exchange.getRequestMethod())) {
                 try {
+                    System.out.println("🔍 開始向資料庫查詢民眾通報...");
                     String jsonResponse = fetchAllFromNeon();
                     
                     byte[] responseBytes = jsonResponse.getBytes("UTF-8");
@@ -99,9 +103,16 @@ public class ReportApiServer {
                     OutputStream os = exchange.getResponseBody();
                     os.write(responseBytes);
                     os.close();
+                    System.out.println("✅ 成功回傳民眾通報資料！");
+                    
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    // 💡 探測器 2：如果有錯，立刻大聲呼救並印出錯誤原因！
+                    System.err.println("❌ 查詢民眾通報發生致命錯誤：");
+                    e.printStackTrace(); 
                     exchange.sendResponseHeaders(500, -1);
+                } finally {
+                    // 💡 終極防護：不管成功還是失敗，強制掛斷電話！網頁絕對不會再無限轉圈！
+                    exchange.close(); 
                 }
             }
         }
@@ -118,15 +129,18 @@ public class ReportApiServer {
         }
     }
 
-    private static String fetchAllFromNeon() {
+    private static String fetchAllFromNeon() throws Exception { // 讓錯誤往上拋給探測器抓
         StringBuilder json = new StringBuilder("[");
-        String sql = "SELECT * FROM user_reports"; 
+        String sql = "SELECT id, accident_type, description, latitude, longitude FROM user_reports"; 
+        
+        System.out.println("⚙️ 執行 SQL: " + sql);
         
         try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
              PreparedStatement pstmt = conn.prepareStatement(sql);
              ResultSet rs = pstmt.executeQuery()) {
             
             boolean first = true;
+            int count = 0;
             while (rs.next()) {
                 if (!first) json.append(",");
                 
@@ -138,17 +152,16 @@ public class ReportApiServer {
                 desc = (desc == null) ? "" : desc.replace("\n", " ").replace("\"", "\\\""); 
                 json.append("\"description\":\"").append(desc).append("\",");
                 
-                String imgUrl = rs.getString("image_url");
-                imgUrl = (imgUrl == null) ? "" : imgUrl.replace("\n", "").replace("\"", "\\\"");
-                json.append("\"imageUrl\":\"").append(imgUrl).append("\",");
-                
                 json.append("\"latitude\":").append(rs.getDouble("latitude")).append(",");
                 json.append("\"longitude\":").append(rs.getDouble("longitude"));
                 json.append("}");
                 first = false;
+                count++;
             }
+            System.out.println("📦 從資料庫成功抓出 " + count + " 筆通報資料 (輕量無照片版)");
         } catch (Exception e) {
-            e.printStackTrace();
+            System.err.println("❌ 資料庫 SQL 執行失敗！可能是欄位名稱打錯？");
+            throw e; // 拋出去讓 Handler 印出紅字
         }
         json.append("]");
         return json.toString();

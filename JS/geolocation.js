@@ -116,11 +116,13 @@ window.checkCollisionRisk = function(lat, lng, heading) {
     return false;
 };
 
-// =====================================
-// 📢 綜合語音警報決策中心
-// =====================================
+
 function checkAndPlayAlerts() {
-    if (!window.welcomeVoiceDone) return;
+    // 💡 診斷 1：如果沒點擊螢幕，每 5 秒印出一次警告，提醒你要點擊！
+    if (!window.welcomeVoiceDone) {
+        if (updateCount % 50 === 0) console.warn("🔒 系統雷達已暫停：請在畫面上『任意點擊一次』解鎖語音！");
+        return;
+    }
 
     // 1. 動態速限決策 (天氣 vs 測速照相機)
     let currentRoadSpeedLimit = isRaining ? 60 : 70; 
@@ -143,7 +145,7 @@ function checkAndPlayAlerts() {
         if (typeof window.playWarningVoice === 'function') window.playWarningVoice('accident_hotspot');
     }
 
-    // 4. 觸發民眾即時通報警告 (相容資料庫屬性與 30秒獨立冷卻)
+    // 4. 觸發民眾即時通報警告
     if (typeof window.userReportedData !== 'undefined' && window.userReportedData.length > 0) {
         const now = Date.now();
         const reactionTime = (isRaining ? 3.0 : 2.5) + 2.0;
@@ -154,20 +156,30 @@ function checkAndPlayAlerts() {
             let rLng = report.lng || report.longitude;
             if (!rLat || !rLng) continue; 
 
+            // 算出所有變數
             let dist = map.distance([currentLat, currentLng], [rLat, rLng]);
-            if (dist < reportWarningDist) {
-                if (currentSpeed > 1.38 && getAngleDiff(currentHeading, getBearing(currentLat, currentLng, rLat, rLng)) > 45) continue; 
+            let targetBearing = getBearing(currentLat, currentLng, rLat, rLng);
+            let angleDiff = getAngleDiff(currentHeading, targetBearing);
+            let reportKey = `${rLat},${rLng}`; 
 
-                let reportKey = `${rLat},${rLng}`;
+            // 💡 診斷 2：只要進入範圍，絕對印出距離讓你確認！
+            console.log(`[民眾雷達] 距離:${Math.round(dist)}m (門檻:${Math.round(reportWarningDist)}m) | 角度差:${Math.round(angleDiff)}°`);
+            
+            if (dist < reportWarningDist) {
+                if (currentSpeed > 1.38 && angleDiff > 45) continue; 
                 if (userReportCooldowns[reportKey] && (now - userReportCooldowns[reportKey] < 30000)) continue; 
 
                 if (typeof window.playWarningVoice === 'function') {
+                    console.log('🚨 成功觸發民眾通報語音：user_report');
                     window.playWarningVoice('user_report');
                     userReportCooldowns[reportKey] = now; 
                 }
                 break; 
             }
         }
+    } else {
+        // 💡 診斷 3：如果陣列真的是空的，印出警告
+        if (updateCount % 50 === 0) console.warn("⚠️ 雷達未偵測到任何民眾通報資料 (陣列為空)");
     }
 }
 
