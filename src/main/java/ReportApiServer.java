@@ -18,25 +18,27 @@ public class ReportApiServer {
     public static class ReportHandler implements HttpHandler {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
+            String method = exchange.getRequestMethod();
+            System.out.println("👉 收到 /api/reports 請求！方法: " + method);
+
+            // 1. 設定跨域 CORS
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS");
+            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(204, -1);
-                exchange.close();
-                return;
-            }
-
-            if ("POST".equals(exchange.getRequestMethod())) {
-                try {
+            try {
+                // 2. 處理各種 HTTP 請求方法
+                if ("OPTIONS".equals(method)) {
+                    exchange.sendResponseHeaders(204, -1);
+                } 
+                else if ("POST".equals(method)) {
+                    System.out.println("📥 處理 POST (新增通報)...");
                     InputStream is = exchange.getRequestBody();
                     String body = new String(is.readAllBytes());
 
                     String type = extractJsonValue(body, "\"type\":\"");
                     String desc = extractJsonValue(body, "\"description\":\"");
                     String imageUrl = extractJsonValue(body, "\"imageUrl\":\""); 
-                    
                     double lat = Double.parseDouble(extractJsonValue(body, "\"latitude\":").replaceAll("[^0-9.]", ""));
                     double lng = Double.parseDouble(extractJsonValue(body, "\"longitude\":").replaceAll("[^0-9.]", ""));
 
@@ -44,18 +46,13 @@ public class ReportApiServer {
                     dbService.insertUserReport(type, "自訂地點", "待確認", desc, imageUrl, lat, lng);
 
                     String response = "{\"status\": \"success\"}";
-                    exchange.sendResponseHeaders(200, response.getBytes().length);
+                    exchange.sendResponseHeaders(200, response.getBytes("UTF-8").length);
                     OutputStream os = exchange.getResponseBody();
-                    os.write(response.getBytes());
+                    os.write(response.getBytes("UTF-8"));
                     os.close();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    exchange.sendResponseHeaders(500, -1);
-                }
-            }
-
-            if ("DELETE".equals(exchange.getRequestMethod())) {
-                try {
+                } 
+                else if ("DELETE".equals(method)) {
+                    System.out.println("🗑️ 處理 DELETE (刪除通報)...");
                     String path = exchange.getRequestURI().getPath();
                     String idStr = path.substring(path.lastIndexOf('/') + 1);
                     int id = Integer.parseInt(idStr);
@@ -63,37 +60,13 @@ public class ReportApiServer {
                     deleteFromNeon(id);
 
                     String response = "{\"status\": \"deleted\"}";
-                    exchange.sendResponseHeaders(200, response.getBytes().length);
+                    exchange.sendResponseHeaders(200, response.getBytes("UTF-8").length);
                     OutputStream os = exchange.getResponseBody();
-                    os.write(response.getBytes());
+                    os.write(response.getBytes("UTF-8"));
                     os.close();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    exchange.sendResponseHeaders(500, -1);
-                }
-            }
-        }
-    }
-
-   public static class GetReportsHandler implements HttpHandler {
-        @Override
-        public void handle(HttpExchange exchange) throws IOException {
-            // 💡 探測器 1：只要瀏覽器一敲門，馬上印出來！
-            System.out.println("👉 收到 /api/reports (民眾通報) 請求！方法: " + exchange.getRequestMethod());
-            
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
-
-            if ("OPTIONS".equals(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(204, -1);
-                exchange.close();
-                return;
-            }
-
-            if ("GET".equals(exchange.getRequestMethod())) {
-                try {
-                    System.out.println("🔍 開始向資料庫查詢民眾通報...");
+                } 
+                else if ("GET".equals(method)) {
+                    System.out.println("🔍 處理 GET (讀取通報 - 輕量版)...");
                     String jsonResponse = fetchAllFromNeon();
                     
                     byte[] responseBytes = jsonResponse.getBytes("UTF-8");
@@ -103,17 +76,20 @@ public class ReportApiServer {
                     OutputStream os = exchange.getResponseBody();
                     os.write(responseBytes);
                     os.close();
-                    System.out.println("✅ 成功回傳民眾通報資料！");
-                    
-                } catch (Exception e) {
-                    // 💡 探測器 2：如果有錯，立刻大聲呼救並印出錯誤原因！
-                    System.err.println("❌ 查詢民眾通報發生致命錯誤：");
-                    e.printStackTrace(); 
-                    exchange.sendResponseHeaders(500, -1);
-                } finally {
-                    // 💡 終極防護：不管成功還是失敗，強制掛斷電話！網頁絕對不會再無限轉圈！
-                    exchange.close(); 
+                    System.out.println("✅ GET 回傳成功！");
+                } 
+                else {
+                    // 防呆機制：如果是不認識的方法，直接拒絕
+                    System.out.println("⚠️ 收到未知方法：" + method);
+                    exchange.sendResponseHeaders(405, -1);
                 }
+            } catch (Exception e) {
+                System.err.println("❌ 處理請求時發生致命錯誤：");
+                e.printStackTrace();
+                exchange.sendResponseHeaders(500, -1);
+            } finally {
+                // 💡 絕對防護盾：不管上面發生什麼事，最後一律強制掛斷電話！
+                exchange.close();
             }
         }
     }
