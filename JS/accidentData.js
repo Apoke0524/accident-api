@@ -1,8 +1,15 @@
+// ==========================================
+// 高雄機車安全預警系統 - 圖資與地圖標記核心邏輯
+// ==========================================
+
 let markers = null; 
 window.accidentPoints = []; 
 window.userReportedData = []; 
-window.userReportLayer = null; 
+window.userReportLayer = null; // 💡 民眾通報專屬的「獨立圖層」，防止幽靈標記堆疊
 
+// ==========================================
+// 摩托車與地圖叢集圖示設定
+// ==========================================
 const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
     <ellipse cx="32" cy="34" rx="14" ry="26" fill="rgba(0,0,0,0.3)" filter="blur(2px)"/>
     <path d="M 22 14 Q 32 4 42 14 L 44 26 L 20 26 Z" fill="#222"/>
@@ -32,11 +39,14 @@ const motoIcon = L.divIcon({
     iconAnchor: [28, 28]
 });
 
+// ==========================================
+// 全域函數：抓取照片 (支援自動載入與失敗重試)
+// ==========================================
 window.fetchReportImage = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
     if (element.dataset.loaded === "true") return;
 
-    element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">正在連線調閱照片...</div>';
+    element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">⏳ 正在連線調閱照片...</div>';
 
     try {
         const res = await fetch(`https://accident-api-6js1.onrender.com/api/reports?id=${reportId}`);
@@ -53,30 +63,33 @@ window.fetchReportImage = async function(element, reportId, event) {
             element.style.background = "transparent";
             element.dataset.loaded = "true";
         } else {
-            element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">通報者未附上照片</div>';
+            element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">❌ 通報者未附上照片</div>';
             element.dataset.loaded = "true";
         }
     } catch (err) {
         console.error("照片載入失敗:", err);
-        element.innerHTML = `<div style="color: #dc3545; font-size: 13px; padding: 20px 0; font-weight:bold; cursor:pointer;" onclick="window.fetchReportImage(this.parentElement, ${reportId}, event)">網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>`;
+        element.innerHTML = `<div style="color: #dc3545; font-size: 13px; padding: 20px 0; font-weight:bold; cursor:pointer;" onclick="window.fetchReportImage(this.parentElement, ${reportId}, event)">⚠️ 網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>`;
         element.dataset.loaded = "false";
     }
 };
 
+// ==========================================
+// 全域函數：點對點瞬間刪除 (不需重新整理網頁)
+// ==========================================
 window.deleteUserReport = async function(element, reportId, event) {
     if (event) event.stopPropagation(); 
     if (!confirm("確定要解除並刪除這個通報點嗎？")) return;
 
-    element.innerHTML = "刪除中...";
+    element.innerHTML = "⏳ 刪除中...";
     element.disabled = true;
 
     try {
         const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, { method: 'DELETE' });
         
         if (delRes.ok) {
-
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
             
+            // 直接叫專屬圖層把這個點位化為灰燼！
             if (window.userReportLayer) {
                 window.userReportLayer.eachLayer(function (layer) {
                     if (layer.reportId === reportId) {
@@ -85,6 +98,7 @@ window.deleteUserReport = async function(element, reportId, event) {
                 });
             }
             
+            if (typeof map !== 'undefined') map.closePopup(); 
             alert("✅ 通報已成功解除！");
         } else {
             alert("❌ 刪除失敗，伺服器無回應。");
@@ -98,6 +112,9 @@ window.deleteUserReport = async function(element, reportId, event) {
     }
 };
 
+// ==========================================
+// 核心函數：載入靜態事故點與動態民眾通報
+// ==========================================
 async function loadAccidentData() {
     if (!markers) {
         markers = L.markerClusterGroup({
@@ -127,6 +144,7 @@ async function loadAccidentData() {
         const statusDiv = document.getElementById('status');
         if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
 
+        // 1. 讀取靜態資料 (A1 紅色 / A2 藍色 實心小圓點)
         const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
         const accidents = await response.json();
         
@@ -166,6 +184,7 @@ async function loadAccidentData() {
         
         markers.addLayers(markerArray); 
 
+        // 2. 讀取民眾通報資料 (獨立圖層與自動載入照片)
         try {
             const resR = await fetch('https://accident-api-6js1.onrender.com/api/reports');
             const reportsData = await resR.json();
@@ -231,7 +250,6 @@ async function loadAccidentData() {
                     `;
 
                     reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
-
                     reportMarker.addTo(window.userReportLayer);
 
                     reportMarker.on('popupopen', function() {
