@@ -1,303 +1,262 @@
-/* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版)
-   包含：GPS追蹤、斷訊航位推算、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警、圓弧HUD呼吸燈警報
-*/
+let markers = null; 
+window.accidentPoints = []; 
+window.userReportedData = []; 
+window.userReportLayer = null; 
 
-let lastGpsTime = 0;
-let currentLat = 0;
-let currentLng = 0;
-let currentSpeed = 0;   
-let currentHeading = 0; 
-let wakeLock = null;
-let updateCount = 0;    
-let gpsWatchId = null;
-window.isFollowMode = true;
+const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
+    <ellipse cx="32" cy="34" rx="14" ry="26" fill="rgba(0,0,0,0.3)" filter="blur(2px)"/>
+    <path d="M 22 14 Q 32 4 42 14 L 44 26 L 20 26 Z" fill="#222"/>
+    <path d="M 26 26 L 38 26 L 40 52 L 36 60 L 28 60 L 24 52 Z" fill="#FFD700"/>
+    <path d="M 30 58 L 34 58 L 32 61 Z" fill="#dc3545"/>
+    <rect x="12" y="18" width="40" height="4" rx="2" fill="#111"/>
+    <ellipse cx="14" cy="12" rx="3" ry="2" fill="#333" transform="rotate(-30 14 12)"/>
+    <ellipse cx="50" cy="12" rx="3" ry="2" fill="#333" transform="rotate(30 50 12)"/>
+    <path d="M 14 38 Q 32 20 50 38 L 44 48 Q 32 50 20 48 Z" fill="#2c3e50"/>
+    <path d="M 18 38 Q 32 26 46 38" stroke="#444" stroke-width="2" fill="none"/>
+    <circle cx="32" cy="32" r="9" fill="#FFD700" stroke="#ddd" stroke-width="1"/>
+    <path d="M 26 28 Q 32 24 38 28" stroke="#111" stroke-width="3" fill="none"/>
+</svg>`;
 
+const encodedSvg = encodeURIComponent(svgIconString);
+const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
 
-const warningStyle = document.createElement('style');
-warningStyle.innerHTML = `
-    @keyframes arcBreathing {
-        0% { opacity: 0; }
-        50% { opacity: 1; }
-        100% { opacity: 0; }
-    }
-    .screen-warning-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        pointer-events: none; /* 絕對不能阻擋手指操作地圖！ */
-        z-index: 99999;
-        /* 💡 圓弧形魔法：用左右兩個橢圓徑向漸層，取代死板的直線陰影 */
-        background: 
-            radial-gradient(ellipse 35vw 85vh at 0% 50%, rgba(220, 53, 69, 0.45) 0%, rgba(220, 53, 69, 0.1) 40%, transparent 70%),
-            radial-gradient(ellipse 35vw 85vh at 100% 50%, rgba(220, 53, 69, 0.45) 0%, rgba(220, 53, 69, 0.1) 40%, transparent 70%);
-        opacity: 0;
-        transition: opacity 0.3s ease-in-out;
-    }
-    .screen-warning-overlay.active {
-        animation: arcBreathing 1.2s infinite ease-in-out;
-    }
-`;
-document.head.appendChild(warningStyle);
+const motoIcon = L.divIcon({ 
+    html: `<div style="
+        width: 56px; height: 56px; 
+        background-image: url('${svgDataUrl}'); 
+        background-size: contain; background-repeat: no-repeat;
+        background-position: center; isolation: isolate; 
+    "></div>`,
+    className: '', 
+    iconSize: [56, 56],    
+    iconAnchor: [28, 28]
+});
 
-window.warningTimeout = null;
-window.triggerScreenWarning = function() {
-    let overlay = document.getElementById('danger-breathing-overlay');
-    if (!overlay) {
-        overlay = document.createElement('div');
-        overlay.id = 'danger-breathing-overlay';
-        overlay.className = 'screen-warning-overlay';
-        document.body.appendChild(overlay);
-    }
-    
-    overlay.classList.add('active');
-    
-    if (window.warningTimeout) clearTimeout(window.warningTimeout);
-    window.warningTimeout = setTimeout(() => {
-        overlay.classList.remove('active');
-    }, 3700); 
-};
+window.fetchReportImage = async function(element, reportId, event) {
+    if (event) event.stopPropagation(); 
+    if (element.dataset.loaded === "true") return;
 
+    element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">正在連線調閱照片...</div>';
 
-// 天氣與獨立冷卻機制狀態
-let isRaining = false;
-let currentWeatherCode = 0;
-let lastWeatherCheck = 0;
-let hotspotCooldowns = {};     // 記錄靜態熱點冷卻 (60秒)
-let userReportCooldowns = {};  // 記錄民眾通報冷卻 (30秒)
-
-// 確保開場語音完整播畢才解鎖後續警報
-window.welcomeVoiceDone = false; 
-document.addEventListener('click', function unlockAlerts() {
-    setTimeout(() => { window.welcomeVoiceDone = true; }, 4000);
-}, { once: true }); 
-
-// 防止手機螢幕自動休眠
-async function requestWakeLock() {
     try {
-        if ('wakeLock' in navigator) {
-            wakeLock = await navigator.wakeLock.request('screen');
-            document.addEventListener('visibilitychange', async () => {
-                if (wakeLock !== null && document.visibilityState === 'visible') {
-                    wakeLock = await navigator.wakeLock.request('screen');
-                }
-            });
-        }
-    } catch (err) { console.warn('螢幕喚醒鎖失敗:', err); }
-}
+        const res = await fetch(`https://accident-api-6js1.onrender.com/api/reports?id=${reportId}`);
+        const data = await res.json();
 
-// ==========================================
-// 🌦️ 動態天氣檢查 (每10分鐘更新，影響系統速限與反應時間)
-// ==========================================
-async function checkWeather(lat, lng) {
-    const now = Date.now();
-    if (now - lastWeatherCheck < 600000) return;
-    
-    try {
-        const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true`);
-        const data = await response.json();
-        
-        if (data && data.current_weather) {
-            currentWeatherCode = data.current_weather.weathercode;
-            isRaining = (currentWeatherCode >= 50); 
-            lastWeatherCheck = now;
-            console.log(`🌦️ 天氣更新：${isRaining ? '雨天' : '晴/陰天'} (代碼: ${currentWeatherCode})`);
+        if (data.imageUrl && data.imageUrl.length > 20) {
+            let imgSrc = data.imageUrl;
+            if (!imgSrc.startsWith("data:image")) {
+                imgSrc = "data:image/jpeg;base64," + imgSrc;
+            }
+
+            element.innerHTML = `<img src="${imgSrc}" style="width: 100%; max-height: 250px; object-fit: cover; display: block; border-radius: 12px 12px 0 0;">`;
+            element.style.height = "auto";
+            element.style.background = "transparent";
+            element.dataset.loaded = "true";
+        } else {
+            element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">通報者未附上照片</div>';
+            element.dataset.loaded = "true";
         }
     } catch (err) {
-        console.error("氣象 API 失敗，預設為晴天", err);
-        isRaining = false;
+        console.error("照片載入失敗:", err);
+        element.innerHTML = `<div style="color: #dc3545; font-size: 13px; padding: 20px 0; font-weight:bold; cursor:pointer;" onclick="window.fetchReportImage(this.parentElement, ${reportId}, event)">網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>`;
+        element.dataset.loaded = "false";
     }
-}
-
-function getBearing(lat1, lng1, lat2, lng2) {
-    const toRad = Math.PI / 180;
-    const toDeg = 180 / Math.PI;
-    const dLng = (lng2 - lng1) * toRad;
-    const rLat1 = lat1 * toRad;
-    const rLat2 = lat2 * toRad;
-
-    const y = Math.sin(dLng) * Math.cos(rLat2);
-    const x = Math.cos(rLat1) * Math.sin(rLat2) - Math.sin(rLat1) * Math.cos(rLat2) * Math.cos(dLng);
-    return (Math.atan2(y, x) * toDeg + 360) % 360; 
-}
-
-function getAngleDiff(angle1, angle2) {
-    let diff = Math.abs(angle1 - angle2) % 360;
-    return diff > 180 ? 360 - diff : diff;
-}
-
-window.checkCollisionRisk = function(lat, lng, heading) {
-    if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
-
-    const voiceDelay = 3.8;
-    const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
-    let warningDist = Math.max(currentSpeed * reactionTime, 60); 
-    const VIEW_ANGLE = 45; // 左右各45度，形成前方90度扇形偵測區
-    const now = Date.now();
-
-    for (let point of window.accidentPoints) {
-        let dist = map.distance([lat, lng], [point.lat, point.lng]);
-        
-        if (dist < warningDist) {
-            if (currentSpeed > 1.38) { 
-                let targetBearing = getBearing(lat, lng, point.lat, point.lng);
-                if (getAngleDiff(heading, targetBearing) > VIEW_ANGLE) continue; 
-            }
-            
-            let pointKey = `${point.lat},${point.lng}`;
-            if (hotspotCooldowns[pointKey] && (now - hotspotCooldowns[pointKey] < 60000)) continue; 
-
-            console.log(`⚠️ 進入事故熱點！距離: ${Math.round(dist)}m`);
-            hotspotCooldowns[pointKey] = now;
-            return true; 
-        }
-    }
-    return false;
 };
 
-function checkAndPlayAlerts() {
-    if (!window.welcomeVoiceDone) {
-        if (updateCount % 50 === 0) console.warn("🔒 系統雷達已暫停：請在畫面上『任意點擊一次』解鎖語音！");
-        return;
-    }
+window.deleteUserReport = async function(element, reportId, event) {
+    if (event) event.stopPropagation(); 
+    if (!confirm("確定要解除並刪除這個通報點嗎？")) return;
 
-    let currentRoadSpeedLimit = isRaining ? 60 : 70; 
-    if (typeof speedCameras !== 'undefined' && typeof map !== 'undefined') {
-        for (let cam of speedCameras) {
-            if (map.distance([currentLat, currentLng], [cam.lat, cam.lng]) < 300) { 
-                currentRoadSpeedLimit = cam.limit; 
-                break; 
-            }
-        }
-    }
+    element.innerHTML = "刪除中...";
+    element.disabled = true;
 
-    // 超速警告 (僅聲音)
-    if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
-        if (typeof window.playWarningVoice === 'function') window.playWarningVoice('over_speed');
-    }
-
-    // 靜態事故熱點警告 (聲音 + 圓弧呼吸燈)
-    if (typeof window.checkCollisionRisk === 'function' && window.checkCollisionRisk(currentLat, currentLng, currentHeading)) {
-        if (typeof window.playWarningVoice === 'function') window.playWarningVoice('accident_hotspot');
-        window.triggerScreenWarning(); 
-    }
-
-    // 民眾即時通報警告 (聲音 + 圓弧呼吸燈)
-    if (typeof window.userReportedData !== 'undefined' && window.userReportedData.length > 0) {
-        const now = Date.now();
-        const reactionTime = (isRaining ? 3.0 : 2.5) + 2.0;
-        let reportWarningDist = Math.max(currentSpeed * reactionTime, 60); 
+    try {
+        const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, { method: 'DELETE' });
         
-        for (let report of window.userReportedData) {
-            let rLat = report.lat || report.latitude;
-            let rLng = report.lng || report.longitude;
-            if (!rLat || !rLng) continue; 
+        if (delRes.ok) {
 
-            let dist = map.distance([currentLat, currentLng], [rLat, rLng]);
-            let targetBearing = getBearing(currentLat, currentLng, rLat, rLng);
-            let angleDiff = getAngleDiff(currentHeading, targetBearing);
-            let reportKey = `${rLat},${rLng}`; 
+            window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
             
-            if (dist < reportWarningDist) {
-                if (currentSpeed > 1.38 && angleDiff > 45) continue; 
-                if (userReportCooldowns[reportKey] && (now - userReportCooldowns[reportKey] < 30000)) continue; 
-
-                if (typeof window.playWarningVoice === 'function') {
-                    console.log('🚨 成功觸發民眾通報語音：user_report');
-                    window.playWarningVoice('user_report');
-                    window.triggerScreenWarning(); 
-                    userReportCooldowns[reportKey] = now; 
-                }
-                break; 
+            if (window.userReportLayer) {
+                window.userReportLayer.eachLayer(function (layer) {
+                    if (layer.reportId === reportId) {
+                        window.userReportLayer.removeLayer(layer);
+                    }
+                });
             }
+            
+            alert("✅ 通報已成功解除！");
+        } else {
+            alert("❌ 刪除失敗，伺服器無回應。");
+            element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
+            element.disabled = false;
         }
+    } catch (err) {
+        alert("❌ 網路連線錯誤！");
+        element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
+        element.disabled = false;
+    }
+};
+
+async function loadAccidentData() {
+    if (!markers) {
+        markers = L.markerClusterGroup({
+            iconCreateFunction: function(cluster) {
+                const childCount = cluster.getChildCount();
+                return L.divIcon({
+                    html: `
+                        <div style="position: relative; width: 44px; height: 44px; overflow: visible;">
+                            <img src="../alert.png" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0.9;" alt="cluster">
+                            <div style="position: absolute; top: -4px; right: -4px; z-index: 2; background-color: #ffffff; color: #dc3545; border-radius: 50%; min-width: 20px; height: 20px; padding: 0 4px; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.4); box-sizing: border-box;">
+                                ${childCount}
+                            </div>
+                        </div>
+                    `,
+                    className: '', 
+                    iconSize: [44, 44],
+                    iconAnchor: [22, 44] 
+                });
+            }
+        });
+        map.addLayer(markers);
     } else {
-        if (updateCount % 50 === 0) console.warn("⚠️ 雷達未偵測到任何民眾通報資料 (陣列為空)");
+        markers.clearLayers(); 
+    }
+
+    try {
+        const statusDiv = document.getElementById('status');
+        if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
+
+        const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
+        const accidents = await response.json();
+        
+        const markerArray = []; 
+        window.accidentPoints = []; 
+        
+        accidents.forEach(acc => {
+            const lat = parseFloat(acc.lat || acc.latitude || acc.y);
+            const lng = parseFloat(acc.lng || acc.longitude || acc.x);
+            
+            if (!isNaN(lat) && !isNaN(lng)) {
+                const loc = acc.site || acc.address || "none"; 
+                const type = acc.type || acc.accident_type || "A2";
+                const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0066ff';
+
+                window.accidentPoints.push({ lat: lat, lng: lng, type: type });
+                
+                const marker = L.marker([lat, lng], {
+                    icon: L.divIcon({
+                        html: `<div style="width: 14px; height: 14px; background-color: ${color}; border: 2px solid #fff; border-radius: 50%; opacity: 0.9; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
+                        className: '', 
+                        iconSize: [14, 14],
+                        iconAnchor: [7, 7]
+                    })
+                });
+                
+                marker.bindPopup(`
+                    <div style="font-size:14px; line-height:1.5;">
+                        <b style="color:${color};">${type.includes('A1') ? '⚠️ A1 死亡事故' : 'ℹ️ A2 受傷事故'}</b><br>
+                        <b>地點：</b>${loc}<br>
+                    </div>
+                `);
+                
+                markerArray.push(marker); 
+            }
+        });
+        
+        markers.addLayers(markerArray); 
+
+        try {
+            const resR = await fetch('https://accident-api-6js1.onrender.com/api/reports');
+            const reportsData = await resR.json();
+            const reports = Array.isArray(reportsData) ? reportsData : (reportsData.data || []);
+            
+            window.userReportedData = []; 
+
+            if (!window.userReportLayer) {
+                window.userReportLayer = L.layerGroup().addTo(map);
+            }
+            window.userReportLayer.clearLayers(); 
+
+            reports.forEach(report => {
+                const rLat = parseFloat(report.lat || report.latitude || report.y);
+                const rLng = parseFloat(report.lng || report.longitude || report.x);
+
+                if (!isNaN(rLat) && !isNaN(rLng)) {
+                    const rType = report.type || report.accident_type || "民眾通報";
+                    const rDesc = report.description || "無詳細說明";
+                    const reportId = report.id; 
+
+                    window.userReportedData.push({
+                        id: reportId,
+                        lat: rLat,
+                        lng: rLng,
+                        type: rType,
+                        description: rDesc
+                    });
+
+                    const reportMarker = L.marker([rLat, rLng], {
+                        icon: L.divIcon({
+                            html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.4);">!</div>`,
+                            className: '',
+                            iconSize: [26, 26],
+                            iconAnchor: [13, 13]
+                        })
+                    });
+
+                    reportMarker.reportId = reportId;
+
+                    const popupHTML = `
+                        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-width: 250px; margin: -14px -20px -14px -20px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+                            
+                            <div id="img-box-${reportId}" style="background: #f0f2f5; height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: background 0.3s; border-bottom: 1px solid #eaeaea;">
+                                <div style="font-size: 28px; margin-bottom: 5px;">📸</div>
+                                <div style="font-size: 14px; color: #0d6efd; font-weight: bold;">準備調閱現場照片...</div>
+                            </div>
+                            
+                            <div style="padding: 16px;">
+                                <div style="font-size: 16px; font-weight: bold; color: #dc3545; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                                    <span style="font-size: 18px;">🚨</span> 狀態：${rType}
+                                </div>
+                                
+                                <div style="font-size: 14px; color: #444; line-height: 1.5; margin-bottom: 16px;">
+                                    <b style="color:#222;">📝 描述：</b>${rDesc}
+                                </div>
+                                
+                                <button onclick="window.deleteUserReport(this, ${reportId}, event)" style="width: 100%; padding: 10px; background: #fff; color: #dc3545; border: 1px solid #dc3545; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px;">
+                                    <span style="font-size: 16px;">🗑️</span> 解除此通報
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
+
+                    reportMarker.addTo(window.userReportLayer);
+
+                    reportMarker.on('popupopen', function() {
+                        const imgBox = document.getElementById(`img-box-${reportId}`);
+                        if (imgBox && imgBox.dataset.loaded !== "true") {
+                            window.fetchReportImage(imgBox, reportId, null);
+                        }
+                    });
+                }
+            });
+        } catch (reportErr) {
+            console.warn("⚠️ 民眾通報載入失敗:", reportErr);
+        }
+
+        if(statusDiv) statusDiv.innerHTML = "圖資載入完成！";
+        
+        setTimeout(() => {
+            if(statusDiv && typeof currentSpeed !== 'undefined' && currentSpeed === 0) {
+                statusDiv.innerHTML = `[#${typeof updateCount !== 'undefined' ? updateCount : 0}] 系統就緒`;
+            }
+        }, 2000);
+
+    } catch (err) { 
+        console.error(err);
+        const statusDiv = document.getElementById('status');
+        if(statusDiv) statusDiv.innerHTML = "API 連線失敗"; 
     }
 }
-
-function startTracking() {
-    const statusDiv = document.getElementById('status');
-
-    gpsWatchId = navigator.geolocation.watchPosition((pos) => { 
-        const coords = pos.coords;
-        latestPosition = pos; 
-        
-        currentLat = coords.latitude;
-        currentLng = coords.longitude;
-        currentSpeed = coords.speed || 0;       
-        
-        if (coords.heading !== null && !isNaN(coords.heading) && currentSpeed > 0.5) {
-            currentHeading = coords.heading;
-        } 
-        lastGpsTime = Date.now();               
-
-        checkWeather(currentLat, currentLng);
-        checkAndPlayAlerts();
-
-        if (typeof userMarker === 'undefined' || !userMarker) { 
-            userMarker = L.marker([currentLat, currentLng], { 
-                icon: motoIcon, rotationAngle: currentHeading
-            }).addTo(map); 
-            map.flyTo([currentLat, currentLng], 17); 
-        } else {
-            userMarker.setLatLng([currentLat, currentLng]);
-            if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
-        }
-        
-        if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng]);
-        
-    }, (err) => { 
-        console.warn('GPS 錯誤:', err); 
-        if(err.code === 1 && statusDiv) statusDiv.innerHTML = "❌ 請允許定位權限";
-    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-
-    setInterval(() => {
-        updateCount++;
-        if (!lastGpsTime || !statusDiv) return;
-
-        const now = Date.now();
-        const deltaTime = (now - lastGpsTime) / 1000; 
-        const displaySpeed = Math.round(currentSpeed * 3.6); 
-
-        let weatherText = "☀️ 晴天模式";
-        if (currentWeatherCode >= 50) weatherText = "🌧️ 雨天模式";
-        else if (currentWeatherCode >= 1 && currentWeatherCode <= 48) weatherText = "☁️ 陰天/多雲"; 
-
-        if (deltaTime < 1.0) {
-            statusDiv.style.backgroundColor = (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (📍 真實定位中)`;
-        } 
-        else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
-            statusDiv.style.backgroundColor = "#fff3cd";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (🚀 預測代打中)`;
-
-            if (currentSpeed > 0) {
-                const distanceMoved = currentSpeed * 0.1; 
-                const radHeading = currentHeading * (Math.PI / 180);
-                const R = 6378137; 
-                
-                currentLat += (distanceMoved * Math.cos(radHeading)) / R * (180 / Math.PI);
-                currentLng += (distanceMoved * Math.sin(radHeading)) / (R * Math.cos(currentLat * (Math.PI / 180))) * (180 / Math.PI);
-
-                if (typeof userMarker !== 'undefined' && userMarker) {
-                    userMarker.setLatLng([currentLat, currentLng]);
-                    if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
-                } 
-                if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng], { animate: false }); 
-                
-                checkAndPlayAlerts(); 
-            }
-        } 
-        else {
-            statusDiv.style.backgroundColor = "#f8d7da";
-            statusDiv.innerHTML = `[#${updateCount}] ⚠️ GPS 訊號遺失 (超過3秒)<br>停止推算...`;
-        }
-    }, 100); 
-}
-
-// 系統初始化啟動
-requestWakeLock();
-if (typeof loadAccidentData === 'function') loadAccidentData();
-startTracking();
