@@ -88,7 +88,7 @@ window.checkCollisionRisk = function(lat, lng, heading) {
     if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
 
     // 距離門檻 = (物理反應時間 + 語音播報所需2秒) * 當下時速。保底 60 公尺。
-    const voiceDelay = 2.0;
+    const voiceDelay = 3.5;
     const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
     let warningDist = Math.max(currentSpeed * reactionTime, 60); 
     const VIEW_ANGLE = 45; // 左右各45度，形成前方90度扇形偵測區
