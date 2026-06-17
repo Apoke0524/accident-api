@@ -40,7 +40,6 @@ public class AccidentService {
         
         // 🌟 2. 負責接收與派發玩家的通報 (直接呼叫另一個檔案的 Handler)
         server.createContext("/api/reports", new ReportApiServer.ReportHandler());
-        server.createContext("/api/get-reports", new ReportApiServer.GetReportsHandler());
 
         server.setExecutor(null); 
         

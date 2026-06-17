@@ -10,7 +10,6 @@ import java.sql.PreparedStatement;
 
 public class ReportApiServer {
 
-
     private static final String dbUrl = System.getenv("DB_URL");
     private static final String dbUser = System.getenv("DB_USER");
     private static final String dbPass = System.getenv("DB_PASS");
@@ -21,13 +20,11 @@ public class ReportApiServer {
             String method = exchange.getRequestMethod();
             System.out.println("👉 收到 /api/reports 請求！方法: " + method);
 
-            // 1. 設定跨域 CORS
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
             exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
             exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
             try {
-                // 2. 處理各種 HTTP 請求方法
                 if ("OPTIONS".equals(method)) {
                     exchange.sendResponseHeaders(204, -1);
                 } 
@@ -79,7 +76,6 @@ public class ReportApiServer {
                     System.out.println("✅ GET 回傳成功！");
                 } 
                 else {
-                    // 防呆機制：如果是不認識的方法，直接拒絕
                     System.out.println("⚠️ 收到未知方法：" + method);
                     exchange.sendResponseHeaders(405, -1);
                 }
@@ -88,7 +84,6 @@ public class ReportApiServer {
                 e.printStackTrace();
                 exchange.sendResponseHeaders(500, -1);
             } finally {
-                // 💡 絕對防護盾：不管上面發生什麼事，最後一律強制掛斷電話！
                 exchange.close();
             }
         }
@@ -105,7 +100,7 @@ public class ReportApiServer {
         }
     }
 
-    private static String fetchAllFromNeon() throws Exception { // 讓錯誤往上拋給探測器抓
+    private static String fetchAllFromNeon() throws Exception {
         StringBuilder json = new StringBuilder("[");
         String sql = "SELECT id, accident_type, description, latitude, longitude FROM user_reports"; 
         
@@ -137,7 +132,7 @@ public class ReportApiServer {
             System.out.println("📦 從資料庫成功抓出 " + count + " 筆通報資料 (輕量無照片版)");
         } catch (Exception e) {
             System.err.println("❌ 資料庫 SQL 執行失敗！可能是欄位名稱打錯？");
-            throw e; // 拋出去讓 Handler 印出紅字
+            throw e; 
         }
         json.append("]");
         return json.toString();
