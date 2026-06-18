@@ -1,3 +1,4 @@
+// 目前將clientSecret設為XXXXXXXXX，無法正常讀取資料
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -11,7 +12,7 @@ import java.util.regex.Pattern;
 public class TdxService {
 
     private final String clientId = "a1135508-6628e4a2-353e-4178";
-    private final String clientSecret = "e31041f0-3571-4018-bf0b-c1423199e6dd";
+    private final String clientSecret = "XXXXXXXXXXXXXXXX;
     private static final String dbUrl = System.getenv("DB_URL");
     private static final String dbUser = System.getenv("DB_USER");
     private static final String dbPass = System.getenv("DB_PASS");
