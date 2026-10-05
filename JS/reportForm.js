@@ -21,6 +21,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const pickerCoords = document.getElementById('pickerCoords');
     const dragFeedback = document.getElementById('dragFeedback');
 
+    // reset() does not fire select/radio change events. Reset dependent validation too.
+    reportForm.addEventListener('reset', () => {
+        manualAddressInput.required = false;
+        otherAccidentTypeInput.required = false;
+        otherAccidentTypeInput.style.display = 'none';
+        addressInputContainer.style.display = 'none';
+        mapPickerModal.style.display = 'none';
+        if (dragFeedback) dragFeedback.style.display = 'none';
+        selectedDragLat = 0;
+        selectedDragLng = 0;
+    });
+
     accidentTypeSelect.addEventListener("change", (e) => {
         if (e.target.value === "其他") {
             otherAccidentTypeInput.style.display = "block";
@@ -85,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
             mapPickerModal.style.display = "none";
             document.querySelector('input[name="locMode"][value="gps"]').checked = true;
             addressInputContainer.style.display = "none";
+            manualAddressInput.required = false;
         });
     }
 
@@ -182,6 +195,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const payload = {
                 type: type,
+                location: document.getElementById('locationName').value.trim(),
+                situation: document.getElementById('situationStatus').value,
                 description: desc,
                 latitude: finalLat,
                 longitude: finalLng,
@@ -189,13 +204,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 timestamp: Date.now()
             };
 
-            const apiResponse = await fetch(`https://accident-api-6js1.onrender.com/api/reports`, {
+            const apiResponse = await fetch(`${API_BASE_URL}/api/reports`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload)
             });
 
-            if (!apiResponse.ok) throw new Error("儲存失敗。");
+            if (!apiResponse.ok) throw new Error(apiResponse.status === 413 ? '照片過大，請使用較小的照片。' : '儲存失敗，通報尚未寫入。');
+            const savedReport = await apiResponse.json();
+            if (!Number.isInteger(savedReport.id) || savedReport.id <= 0) throw new Error('伺服器未回傳通報 ID，請重新整理確認結果。');
 
             alert("🎉 通報成功！感謝您守護騎士安全。");
             
@@ -204,6 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.userReportedData = [];
             }
             window.userReportedData.push({
+                id: savedReport.id,
                 latitude: finalLat,
                 longitude: finalLng,
                 type: payload.type,
@@ -217,9 +235,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 iconSize: [25, 25]
             });
 
-            const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon }).addTo(map);
+            const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon });
+            newMarker.reportId = savedReport.id;
+            if (!window.userReportLayer) window.userReportLayer = L.layerGroup().addTo(map);
+            newMarker.addTo(window.userReportLayer);
             
-            const newPopupDom = window.createBeautifulPopup(null, payload.type, payload.description, payload.imageUrl, newMarker);
+            const newPopupDom = window.createBeautifulPopup(savedReport.id, payload.type, payload.description, payload.imageUrl, newMarker);
             newMarker.bindPopup(newPopupDom, { maxWidth: 260 }).openPopup();
              
             map.flyTo([finalLat, finalLng], 17);

@@ -9,6 +9,9 @@ let currentHeading = 0;
 let wakeLock = null;
 let updateCount = 0;    
 let gpsWatchId = null;
+let userMarker = null;
+let latestPosition = null;
+let routingControl = null;
 window.isFollowMode = true;
 
 // ==========================================
@@ -70,9 +73,15 @@ let userReportCooldowns = {};  // 記錄民眾通報冷卻 (30秒)
 
 // 確保開場語音完整播畢才解鎖後續警報
 window.welcomeVoiceDone = false; 
-document.addEventListener('click', function unlockAlerts() {
-    setTimeout(() => { window.welcomeVoiceDone = true; }, 4000);
-}, { once: true }); 
+const pendingAlerts = new Set();
+
+function requestAlert(type, isRelevant, onStarted = () => {}) {
+    if (pendingAlerts.has(type) || typeof window.playWarningVoice !== 'function') return;
+    pendingAlerts.add(type);
+    window.playWarningVoice(type, { isRelevant }).then(started => {
+        if (started) onStarted();
+    }).finally(() => pendingAlerts.delete(type));
+}
 
 // 防止手機螢幕自動休眠
 async function requestWakeLock() {
@@ -128,8 +137,8 @@ function getAngleDiff(angle1, angle2) {
     return diff > 180 ? 360 - diff : diff;
 }
 
-window.checkCollisionRisk = function(lat, lng, heading) {
-    if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
+function findCollisionRisk(lat, lng, heading) {
+    if (!window.accidentPoints || window.accidentPoints.length === 0) return null;
 
     const voiceDelay = 3.7;
     const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
@@ -152,16 +161,17 @@ window.checkCollisionRisk = function(lat, lng, heading) {
             if (hotspotCooldowns[pointKey] && (now - hotspotCooldowns[pointKey] < 60000)) continue; 
 
             console.log(`⚠️ 進入事故熱點！距離: ${Math.round(dist)}m`);
-            hotspotCooldowns[pointKey] = now;
-            return true; 
+            return { point, key: pointKey };
         }
     }
-    return false;
-};
+    return null;
+}
+
+window.checkCollisionRisk = (lat, lng, heading) => Boolean(findCollisionRisk(lat, lng, heading));
 
 function checkAndPlayAlerts() {
     if (!window.welcomeVoiceDone) {
-        if (updateCount % 50 === 0) console.warn("🔒 系統雷達已暫停：請在畫面上『任意點擊一次』解鎖語音！");
+        if (updateCount % 50 === 0) console.warn("🔒 請點擊『開始導航』，並等待歡迎語音播放完畢。");
         return;
     }
 
@@ -176,15 +186,16 @@ function checkAndPlayAlerts() {
         }
     }
 
-    // 2. 觸發超速警告 (僅播放聲音，不閃呼吸燈)
-    if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
-        if (typeof window.playWarningVoice === 'function') window.playWarningVoice('over_speed');
-    }
-
-    // 3. 觸發靜態事故熱點警告
-    if (typeof window.checkCollisionRisk === 'function' && window.checkCollisionRisk(currentLat, currentLng, currentHeading)) {
-        if (typeof window.playWarningVoice === 'function') window.playWarningVoice('accident_hotspot');
-        window.triggerScreenWarning(); // 💡 觸發螢幕紅框呼吸閃爍！
+    // Request hazards before overspeed; points enter cooldown only after playback starts.
+    const risk = findCollisionRisk(currentLat, currentLng, currentHeading);
+    if (risk) {
+        requestAlert('accident_hotspot', () => {
+            const currentRisk = findCollisionRisk(currentLat, currentLng, currentHeading);
+            return currentRisk?.key === risk.key && Date.now() - lastGpsTime <= 3000;
+        }, () => {
+            hotspotCooldowns[risk.key] = Date.now();
+            window.triggerScreenWarning();
+        });
     }
 
     // 4. 觸發民眾即時通報警告
@@ -208,16 +219,26 @@ function checkAndPlayAlerts() {
                 if (userReportCooldowns[reportKey] && (now - userReportCooldowns[reportKey] < 30000)) continue; 
 
                 if (typeof window.playWarningVoice === 'function') {
-                    console.log('🚨 成功觸發民眾通報語音：user_report');
-                    window.playWarningVoice('user_report');
-                    window.triggerScreenWarning(); // 💡 觸發螢幕紅框呼吸閃爍！
-                    userReportCooldowns[reportKey] = now; 
+                    requestAlert('user_report', () => {
+                        if (Date.now() - lastGpsTime > 3000) return false;
+                        if (!window.userReportedData.some(item => `${item.lat || item.latitude},${item.lng || item.longitude}` === reportKey)) return false;
+                        const distance = map.distance([currentLat, currentLng], [rLat, rLng]);
+                        const angle = getAngleDiff(currentHeading, getBearing(currentLat, currentLng, rLat, rLng));
+                        return distance < Math.max(currentSpeed * reactionTime, 60) && (currentSpeed <= 1.38 || angle <= 45);
+                    }, () => {
+                        userReportCooldowns[reportKey] = Date.now();
+                        window.triggerScreenWarning();
+                    });
                 }
                 break; 
             }
         }
     } else {
         if (updateCount % 50 === 0) console.warn("⚠️ 雷達未偵測到任何民眾通報資料 (陣列為空)");
+    }
+    if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
+        requestAlert('over_speed', () => Date.now() - lastGpsTime <= 3000
+            && currentSpeed > (currentRoadSpeedLimit / 3.6) + 1);
     }
 }
 

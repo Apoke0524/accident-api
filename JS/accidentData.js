@@ -39,7 +39,8 @@ window.fetchReportImage = async function(element, reportId, event) {
     element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">⏳ 正在連線調閱照片...</div>';
 
     try {
-        const res = await fetch(`https://accident-api-6js1.onrender.com/api/reports?id=${reportId}`);
+        const res = await fetch(`${API_BASE_URL}/api/reports?id=${reportId}`);
+        if (!res.ok) throw new Error(`照片讀取失敗 (${res.status})`);
         const data = await res.json();
 
         if (data.imageUrl && data.imageUrl.length > 20) {
@@ -47,6 +48,7 @@ window.fetchReportImage = async function(element, reportId, event) {
             if (!imgSrc.startsWith("data:image")) {
                 imgSrc = "data:image/jpeg;base64," + imgSrc;
             }
+            if (!/^data:image\/(?:png|jpe?g|gif|webp);base64,[a-zA-Z0-9+/=\r\n]+$/.test(imgSrc)) throw new Error('不支援的照片格式');
 
             element.innerHTML = `<img src="${imgSrc}" style="width: 100%; max-height: 250px; object-fit: cover; display: block; border-radius: 12px 12px 0 0;">`;
             element.style.height = "auto";
@@ -71,7 +73,7 @@ window.deleteUserReport = async function(element, reportId, event) {
     element.disabled = true;
 
     try {
-        const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, { method: 'DELETE' });
+        const delRes = await fetch(`${API_BASE_URL}/api/reports/${reportId}`, { method: 'DELETE' });
         
         if (delRes.ok) {
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
@@ -129,7 +131,8 @@ async function loadAccidentData() {
         if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
 
         // 1. 讀取靜態資料 (A1 紅色 / A2 藍色 實心小圓點)
-        const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
+        const response = await fetch(`${API_BASE_URL}/api/accidents`);
+        if (!response.ok) throw new Error(`事故圖資讀取失敗 (${response.status})`);
         const accidents = await response.json();
         
         const markerArray = []; 
@@ -158,7 +161,7 @@ async function loadAccidentData() {
                 marker.bindPopup(`
                     <div style="font-size:14px; line-height:1.5;">
                         <b style="color:${color};">${type.includes('A1') ? '⚠️ A1 死亡事故' : 'ℹ️ A2 受傷事故'}</b><br>
-                        <b>地點：</b>${loc}<br>
+                        <b>地點：</b>${escapeMapText(loc)}<br>
                     </div>
                 `);
                 
@@ -169,7 +172,8 @@ async function loadAccidentData() {
         markers.addLayers(markerArray); 
 
         try {
-            const resR = await fetch('https://accident-api-6js1.onrender.com/api/reports');
+            const resR = await fetch(`${API_BASE_URL}/api/reports`);
+            if (!resR.ok) throw new Error(`通報讀取失敗 (${resR.status})`);
             const reportsData = await resR.json();
             const reports = Array.isArray(reportsData) ? reportsData : (reportsData.data || []);
             
@@ -218,11 +222,11 @@ async function loadAccidentData() {
                             
                             <div style="padding: 16px;">
                                 <div style="font-size: 16px; font-weight: bold; color: #dc3545; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                                    <span style="font-size: 18px;">🚨</span> 狀態：${rType}
+                                    <span style="font-size: 18px;">🚨</span> 狀態：${escapeMapText(rType)}
                                 </div>
                                 
                                 <div style="font-size: 14px; color: #444; line-height: 1.5; margin-bottom: 16px;">
-                                    <b style="color:#222;">📝 描述：</b>${rDesc}
+                                    <b style="color:#222;">📝 描述：</b>${escapeMapText(rDesc)}
                                 </div>
                                 
                                 <button onclick="window.deleteUserReport(this, ${reportId}, event)" style="width: 100%; padding: 10px; background: #fff; color: #dc3545; border: 1px solid #dc3545; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px;">

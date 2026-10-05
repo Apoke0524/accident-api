@@ -1,45 +1,73 @@
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import java.sql.SQLException;
 
 public class ReportDatabaseService {
+    private final DatabaseConnectionFactory connections;
 
-    // 1. 你的 Neon 資料庫連線資訊 (建議未來改用環境變數讀取)
-    // 注意：我幫你把 URL 裡面的明文密碼拿掉了，因為用 DriverManager 傳遞 user 和 pass 就夠了，這樣比較安全。
-    private static final String dbUrl = System.getenv("DB_URL");
-    private static final String dbUser = System.getenv("DB_USER");
-    private static final String dbPass = System.getenv("DB_PASS");
+    public ReportDatabaseService() { this(DatabaseConnectionFactory.fromEnvironment()); }
 
-    // 2. 接收前端資料並寫入 Neon 的方法
-    public void insertUserReport(String type, String location, String situation, String description, String imageUrl, double lat, double lng) {
-        
-        // 準備 SQL 插入語法 (使用 ? 防止 SQL Injection 資料隱碼攻擊)
+    ReportDatabaseService(DatabaseConnectionFactory connections) { this.connections = connections; }
+
+    public int insertUserReport(String type, String location, String situation, String description,
+                                String imageUrl, double lat, double lng) throws SQLException {
         String sql = "INSERT INTO user_reports (accident_type, location_name, situation, description, image_url, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?, ?)";
-
-        // 3. 建立連線並執行寫入
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            // 將變數塞入 SQL 語句中
-            pstmt.setString(1, type);
-            pstmt.setString(2, location);
-            pstmt.setString(3, situation);
-            pstmt.setString(4, description);
-            pstmt.setString(5, imageUrl);
-            pstmt.setDouble(6, lat);
-            pstmt.setDouble(7, lng);
-
-            // 執行更新
-            int rowsAffected = pstmt.executeUpdate();
-            
-            if (rowsAffected > 0) {
-                System.out.println("✅ 成功將通報資料寫入 Neon 資料庫！");
+        try (var conn = connections.open();
+             var statement = conn.prepareStatement(sql, new String[] { "id" })) {
+            conn.setAutoCommit(false);
+            statement.setString(1, type);
+            statement.setString(2, location);
+            statement.setString(3, situation);
+            statement.setString(4, description);
+            statement.setString(5, imageUrl);
+            statement.setDouble(6, lat);
+            statement.setDouble(7, lng);
+            if (statement.executeUpdate() != 1) throw new SQLException("Report was not inserted");
+            try (var keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) throw new SQLException("Report ID was not returned");
+                int id = keys.getInt(1);
+                if (id <= 0) throw new SQLException("Invalid generated report ID");
+                conn.commit();
+                return id;
             }
+        }
+    }
 
-        } catch (SQLException e) {
-            System.err.println("❌ 寫入 Neon 資料庫失敗：");
-            e.printStackTrace();
+    boolean delete(int id) throws SQLException {
+        try (var conn = connections.open();
+             var statement = conn.prepareStatement("DELETE FROM user_reports WHERE id = ?")) {
+            statement.setInt(1, id);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    JsonArray findAll() throws SQLException {
+        JsonArray reports = new JsonArray();
+        String sql = "SELECT id, accident_type, description, latitude, longitude FROM user_reports";
+        try (var conn = connections.open(); var statement = conn.prepareStatement(sql); var rows = statement.executeQuery()) {
+            while (rows.next()) {
+                JsonObject report = new JsonObject();
+                report.addProperty("id", rows.getInt("id"));
+                report.addProperty("type", rows.getString("accident_type"));
+                report.addProperty("description", rows.getString("description"));
+                report.addProperty("latitude", rows.getDouble("latitude"));
+                report.addProperty("longitude", rows.getDouble("longitude"));
+                reports.add(report);
+            }
+        }
+        return reports;
+    }
+
+    // null means the report does not exist; empty means it has no photo.
+    String findImage(int id) throws SQLException {
+        try (var conn = connections.open();
+             var statement = conn.prepareStatement("SELECT image_url FROM user_reports WHERE id = ?")) {
+            statement.setInt(1, id);
+            try (var rows = statement.executeQuery()) {
+                if (!rows.next()) return null;
+                String image = rows.getString("image_url");
+                return image == null ? "" : image;
+            }
         }
     }
 }

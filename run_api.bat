@@ -1,13 +1,5 @@
 @echo off
-:: 勿動!!! 這是自動化腳本設計，我搞超久
 cd /d "%~dp0"
-
-taskkill /F /IM java.exe >nul 2>&1
-taskkill /F /IM javaw.exe >nul 2>&1
-
-set CP=target\classes;src\main\java;lib\*
-
-start javaw -cp %CP% AccidentService
-start javaw -cp %CP% ReportApiServer
-
-exit
+call mvn clean package
+if errorlevel 1 exit /b 1
+java -jar target\accident-api-1.0-jar-with-dependencies.jar

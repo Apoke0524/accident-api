@@ -5,9 +5,6 @@
             "label": "🚀 自動啟動全端伺服器",
             "type": "shell",
             "command": "${workspaceFolder}\\run_api.bat",
-            "runOptions": {
-                "runOn": "folderOpen"
-            },
             "presentation": {
                 "reveal": "never",
                 "panel": "shared",

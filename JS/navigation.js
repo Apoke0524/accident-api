@@ -7,6 +7,10 @@ const customGeocoder = L.Control.Geocoder.nominatim({
 
 const geocoder = L.Control.geocoder({ 
     geocoder: customGeocoder,  
+    // Nominatim does not support suggestions. Disable the delayed request that
+    // can supersede an Enter search in recent geocoder releases.
+    suggestMinLength: Infinity,
+    collapsed: false,
     defaultMarkGeocode: false, 
     placeholder: "搜尋台灣地點或地址..."
 })
@@ -57,5 +61,3 @@ new L.Control.Locate({ position: 'bottomright' }).addTo(map);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 
 map.on('dragstart', () => isFollowMode = false);
-
-loadAccidentData();

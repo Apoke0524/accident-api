@@ -1,194 +1,100 @@
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.io.InputStream;
-import java.sql.ResultSet;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.util.Map;
 
 public class ReportApiServer {
-
-    private static final String dbUrl = System.getenv("DB_URL");
-    private static final String dbUser = System.getenv("DB_USER");
-    private static final String dbPass = System.getenv("DB_PASS");
-
     public static class ReportHandler implements HttpHandler {
+        private static final int MAX_BODY_BYTES = 5 * 1024 * 1024;
+        private final ReportDatabaseService database;
+
+        public ReportHandler() { this(new ReportDatabaseService()); }
+
+        ReportHandler(ReportDatabaseService database) { this.database = database; }
+
         @Override
         public void handle(HttpExchange exchange) throws IOException {
-            String method = exchange.getRequestMethod();
-            System.out.println("👉 收到 /api/reports 請求！方法: " + method);
-
-            exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-            exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, Authorization");
-
+            exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+            exchange.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+            exchange.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type, Authorization");
             try {
+                String method = exchange.getRequestMethod();
                 if ("OPTIONS".equals(method)) {
                     exchange.sendResponseHeaders(204, -1);
-                } 
-                else if ("POST".equals(method)) {
-                    System.out.println("📥 處理 POST (新增通報)...");
-                    InputStream is = exchange.getRequestBody();
-                    String body = new String(is.readAllBytes());
-
-                    String type = extractJsonValue(body, "\"type\":\"");
-                    String desc = extractJsonValue(body, "\"description\":\"");
-                    String imageUrl = extractJsonValue(body, "\"imageUrl\":\""); 
-                    double lat = Double.parseDouble(extractJsonValue(body, "\"latitude\":").replaceAll("[^0-9.]", ""));
-                    double lng = Double.parseDouble(extractJsonValue(body, "\"longitude\":").replaceAll("[^0-9.]", ""));
-
-                    ReportDatabaseService dbService = new ReportDatabaseService();
-                    dbService.insertUserReport(type, "自訂地點", "待確認", desc, imageUrl, lat, lng);
-
-                    String response = "{\"status\": \"success\"}";
-                    exchange.sendResponseHeaders(200, response.getBytes("UTF-8").length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(response.getBytes("UTF-8"));
-                    os.close();
-                } 
-                else if ("DELETE".equals(method)) {
-                    System.out.println("🗑️ 處理 DELETE (刪除通報)...");
-                    String path = exchange.getRequestURI().getPath();
-                    String idStr = path.substring(path.lastIndexOf('/') + 1);
-                    int id = Integer.parseInt(idStr);
-                    
-                    deleteFromNeon(id);
-
-                    String response = "{\"status\": \"deleted\"}";
-                    exchange.sendResponseHeaders(200, response.getBytes("UTF-8").length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(response.getBytes("UTF-8"));
-                    os.close();
-                } 
-                else if ("GET".equals(method)) {
-                    String query = exchange.getRequestURI().getQuery();
-                    
-                    if (query != null && query.contains("id=")) {
-                        System.out.println("🖼️ 處理 GET (單獨讀取照片)...");
-                        int id = Integer.parseInt(query.split("id=")[1].split("&")[0]); 
-                        String imageUrl = fetchImageOnlyFromNeon(id);
-                        
-                        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
-                        
-                        // 💡 關鍵修復 1：設定長度為 0，強制啟用「Chunked Transfer Encoding 分塊傳輸」
-                        exchange.sendResponseHeaders(200, 0); 
-                        
-                        // 💡 關鍵修復 2：直接用串流分段寫入，不建立巨大的 byte[]，防止記憶體塞爆
-                        OutputStream os = exchange.getResponseBody();
-                        os.write("{\"imageUrl\":\"".getBytes("UTF-8"));
-                        os.write(imageUrl.getBytes("UTF-8"));
-                        os.write("\"}".getBytes("UTF-8"));
-                        os.close();
-                        
-                        System.out.println("✅ 單獨照片回傳成功！Base64 長度：" + imageUrl.length());
-                    } 
-                    else {
-                        System.out.println("🔍 處理 GET (讀取通報 - 輕量版)...");
-                        String jsonResponse = fetchAllFromNeon();
-                        
-                        byte[] responseBytes = jsonResponse.getBytes("UTF-8");
-                        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
-                        exchange.sendResponseHeaders(200, responseBytes.length);
-                        
-                        OutputStream os = exchange.getResponseBody();
-                        os.write(responseBytes);
-                        os.close();
-                        System.out.println("✅ GET 輕量版回傳成功！");
+                } else if ("POST".equals(method)) {
+                    byte[] bytes = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
+                    if (bytes.length > MAX_BODY_BYTES) {
+                        ApiResponses.error(exchange, 413, "report_too_large");
+                        return;
                     }
-                } 
-                else {
-                    System.out.println("⚠️ 收到未知方法：" + method);
-                    exchange.sendResponseHeaders(405, -1);
+                    JsonObject body = ApiResponses.JSON.fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class);
+                    if (body == null) throw new IllegalArgumentException("Missing JSON body");
+                    String type = text(body, "type", "").trim();
+                    if (type.isEmpty()) throw new IllegalArgumentException("Missing type");
+                    double lat = coordinate(body, "latitude", 90);
+                    double lng = coordinate(body, "longitude", 180);
+                    int id = database.insertUserReport(type, text(body, "location", "自訂地點"),
+                            text(body, "situation", "待確認"), text(body, "description", ""),
+                            text(body, "imageUrl", ""), lat, lng);
+                    ApiResponses.send(exchange, 200, Map.of("status", "success", "id", id));
+                } else if ("DELETE".equals(method)) {
+                    String path = exchange.getRequestURI().getPath();
+                    if (!path.matches("/api/reports/[1-9][0-9]*")) throw new IllegalArgumentException("Invalid report ID");
+                    int id = Integer.parseInt(path.substring(path.lastIndexOf('/') + 1));
+                    if (database.delete(id)) ApiResponses.send(exchange, 200, Map.of("status", "deleted"));
+                    else ApiResponses.error(exchange, 404, "report_not_found");
+                } else if ("GET".equals(method)) {
+                    String idValue = queryValue(exchange.getRequestURI().getRawQuery(), "id");
+                    if (idValue == null) {
+                        ApiResponses.send(exchange, 200, database.findAll());
+                    } else {
+                        int id = Integer.parseInt(idValue);
+                        if (id <= 0) throw new IllegalArgumentException("Invalid report ID");
+                        String image = database.findImage(id);
+                        if (image == null) ApiResponses.error(exchange, 404, "report_not_found");
+                        else ApiResponses.send(exchange, 200, Map.of("imageUrl", image));
+                    }
+                } else {
+                    exchange.getResponseHeaders().set("Allow", "GET, POST, DELETE, OPTIONS");
+                    ApiResponses.error(exchange, 405, "method_not_allowed");
                 }
-            } catch (Exception e) {
-                System.err.println("❌ 處理請求時發生致命錯誤：");
+            } catch (SQLException e) {
                 e.printStackTrace();
-                exchange.sendResponseHeaders(500, -1);
+                ApiResponses.error(exchange, 503, "database_unavailable");
+            } catch (JsonParseException | IllegalArgumentException | IllegalStateException e) {
+                ApiResponses.error(exchange, 400, "invalid_report_request");
             } finally {
                 exchange.close();
             }
         }
-    }
 
-    private static void deleteFromNeon(int id) {
-        String sql = "DELETE FROM user_reports WHERE id = ?"; 
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, id);
-            pstmt.executeUpdate();
-        } catch (Exception e) {
-            e.printStackTrace();
+        private static String text(JsonObject body, String key, String fallback) {
+            var value = body.get(key);
+            if (value == null || value.isJsonNull()) return fallback;
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) throw new IllegalArgumentException("Expected text: " + key);
+            return value.getAsString();
         }
-    }
 
-    private static String fetchAllFromNeon() throws Exception {
-        StringBuilder json = new StringBuilder("[");
-        String sql = "SELECT id, accident_type, description, latitude, longitude FROM user_reports"; 
-        
-        System.out.println("⚙️ 執行 SQL: " + sql);
-        
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
-             PreparedStatement pstmt = conn.prepareStatement(sql);
-             ResultSet rs = pstmt.executeQuery()) {
-            
-            boolean first = true;
-            int count = 0;
-            while (rs.next()) {
-                if (!first) json.append(",");
-                
-                json.append("{");
-                json.append("\"id\":").append(rs.getInt("id")).append(","); 
-                json.append("\"type\":\"").append(rs.getString("accident_type")).append("\",");
-                
-                String desc = rs.getString("description");
-                desc = (desc == null) ? "" : desc.replace("\n", " ").replace("\"", "\\\""); 
-                json.append("\"description\":\"").append(desc).append("\",");
-                
-                json.append("\"latitude\":").append(rs.getDouble("latitude")).append(",");
-                json.append("\"longitude\":").append(rs.getDouble("longitude"));
-                json.append("}");
-                first = false;
-                count++;
+        private static double coordinate(JsonObject body, String key, double limit) {
+            var value = body.get(key);
+            if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) throw new IllegalArgumentException("Expected coordinate: " + key);
+            double number = value.getAsDouble();
+            if (!Double.isFinite(number) || Math.abs(number) > limit) throw new IllegalArgumentException("Invalid coordinate");
+            return number;
+        }
+
+        private static String queryValue(String query, String key) {
+            if (query == null) return null;
+            for (String part : query.split("&")) {
+                String[] pair = part.split("=", 2);
+                if (URLDecoder.decode(pair[0], StandardCharsets.UTF_8).equals(key)) return pair.length == 2 ? URLDecoder.decode(pair[1], StandardCharsets.UTF_8) : "";
             }
-            System.out.println("📦 從資料庫成功抓出 " + count + " 筆通報資料 (輕量無照片版)");
-        } catch (Exception e) {
-            System.err.println("❌ 資料庫 SQL 執行失敗！可能是欄位名稱打錯？");
-            throw e; 
+            return null;
         }
-        json.append("]");
-        return json.toString();
-    }
-
-    private static String fetchImageOnlyFromNeon(int id) {
-        String sql = "SELECT image_url FROM user_reports WHERE id = ?";
-        try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, id);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    String imgUrl = rs.getString("image_url");
-                    // 💡 關鍵修復 3：強制清除 Base64 內所有隱藏的換行符號 (\r, \n) 與引號，保證 JSON 解析 100% 成功
-                    return (imgUrl == null) ? "" : imgUrl.replaceAll("[\\r\\n\\t\"]", "");
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("❌ 讀取照片失敗：");
-            e.printStackTrace();
-        }
-        return "";
-    }
-
-    private static String extractJsonValue(String json, String key) {
-        int startIndex = json.indexOf(key);
-        if (startIndex == -1) return "";
-        startIndex += key.length();
-        int endIndex = json.indexOf("\"", startIndex);
-        if (endIndex == -1 || key.contains("lat") || key.contains("lon")) {
-            endIndex = json.indexOf(",", startIndex);
-            if (endIndex == -1) endIndex = json.indexOf("}", startIndex);
-        }
-        return json.substring(startIndex, endIndex).trim();
     }
 }
