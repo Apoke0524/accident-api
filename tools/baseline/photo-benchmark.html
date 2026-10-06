@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 0 步：照片流程基準量測</title>
+<style>body{font:16px system-ui;max-width:1100px;margin:32px auto;padding:0 16px;color:#18303d}button,input{font:inherit;margin:10px 0;padding:8px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #ccd7df;padding:8px;text-align:left}pre{white-space:pre-wrap}img{max-width:320px;max-height:200px}.note{padding:16px;background:#eaf2f7}</style></head>
+<body><h1>照片流程基準量測</h1>
+<p class="note">本頁只向 127.0.0.1:8765 的隔離 H2 測試 API 寫入測試資料。量測既有 FileReader → Base64 → JSON → API → 圖片解碼流程，沒有縮圖或壓縮。結果不能代替手機實機或正式 Neon 的速度。</p>
+<label for="photo">選擇照片檔案</label><input id="photo" type="file" accept="image/*">
+<button id="run">執行 3 次量測</button><p id="state">尚未開始</p>
+<table><thead><tr><th>樣本</th><th>原圖 bytes</th><th>Base64 ms</th><th>JSON ms</th><th>POST ms</th><th>GET ms</th><th>解析 ms</th><th>圖片解碼 ms</th></tr></thead><tbody id="rows"></tbody></table>
+<img id="preview" alt="本機量測圖片預覽"><h2>量測 JSON</h2><pre id="results">[]</pre>
+<script>
+const api = 'http://127.0.0.1:8765';
+const state = document.getElementById('state');
+const runButton = document.getElementById('run');
+if (!['127.0.0.1','localhost'].includes(location.hostname)) {
+  runButton.disabled = true;
+  state.textContent = '只允許在本機 loopback 環境執行。';
+}
+runButton.addEventListener('click', async () => {
+  const file = document.getElementById('photo').files[0];
+  if (!file) { state.textContent = '請先選擇照片'; return; }
+  runButton.disabled = true;
+  const results = [];
+  document.getElementById('rows').replaceChildren();
+  try {
+    for (let sample = 1; sample <= 3; sample++) {
+      state.textContent = `正在執行樣本 ${sample}/3`;
+      const mark = performance.now();
+      const dataUrl = await new Promise((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      const afterEncode = performance.now();
+      const payload = JSON.stringify({type:'本機基準量測',location:'高雄大學周邊測試',situation:'測試資料',description:'本機 H2 暫存資料',latitude:22.7333,longitude:120.2855,imageUrl:dataUrl});
+      const afterJson = performance.now();
+      let id;
+      try {
+        const response = await fetch(`${api}/api/reports`,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,signal:AbortSignal.timeout(30000)});
+        const saved = await response.json();
+        const afterPost = performance.now();
+        if (!response.ok || !Number.isInteger(saved.id)) throw new Error(`POST ${response.status}`);
+        id = saved.id;
+        const imageResponse = await fetch(`${api}/api/reports?id=${id}`,{signal:AbortSignal.timeout(30000)});
+        const imageJson = await imageResponse.text();
+        const afterGet = performance.now();
+        if (!imageResponse.ok) throw new Error(`GET ${imageResponse.status}`);
+        const decoded = JSON.parse(imageJson);
+        const afterParse = performance.now();
+        const img = document.getElementById('preview');
+        img.src = decoded.imageUrl;
+        await img.decode();
+        const afterDecode = performance.now();
+        const row = {
+          sample,sourceBytes:file.size,dataUrlCharacters:dataUrl.length,jsonBytes:new TextEncoder().encode(payload).length,
+          width:img.naturalWidth,height:img.naturalHeight,
+          encodeMs:afterEncode-mark,jsonMs:afterJson-afterEncode,postMs:afterPost-afterJson,
+          getMs:afterGet-afterPost,parseMs:afterParse-afterGet,decodeMs:afterDecode-afterParse,
+          totalMs:afterDecode-mark
+        };
+        results.push(row);
+        const tr = document.createElement('tr');
+        for (const value of [sample,row.sourceBytes,row.encodeMs,row.jsonMs,row.postMs,row.getMs,row.parseMs,row.decodeMs]) {
+          const td = document.createElement('td'); td.textContent = String(typeof value==='number'?Math.round(value*100)/100:value); tr.append(td);
+        }
+        document.getElementById('rows').append(tr);
+        document.getElementById('results').textContent = JSON.stringify(results,null,2);
+      } finally {
+        if (id) {
+          const cleanup = await fetch(`${api}/api/reports/${id}`,{method:'DELETE',signal:AbortSignal.timeout(30000)});
+          if (!cleanup.ok) throw new Error(`本機測試資料清理失敗 ${cleanup.status}`);
+        }
+      }
+    }
+    state.textContent = '完成 3 次量測；本機測試資料已清理';
+  } catch(error) { state.textContent = `量測失敗：${error.message}`; }
+  finally { runButton.disabled = false; }
+});
+</script></body></html>
