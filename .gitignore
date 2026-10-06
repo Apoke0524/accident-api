@@ -2,3 +2,7 @@ password
 target/
 .env
 .env.local
+node_modules/
+.dev.vars
+.wrangler/
+workers/api/dist/

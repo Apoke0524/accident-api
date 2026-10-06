@@ -1,0 +1,111 @@
+import { neon } from '@neondatabase/serverless';
+
+export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string }
+export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
+export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
+
+export function database(env: Env): Database {
+    if (!env.DATABASE_URL) throw new HttpError(503, 'database_not_configured');
+    const sql = neon(env.DATABASE_URL);
+    return { query: async (text, values = []) => await sql.query(text, values, { fetchOptions: { signal: AbortSignal.timeout(12000) } }) };
+}
+
+export async function limitedBody(request: Request, limit = 5 * 1024 * 1024): Promise<Uint8Array> {
+    if (Number(request.headers.get('Content-Length')) > limit) throw new HttpError(413, 'report_too_large');
+    const reader = request.body?.getReader();
+    if (!reader) return new Uint8Array();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    try {
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            length += value.length;
+            if (length > limit) { await reader.cancel(); throw new HttpError(413, 'report_too_large'); }
+            chunks.push(value);
+        }
+    } finally { reader.releaseLock(); }
+    const body = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.length; }
+    return body;
+}
+
+export function reportBody(value: unknown) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, 'invalid_report_request');
+    const body = value as Record<string, unknown>;
+    const text = (key: string, fallback: string) => {
+        if (body[key] == null) return fallback;
+        if (typeof body[key] !== 'string') throw new HttpError(400, 'invalid_report_request');
+        return body[key] as string;
+    };
+    const coordinate = (key: string, limit: number) => {
+        if (typeof body[key] !== 'number' || !Number.isFinite(body[key]) || Math.abs(body[key] as number) > limit) throw new HttpError(400, 'invalid_report_request');
+        return body[key] as number;
+    };
+    const type = text('type', '').trim();
+    if (!type || type.length > 256) throw new HttpError(400, 'invalid_report_request');
+    const imageUrl = text('imageUrl', '');
+    if (imageUrl && !/^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[a-zA-Z0-9+/=\r\n]+$/.test(imageUrl)) throw new HttpError(400, 'invalid_image');
+    return { type, location: text('location', '自訂地點'), situation: text('situation', '待確認'), description: text('description', ''),
+        latitude: coordinate('latitude', 90), longitude: coordinate('longitude', 180), imageUrl };
+}
+
+export function reportId(value: string): number {
+    if (!/^[1-9][0-9]*$/.test(value) || Number(value) > 2147483647) throw new HttpError(400, 'invalid_report_request');
+    return Number(value);
+}
+
+export function createApp(connect: (env: Env) => Database = database) {
+    return {
+        async fetch(request: Request, env: Env): Promise<Response> {
+            const origin = request.headers.get('Origin');
+            const allowed = (env.ALLOWED_ORIGINS || 'https://accident-api.vercel.app').split(',').map(item => item.trim());
+            const headers = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Vary': 'Origin' });
+            if (origin && allowed.includes(origin)) headers.set('Access-Control-Allow-Origin', origin);
+            const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
+            if (origin && !allowed.includes(origin)) return json({error:'origin_not_allowed'}, 403);
+            if (request.method === 'OPTIONS') {
+                headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+                headers.set('Access-Control-Allow-Headers', 'Content-Type');
+                return new Response(null, { status:204, headers });
+            }
+            try {
+                const url = new URL(request.url);
+                if (url.pathname === '/health' && request.method === 'GET') return json({ service:'accident-api', version:env.SOURCE_VERSION || 'development',
+                    status:env.DATABASE_URL ? 'configured' : 'unconfigured' }, env.DATABASE_URL ? 200 : 503);
+                if (url.pathname === '/api/capabilities' && request.method === 'GET') return json({ photoUpload:'base64', legacyPhotoSupported:true });
+                if (!/^\/api\/(reports(?:\/[^/]+)?|get-reports)$/.test(url.pathname)) return json({error:'not_found'}, 404);
+                const store = connect(env);
+                if (request.method === 'GET' && !url.pathname.startsWith('/api/reports/')) {
+                    if (url.searchParams.has('id')) {
+                        const rows = await store.query('SELECT image_url FROM user_reports WHERE id = $1', [reportId(url.searchParams.get('id')!)]);
+                        if (!rows.length) return json({error:'report_not_found'}, 404);
+                        return json({imageUrl:rows[0].image_url || ''});
+                    }
+                    const rows = await store.query('SELECT id, accident_type AS type, description, latitude, longitude FROM user_reports ORDER BY id DESC');
+                    return json(rows.map(row=>({...row, latitude:Number(row.latitude), longitude:Number(row.longitude)})));
+                }
+                if (request.method === 'POST' && url.pathname === '/api/reports') {
+                    let value: unknown;
+                    try { value = JSON.parse(new TextDecoder().decode(await limitedBody(request))); }
+                    catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'invalid_report_request'); }
+                    const body = reportBody(value);
+                    const rows = await store.query('INSERT INTO user_reports (accident_type, location_name, situation, description, image_url, latitude, longitude) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+                        [body.type, body.location, body.situation, body.description, body.imageUrl, body.latitude, body.longitude]);
+                    if (!rows.length || !Number.isInteger(rows[0].id) || (rows[0].id as number) <= 0) throw new HttpError(503, 'report_not_saved');
+                    return json({status:'success', id:rows[0].id});
+                }
+                if (request.method === 'DELETE' && url.pathname.startsWith('/api/reports/')) {
+                    const rows = await store.query('DELETE FROM user_reports WHERE id = $1 RETURNING id', [reportId(url.pathname.split('/').pop()!)]);
+                    return rows.length ? json({status:'deleted'}) : json({error:'report_not_found'}, 404);
+                }
+                headers.set('Allow', 'GET, POST, DELETE, OPTIONS');
+                return json({error:'method_not_allowed'}, 405);
+            } catch (error) {
+                return json({ error:error instanceof HttpError ? error.code : 'database_unavailable' }, error instanceof HttpError ? error.status : 503);
+            }
+        }
+    };
+}
+export default createApp();
