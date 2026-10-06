@@ -19,6 +19,7 @@ jobs:
           node-version: '22'
       - run: mvn --batch-mode clean verify
       - run: node --test tests/*.test.cjs
+      - run: node tools/audit-history.cjs
       - run: npm ci --no-fund --no-audit
         working-directory: workers/api
       - run: npm run check && npm test && npm run build

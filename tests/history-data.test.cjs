@@ -16,8 +16,11 @@ test('published snapshot has the baseline record count and a matching content di
 });
 
 test('invalid coordinates abort export rather than silently dropping records', () => {
-    assert.throws(() => buildSnapshot([{lat:NaN,lng:120}], '2026-10-06T00:00:00Z'));
-    assert.throws(() => buildSnapshot([{lat:95,lng:120}], '2026-10-06T00:00:00Z'));
+    assert.throws(() => buildSnapshot([{lat:NaN,lng:120,type:'A2'}], '2026-10-06T00:00:00Z'));
+    assert.throws(() => buildSnapshot([{lat:95,lng:120,type:'A2'}], '2026-10-06T00:00:00Z'));
+    assert.throws(() => buildSnapshot([{lat:null,lng:120,type:'A2'}], '2026-10-06T00:00:00Z'));
+    assert.throws(() => buildSnapshot([{lat:22.7,lng:120}], '2026-10-06T00:00:00Z'),/Unknown accident class/);
+    assert.throws(() => buildSnapshot([{lat:22.7,lng:120,type:'A2',occurredAt:'2025-01-01T00:00:00+08:00'}], '2026-10-06T00:00:00Z'),/must not discard provenance/);
 });
 
 test('static loading never waits for the legacy API and rejects tampered snapshots', async () => {
@@ -29,6 +32,7 @@ test('static loading never waits for the legacy API and rejects tampered snapsho
             ? {ok:true,json:async()=>snapshot.manifest}
             : {ok:true,text:async()=>tampered ? '[]' : snapshot.body}; }};
     vm.createContext(context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../JS/historyQuality.js'), 'utf8'), context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../JS/dataSource.js'), 'utf8'), context);
     assert.equal((await context.window.loadHistoricalRecords()).records.length, 1);
     assert.equal(requests.some(url=>url.includes('/api/')), false);

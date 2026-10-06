@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "year": 2025,
+  "capturedAt": "2026-10-06T16:21:49.9070799Z",
+  "source": {
+    "provider": "警政署",
+    "dataset": "https://data.gov.tw/dataset/177136",
+    "resource": "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/FCD9C2D4-CB71-4EAA-AA4C-B088E5FE3157/resource/EF9B9192-7E4D-4E48-BF8A-AA3D4B298788/download",
+    "license": "政府資料開放授權條款-第1版",
+    "updateFrequency": "不定期更新"
+  },
+  "sources": [
+    {
+      "file": "source-1.csv",
+      "sha256": "cac8a53c1d444e41fba91bfe54ddf1c85a735c76540a68ddec1f17c8594ad10d",
+      "rows": 4135,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-10.csv",
+      "sha256": "d5f42abad80372440896abd7b074559fd7f7a4fac4d16699a2d604a291076914",
+      "rows": 73672,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-11.csv",
+      "sha256": "bacfcec5dcc2c8d7276697bc3ab4de467a379209101377252430ed2840334d3a",
+      "rows": 71584,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-12.csv",
+      "sha256": "111194e764b13180257bdc3b4570c221ff9ad641b92c2b23887846ca8c3c8ef2",
+      "rows": 74137,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-13.csv",
+      "sha256": "40d02806435f51bf80b6d50e8ca5dfb1fc145dd649692b8f325d831f47f208aa",
+      "rows": 73455,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-2.csv",
+      "sha256": "259ed880da62800684826a1f8ae6dd6ef231bfa19e2a86eb55b09c576904abf8",
+      "rows": 81562,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-3.csv",
+      "sha256": "cbd0eb782823f77a7d33924554abb9ed95f2dcea172817e9205aa1453bfbdee7",
+      "rows": 77200,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-4.csv",
+      "sha256": "ff2de8b207c3d64b06e29cbda16912cfe26e55011f1b270545ec7395cfd40f52",
+      "rows": 78591,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-5.csv",
+      "sha256": "ab9a113a1931972b2ba79d636f39f6dc3d861702e89f5a38e2db9d11fa6bdbc6",
+      "rows": 85567,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-6.csv",
+      "sha256": "05c3af3ce27d0b3415dd27ca8f42f4fb8c56d6385e787fa2058fefc911f0d29c",
+      "rows": 66237,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-7.csv",
+      "sha256": "6d4ffc8008cd670600061c3fb3452d24ff02c1ee384b514a019e719c16874f7c",
+      "rows": 76104,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-8.csv",
+      "sha256": "86ea5a70b0a5def249225ae752c14f97d2968c6e6c8d140edd255e39f881351a",
+      "rows": 73061,
+      "providedDate": "115年07月01日"
+    },
+    {
+      "file": "source-9.csv",
+      "sha256": "99f2fb32dd22dec2b5a23fb8cc3e21b1362efb745bc09a4fd1ad4580f47238f7",
+      "rows": 74952,
+      "providedDate": "115年07月01日"
+    }
+  ],
+  "stats": {
+    "inputRows": 910257,
+    "otherAgency": 830384,
+    "otherParty": 44241,
+    "invalidCoordinate": 18,
+    "outsideCityAddress": 0,
+    "duplicateKeys": 1,
+    "literalQuoteOccurrences": 20
+  },
+  "collisions": [
+    {
+      "fingerprint": "npa-first-party-05d34db62cb6db1df93f8e4e2a85008a00442648d47225eb88edf896c505e783",
+      "previous": {
+        "file": "source-13.csv",
+        "dataRow": 48849
+      },
+      "current": {
+        "file": "source-13.csv",
+        "dataRow": 48851
+      },
+      "identicalFullSourceRow": false
+    }
+  ],
+  "retained": 35614,
+  "types": {
+    "A1": 146,
+    "A2": 35468
+  },
+  "observedPeriod": {
+    "start": "2025-01-01T00:07:00+08:00",
+    "end": "2025-12-31T23:35:00+08:00"
+  },
+  "observedMonths": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12"
+  ],
+  "quality": {
+    "records": 35614,
+    "invalidCoordinates": 0,
+    "outsidePilot": 0,
+    "unknownTypes": 0,
+    "missingDates": 0,
+    "missingEventIds": 35614,
+    "exactDuplicateRows": 1
+  },
+  "reviewRequired": true,
+  "publishBlockers": [
+    "colliding-derived-record-keys"
+  ],
+  "note": "僅保留高雄市警察局、當事者順位 1。recordKey 是派生識別，不是官方事故 ID；重複鍵需人工檢查，不得據此宣稱獨立事故數。座標／地址排除數與警示密度須審核，不能直接拼接舊資料。",
+  "archive": {
+    "bytes": 43253520,
+    "sha256": "2a8e32266708fba9bd9764cefc07717ded978f65bae834c3b6795a992d04fbc7"
+  }
+}

@@ -15,14 +15,14 @@
                 if(squared<=best){best=squared;match=candidate;}
             }
             if(!match) {
-                match={id:`area-${p.lat.toFixed(6)}-${p.lng.toFixed(6)}`,lat:p.lat,lng:p.lng,x,y,count:0,a1:0,a2:0,site:String(p.row.site||'位置未提供')};
+                match={id:`area-${p.lat.toFixed(6)}-${p.lng.toFixed(6)}`,lat:p.lat,lng:p.lng,x,y,count:0,a1:0,a2:0,unknown:0,site:String(p.row.site||'位置未提供')};
                 groups.push(match);
                 const key=`${gx},${gy}`;
                 if(!grid.has(key))grid.set(key,[]);
                 grid.get(key).push(match);
             }
             match.count++;
-            if(String(p.row.type).includes('A1'))match.a1++;else match.a2++;
+            if(p.row.type==='A1')match.a1++;else if(p.row.type==='A2')match.a2++;else match.unknown++;
         }
         return groups.map(({x,y,...area})=>({...area,eligible:area.count>=minimum,type:'historical_records'}));
     }

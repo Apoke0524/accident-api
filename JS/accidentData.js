@@ -140,6 +140,12 @@ async function loadAccidentData() {
         // 1. 讀取靜態資料 (A1 紅色 / A2 藍色 實心小圓點)
         const { records: accidents, metadata } = await window.loadHistoricalRecords();
         window.historyMetadata = metadata;
+        const qualityNote=document.getElementById('historyQualityNote');
+        if(qualityNote && metadata.quality) {
+            const q=metadata.quality;
+            const period=metadata.period?`${metadata.period.start.slice(0,10)}–${metadata.period.end.slice(0,10)}`:'未知';
+            qualityNote.textContent=`擷取 ${metadata.capturedAt?.slice(0,10)||'未提供'} · 事故期間${period}；${q.exactDuplicateRows} 筆重複內容列保留，尚未確認獨立事故數。`;
+        }
 
         historicalAreas = window.HistoryAreas.group(accidents);
         window.historyExcludedCount=accidents.length-historicalAreas.reduce((n,a)=>n+a.count,0);

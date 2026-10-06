@@ -19,6 +19,10 @@
         const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
         const records = JSON.parse(body);
         if (hash !== metadata.sha256 || !Array.isArray(records) || records.length !== metadata.count) throw new Error('歷史資料版本不一致，請重新整理。');
+        const quality = root.HistoryQuality.inspect(records);
+        if (quality.invalidCoordinates || quality.unknownTypes) throw new Error('歷史資料座標或事故分類未通過品質檢查。');
+        if (metadata.quality && Object.keys(quality).some(key=>quality[key]!==metadata.quality[key])) throw new Error('歷史資料品質摘要不一致。');
+        metadata.quality = quality;
         return { records, metadata };
     };
 })(window);
