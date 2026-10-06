@@ -253,6 +253,7 @@ function checkAndPlayAlerts() {
 
 function startTracking() {
     const statusDiv = document.getElementById('status');
+    statusDiv.textContent = '等待 GPS 定位 · 可先瀏覽地圖';
 
     gpsWatchId = navigator.geolocation.watchPosition((pos) => { 
         const coords = pos.coords;

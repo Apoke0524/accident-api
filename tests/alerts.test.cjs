@@ -17,7 +17,7 @@ function setup() {
         console: { log() {}, warn() {}, error() {} }, Math, isNaN, Date: { now: () => now },
         document: {
             createElement: () => ({ classList: { add() {}, remove() {} } }),
-            head: { appendChild() {} }, body: { appendChild() {} }, addEventListener() {}, getElementById: () => null
+            head: { appendChild() {} }, body: { appendChild() {} }, addEventListener() {}, getElementById: id => id === 'status' ? {textContent:''} : null
         },
         navigator: { geolocation: { watchPosition() { return 1; } } },
         setTimeout(fn, delay) { const id = ++timerId; timers.set(id, {fn, delay}); return id; },

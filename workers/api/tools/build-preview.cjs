@@ -2,6 +2,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../../..');
 const output=path.resolve(__dirname,'../public-preview');
+if(path.dirname(output)!==path.resolve(__dirname,'..')||path.basename(output)!=='public-preview')throw Error('Unexpected preview output path');
+fs.rmSync(output,{recursive:true,force:true});
 fs.mkdirSync(output,{recursive:true});
 for(const name of ['style.css','JS','data','alert/audio','alert.png','my-moto.png']) {
     const source=path.join(root,name);
