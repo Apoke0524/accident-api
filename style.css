@@ -21,6 +21,11 @@ body {
     color-scheme: light;
 }
 
+#data-status { position: fixed; top: 128px; right: 20px; z-index: 1000; display: flex; gap: 8px; font: 12px system-ui; }
+#data-status span { background: #fff; border: 1px solid #dde5eb; border-radius: 20px; padding: 7px 11px; box-shadow: 0 3px 10px #162f4210; }
+#data-status [data-state="error"] { color: #9d2c30; border-color: #f1caca; }
+@media (max-width: 768px) { #data-status { top: auto; bottom: 122px; left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap; } }
+
 /* 機車顏色 */
 .smooth-moto-marker {
     width: 56px !important;

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "version": "20261006-79c083e50a0f",
+  "file": "kaohsiung-20261006-79c083e50a0f.json",
+  "sha256": "79c083e50a0f62e317955fce33fdd691a2d5cdca70e879aaecf41ef18c70639f",
+  "capturedAt": "2026-10-06T12:56:39.3050000Z",
+  "period": null,
+  "count": 5238,
+  "source": "https://accident-api-6js1.onrender.com/api/accidents",
+  "note": "原始 API 不提供事故日期或事件 ID；紀錄數不是獨立事故數，也不是事故機率。"
+}

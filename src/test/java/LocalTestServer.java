@@ -37,6 +37,7 @@ public class LocalTestServer {
             // Only serve frontend assets; never expose repository/configuration files.
             boolean allowed = pathname.equals("/") || pathname.equals("/index.html") || pathname.equals("/style.css")
                     || pathname.startsWith("/JS/") || pathname.startsWith("/alert/audio/")
+                    || (pathname.startsWith("/data/") && pathname.endsWith(".json"))
                     || pathname.equals("/alert.png") || pathname.equals("/my-moto.png");
             if (!allowed || !file.startsWith(root) || !Files.isRegularFile(file)) {
                 exchange.sendResponseHeaders(404, -1);
@@ -45,7 +46,7 @@ public class LocalTestServer {
             }
             byte[] bytes = Files.readAllBytes(file);
             String contentType = pathname.endsWith(".js") ? "application/javascript" : pathname.endsWith(".css") ? "text/css"
-                    : pathname.endsWith(".mp3") ? "audio/mpeg" : pathname.endsWith(".png") ? "image/png" : "text/html";
+                    : pathname.endsWith(".json") ? "application/json" : pathname.endsWith(".mp3") ? "audio/mpeg" : pathname.endsWith(".png") ? "image/png" : "text/html";
             if (file.getFileName().toString().equals("index.html")) {
                 String html = new String(bytes, StandardCharsets.UTF_8).replace("<head>", "<head><script src=\"/test-support.js\"></script>");
                 bytes = html.getBytes(StandardCharsets.UTF_8);

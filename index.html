@@ -42,6 +42,7 @@
     <div id="main-app" style="visibility: hidden; pointer-events: none; opacity: 0; transition: opacity 0.5s ease;">
         
     <div id="status"> 系統初始中... </div>
+    <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
     <div id="map"></div> 
     <button id="reportBtn" class="top-left-report-icon-btn" title="通報即時危險">⚠</button>
 
@@ -168,6 +169,7 @@
     <script src="https://unpkg.com/leaflet-control-geocoder@4.0.0/dist/Control.Geocoder.js"></script>
 
     <script src="JS/mapCore.js"></script> 
+    <script src="JS/dataSource.js"></script>
     <script src="JS/accidentData.js"></script>
     <script src="JS/navigation.js"></script> 
     <script src="JS/speedCameras.js"></script>  
