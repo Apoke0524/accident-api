@@ -5,7 +5,9 @@ function escapeMapText(value) {
 }
 const statusDiv = document.getElementById('status');
         // Define initial location 
-        const map = L.map('map', { zoomControl: false, attributionControl: true, minZoom:3, maxZoom:19 }).setView([22.7333, 120.2855], 15);
+        const map = L.map('map', { zoomControl: false, attributionControl: true, minZoom:3, maxZoom:19, zoomAnimation:false, markerZoomAnimation:false, fadeAnimation:false }).setView([22.7333, 120.2855], 15);
+        map.createPane('historyMarkers');
+        map.getPane('historyMarkers').style.zIndex='590';
         // The picture of Yellow Motor --- HAHA
         window.installBasemap(map);
 

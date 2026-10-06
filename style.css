@@ -293,11 +293,11 @@ body {
 
 /*地圖標記與圖示*/
 .leaflet-marker-icon { 
-    transition: transform 1s linear !important; 
+    transition: none !important;
 }
 
 .smooth-moto-marker { 
-    transition: transform 0.5s linear; 
+    transition: none;
 }
 
 /* 事故警示三角錐與計數器 */
@@ -878,11 +878,16 @@ textarea.modern-input {
 }
 /* Pilot map presentation: compact data layers and controls. */
 body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
-.history-pin,.area-cluster { display:flex!important; align-items:center; justify-content:center; background:#fff7e8; color:#8e4e0f; border:2px solid #e6a654; border-radius:50%; box-shadow:0 2px 8px #35271525; font:600 12px system-ui; box-sizing:border-box; }
-.history-pin.muted { background:#f4f7fa; color:#526779; border-color:#c3d0da; }
-.area-cluster { background:#fff; border:5px solid #f1d5ac; font-size:13px; }
-.report-pin { background:transparent; border:none; }
-.report-pin span { display:flex; justify-content:center; align-items:center; width:28px; height:28px; border:2px solid white; border-radius:10px 10px 10px 2px; background:#b84235; color:#fff; box-shadow:0 3px 9px #79352a44; font:700 18px system-ui; }
+.history-pin,.area-cluster,.report-cluster,.report-pin { display:flex!important; align-items:center; justify-content:center; box-sizing:border-box; border:3px solid #fff; color:#fff; box-shadow:0 0 0 1px #15314970,0 3px 8px #15314935; }
+.history-pin,.area-cluster { background:#145bb0; border-radius:50%; }
+.history-pin.muted { background:#314f73; }
+.marker-number { font:800 17px/1 system-ui; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+.area-cluster,.report-cluster { flex-direction:column; gap:2px; }
+.area-cluster .marker-number { font-size:18px; }
+.marker-unit { font:600 9px/1 system-ui; white-space:nowrap; }
+.report-pin,.report-cluster { background:#c4323c; border-radius:11px; }
+.report-pin svg { width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.history-pin:focus-visible,.area-cluster:focus-visible,.report-pin:focus-visible,.report-cluster:focus-visible { outline:3px solid #102f50; outline-offset:4px; }
 #map-legend { position:fixed; bottom:24px; left:24px; z-index:1000; width:265px; box-sizing:border-box; padding:14px 16px; border:1px solid #e0e7eb; border-radius:16px; background:#fffffff5; box-shadow:0 6px 25px #183d4f18; font-size:12px; }
 #map-legend summary { cursor:pointer; font-size:13px; font-weight:650; }
 #map-legend p { line-height:1.65; margin:10px 0; }
@@ -890,9 +895,9 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 #basicMapBtn { margin-left:8px; cursor:pointer; }
 .legend-note { font-size:11px; color:#617786; line-height:1.6; }
 .legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin:0 4px 0 0; }
-.history-dot { background:#d5994b; }.report-dot { background:#b84235; margin-left:8px; }
+.history-dot { background:#145bb0; }.report-dot { background:#c4323c; margin-left:8px; }
 .area-card { font-family:system-ui; color:#304857; }
-.area-card h3 { margin:8px 0; color:#9b5c18; font-size:20px; }
+.area-card h3 { margin:8px 0; color:#145bb0; font-size:20px; }
 .area-card small { font-size:11px; color:#6a7c88; }
 #status { top:24px; right:24px; min-width:0; width:250px; padding:12px 16px; border:1px solid #d5e2df; font:500 13px/1.6 system-ui; border-radius:14px; box-shadow:0 4px 20px #163d4c15; }
 .leaflet-control-geocoder { top:24px!important; left:24px!important; transform:none!important; width:350px; border-radius:14px!important; box-shadow:0 4px 20px #163d4c18!important; border:1px solid #dce4e9!important; }
@@ -905,7 +910,7 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 .leaflet-container .leaflet-popup-content { font-family:system-ui; }
 @media(max-width:768px) {
     .leaflet-control-geocoder { top:16px!important; left:12px!important; right:12px!important; width:calc(100% - 24px); }
-    #status { top:auto; bottom:24px; left:12px; right:112px; width:auto; padding:10px 12px; font-size:12px; }
+    #status { top:auto; bottom:24px; left:12px; right:112px; width:auto; padding:10px 12px; font-size:12px; transform:none; }
     #data-status { top:78px; bottom:auto; left:12px; right:auto; transform:none; gap:5px; }
     #data-status span { padding:5px 8px; font-size:11px; }
     #map-legend { top:120px; bottom:auto; left:12px; width:255px; max-width:calc(100vw - 24px); max-height:calc(100vh - 260px); overflow:auto; padding:12px; }

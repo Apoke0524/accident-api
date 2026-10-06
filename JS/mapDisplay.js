@@ -67,18 +67,10 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
     return popupContent;
 };
 
-map.on('zoomstart', () => {
+function keepUserMarkerAnchored() {
     if (userMarker && userMarker.getElement()) {
         userMarker.getElement().style.transition = 'none';
     }
-});
-
-map.on('zoomend', () => {
-    if (userMarker && userMarker.getElement()) {
-        setTimeout(() => {
-            if (userMarker.getElement()) {
-                userMarker.getElement().style.transition = 'transform 0.5s linear';
-            }
-        }, 100); 
-    }
-});
+}
+map.on('zoomstart', keepUserMarkerAnchored);
+map.on('zoomend', keepUserMarkerAnchored);

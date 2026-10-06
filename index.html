@@ -48,6 +48,7 @@
     <details id="map-legend" open>
         <summary>圖層與資料說明</summary>
         <p><i class="legend-dot history-dot"></i>歷史紀錄較多區域 <i class="legend-dot report-dot"></i>民眾通報</p>
+        <p class="legend-note">藍色數字＝原始紀錄筆數；紅色數字＝通報筆數。縮小時彙整，點擊可展開。</p>
         <label for="historyView">歷史資料</label>
         <select id="historyView"><option value="priority">重點區域</option><option value="all">全部彙整區域</option></select>
         <p id="areaSummary">正在整理區域…</p>
@@ -57,7 +58,7 @@
         <p class="legend-note">試行外框為北緯 22.45–23.5、東經 120.15–121.05，並非行政邊界；相鄰 100 公尺區域共用冷卻，停留時不反覆提醒。</p>
         <span id="mapState">底圖載入中</span><button id="basicMapBtn" type="button">切換基本底圖</button>
     </details>
-    <button id="reportBtn" class="top-left-report-icon-btn" title="通報即時危險">⚠</button>
+    <button id="reportBtn" class="top-left-report-icon-btn" title="通報即時危險" aria-label="通報即時危險"><svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l4 14H5L9 4Z"/><path d="M8 9h8M6.5 14h11M3 20h18"/></svg></button>
 
     <div id="reportModal" class="modal-overlay" style="display: none;">
         <div class="modern-modal-content" style="position: relative;">

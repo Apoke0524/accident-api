@@ -121,13 +121,14 @@ async function loadAccidentData() {
     setDataState('historyState', '歷史資料載入中', 'loading');
     if (!markers) {
         markers = L.markerClusterGroup({
+            animate:false,animateAddingMarkers:false,showCoverageOnHover:false,maxClusterRadius:80,clusterPane:'historyMarkers',
             iconCreateFunction: function(cluster) {
-                const childCount = cluster.getChildCount();
+                const recordCount = cluster.getAllChildMarkers().reduce((sum,marker)=>sum+marker.options.historyCount,0);
                 return L.divIcon({
-                    html: `<span>${childCount}</span>`,
+                    html: `<span class="marker-number" title="${cluster.getChildCount()} 個區域，共 ${recordCount} 筆原始紀錄">${recordCount}</span><span class="marker-unit">筆紀錄</span>`,
                     className: 'area-cluster',
-                    iconSize: [40, 40],
-                    iconAnchor: [20, 20]
+                    iconSize: [48, 48],
+                    iconAnchor: [24, 24]
                 });
             }
         });
@@ -166,7 +167,7 @@ function renderHistoricalAreas() {
     const showAll=document.getElementById('historyView')?.value==='all';
     const visible=historicalAreas.filter(area=>showAll||area.eligible);
     markers.addLayers(visible.map(area=>{
-        const marker=L.marker([area.lat,area.lng],{title:`歷史紀錄 ${area.count} 筆`,icon:L.divIcon({className:area.eligible?'history-pin':'history-pin muted',html:`<span>${area.count}</span>`,iconSize:[30,30],iconAnchor:[15,15]})});
+        const marker=L.marker([area.lat,area.lng],{pane:'historyMarkers',historyCount:area.count,title:`歷史紀錄 ${area.count} 筆`,icon:L.divIcon({className:area.eligible?'history-pin':'history-pin muted',html:`<span class="marker-number">${area.count}</span>`,iconSize:[34,34],iconAnchor:[17,17]})});
         marker.bindPopup(`<article class="area-card"><small>歷史資料 · ${area.eligible?'重點區域':'一般區域'}</small><h3>${area.count} 筆原始紀錄</h3><p>${escapeMapText(area.site)}</p><p>A1 ${area.a1} 筆 · A2 ${area.a2} 筆</p><p class="legend-note">錨點周圍 50 公尺彙整，至少 5 筆列為重點；缺少日期與事件 ID，無法計算事故機率。</p></article>`,{maxWidth:270});
         return marker;
     }));
@@ -190,7 +191,7 @@ async function loadUserReports() {
         window.userReportedData = [];
 
         if (!window.userReportLayer) {
-            window.userReportLayer = L.layerGroup().addTo(map);
+            window.userReportLayer = window.createReportLayer().addTo(map);
         }
         window.userReportLayer.clearLayers();
 

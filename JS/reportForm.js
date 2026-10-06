@@ -228,15 +228,16 @@ document.addEventListener("DOMContentLoaded", () => {
             
             const customWarningIcon = window.reportMarkerIcon();
 
-            const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon });
+            const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon, title:'民眾通報：'+payload.type });
             newMarker.reportId = savedReport.id;
-            if (!window.userReportLayer) window.userReportLayer = L.layerGroup().addTo(map);
+            if (!window.userReportLayer) window.userReportLayer = window.createReportLayer().addTo(map);
             newMarker.addTo(window.userReportLayer);
             
             const newPopupDom = window.createBeautifulPopup(savedReport.id, payload.type, payload.description, payload.imageUrl, newMarker);
-            newMarker.bindPopup(newPopupDom, { maxWidth: 260 }).openPopup();
+            newMarker.bindPopup(newPopupDom, { maxWidth: 260 });
              
-            map.flyTo([finalLat, finalLng], 17);
+            map.setView([finalLat, finalLng], 17, {animate:false});
+            window.userReportLayer.zoomToShowLayer(newMarker,()=>newMarker.openPopup());
 
             reportModal.style.display = "none";
             

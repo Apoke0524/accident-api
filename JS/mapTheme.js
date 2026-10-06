@@ -23,5 +23,10 @@
             if(state)state.textContent='底圖載入中';
         } catch {fallback();}
     };
-    root.reportMarkerIcon=()=>L.divIcon({className:'report-pin',html:'<span aria-hidden="true">!</span>',iconSize:[30,34],iconAnchor:[15,30]});
+    root.reportMarkerIcon=()=>L.divIcon({className:'report-pin',html:'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4h6l4 14H5L9 4Z"/><path d="M8 9h8M6.5 14h11M3 20h18"/></svg>',iconSize:[36,36],iconAnchor:[18,18]});
+    root.createReportLayer=()=>L.markerClusterGroup({
+        animate:false,animateAddingMarkers:false,showCoverageOnHover:false,maxClusterRadius:52,
+        iconCreateFunction:cluster=>L.divIcon({className:'report-cluster',
+            html:`<span class="marker-number" title="${cluster.getChildCount()} 筆民眾通報">${cluster.getChildCount()}</span><span class="marker-unit">通報</span>`,iconSize:[44,44],iconAnchor:[22,22]})
+    });
 })(window);
