@@ -1,55 +1,71 @@
-### 1.目前已經在Vercel上面上(跟github做連結，只要一上傳到github就會自動更新)。網址:https://accident-api.vercel.app/
-### 2.因為是免費版的Render、以及資料庫(neon)，所以只要超過15分鐘網站沒人使用，資料庫就換暫時先關閉，所以第一次連線可能有點久。
-### 3.資料庫讀讀取現在變成兩階段了:第一階段--民眾通報(3秒)、第二部分--大部分靜態資料(12秒)、第三部分--全部靜態資料(16秒)
-### 3.若有更新相關java檔案，要測試時請稍後2分鐘(需等待Render--Clear build cache & deploy)
+# 機車道路風險即時語音警示系統
 
----
-# 機車道路風險即時語音警示系統 
+Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-本機建置、回歸測試與隔離的瀏覽器驗證伺服器，請參考 [本機驗證說明](docs/local-verification.md)。環境變數範例在 [.env.example](.env.example)。
+工作分支 `fix/urgent-runtime-errors`，功能版本 `4e0b20a` 已推送、測試通過；尚未合併 main。地圖、標記與警示門檻仍是待共同驗收的原型。
 
-第 0 階段的正式站與本機基準、版本差異及驗證限制，見 [基準量測報告](docs/第0階段基準量測報告.md)、[四階段進度表](docs/分步改版方案與進度表.md)；重跑方式見 [量測工具](tools/baseline/README.md)。
+## 看版本與進度
 
-本專案為一款專為機車開發的輕量化雲端動態安全預警系統。透過介接政府交通資料（TDX）與即時群眾通報數據，結合設備端 GPS 空間運算，提供騎士低視覺分心的主動式語音防護。
+| 入口 | 狀態 |
+|---|---|
+| [Cloudflare 公開預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) | Neon、KV 圖片、靜態歷史資料已接通並實測 |
+| [Vercel 分支預覽](https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app/) | 部署成功；需 Vercel 登入 |
+| [Vercel 正式站](https://accident-api.vercel.app/) | 仍是先前版本；工作分支 push 不等於正式站更新 |
+| [PR #1](https://github.com/Apoke0524/accident-api/pull/1) | 改版與驗證範圍 |
+| [分步方案與進度表](docs/分步改版方案與進度表.md) | 原步驟編號、提交、驗證、部署、限制與下一步 |
 
-本系統架構設計參考了連網機車聯盟（CMC）的 C-ITS 基本規範，具備車對基礎設施（V2I）的應用雛形。
+## 版本 README
 
-## 核心功能 (Features)
+最新交付：[2026-10-06 Cloudflare／Neon 串接版](docs/releases/2026-10-06-cloudflare-neon/README.md)。後續每次功能改版另建版本 README，保留舊版本紀錄。
 
-- **扇形雷達碰撞演算法**：有別於傳統半徑廣播，系統採用 45 度前方視角的幾何演算法，僅針對行進方向的潛在危險發出警告，大幅降低市區密集路網中的誤報率。
-- **航位推算系統 (Dead Reckoning)**：針對機車易受地形遮蔽影響定位的問題，內建斷訊推算邏輯。當 GPS 訊號短暫遺失（1-3秒）時，能依據最後已知時速與方位角持續推算車輛軌跡，確保預警不中斷。
-- **動態環境感知與預警調整**：自動介接即時氣象數據，遇不良天候（如雨天）時，自動下修速限標準，並將騎士反應時間由 2.5 秒延長至 3.0 秒，動態放大預警安全距離。
-- **符合 HMI 規範之語音警示**：提供多語系純語音播報，並實作 10 秒防重複觸發機制，確保在最小化視覺分心的前提下，提供騎士明確的危險地點通知（HLN）。
+每個交付階段保留 README，未共同驗收項目明確列出：
 
-## 技術棧 (Tech Stack)
+- [階段 0：基準量測](docs/releases/stage-0/README.md)
+- [階段 1：照片壓縮、歷史靜態供應與 API](docs/releases/stage-1/README.md)
+- [階段 2：圖片儲存、上傳與可回復移轉](docs/releases/stage-2/README.md)
+- [階段 3：地圖與警示原型，待驗收](docs/releases/stage-3/README.md)
 
-**前端 (Frontend)**
-- HTML5 / CSS3 / Vanilla JavaScript
-- [Leaflet.js](https://leafletjs.com/) (地圖渲染與標記分群)
-- Leaflet Routing Machine (路徑導航)
+## 已實作
 
-**後端 (Backend)**
-- Java 17
-- com.sun.net.httpserver (JDK 內建輕量化 Web 伺服器)
-- PostgreSQL (資料持久化，透過 JDBC 驅動)
-- Maven (專案建置與依賴管理)
+- 瀏覽器將 JPEG／PNG／WebP 縮至最長邊 1600 px，目標不超過 512 KiB；新選圖目前不接受 HEIC。
+- 5,238 筆歷史紀錄以靜態版本供應，核對 SHA-256 與筆數；通報故障不會阻止歷史載入。資料沒有事故日期／事件 ID，不能宣稱是特定年度、獨立事故數或事故機率。
+- Cloudflare Worker／TypeScript 直接連 Neon；新圖存 KV，DB 存參照；相同請求重試不重複新增。
+- 四張舊圖含 HEIC 已壓縮／轉 JPEG 搬移，原 Base64 與備份保留。
+- MapLibre GL＋OpenFreeMap 經橋接保留 Leaflet，有基本底圖備援。數字標記、群聚與圖層狀態已有原型。
+- GPS 過期、精度不足或移動方向缺失時暫停相關預警，不再推算斷訊位置；加入歷史區域停留抑制與鄰區冷卻。
 
-**部署架構 (Deployment)**
-- Docker 容器化部署
-- 透過 Windows Batch Script 實現自動化行程管理
+暫以 50 m 錨點彙整、至少 5 筆列重點，目前 27 重點；124 筆試行外框外座標不顯示，完整快照保留。規則尚未共同定案，不能辨識平行道路／車道。
 
-## API 參考 (API Reference)
+## 技術與 API
 
-| 請求方法 | 端點 (Endpoint) | 說明 |
-| :--- | :--- | :--- |
-| `GET` | `/api/accidents` | 取得由 TDX 介接之 2020 年高雄市歷史 A1/A2 交通事故熱點資料。 |
-| `GET` | `/api/get-reports` | 取得使用者即時通報之路況與障礙物資訊。 |
-| `POST` | `/api/reports` | 新增即時路況通報 (需包含經緯度、類型與描述 JSON payload)。 |
-| `DELETE` | `/api/reports/{id}` | 刪除或排除已處理之特定路況通報。 |
+前端使用 HTML／CSS／原生 JavaScript、Leaflet、MapLibre GL、OpenFreeMap、Leaflet Routing Machine。
+目前通報服務在 [workers/api](workers/api)，使用 TypeScript、Cloudflare Workers／KV 與 Neon PostgreSQL。
+Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性驗證。
 
-## 未來路線圖 (Roadmap)
+歷史供應使用 [data/manifest.json](data/manifest.json) 與具版本 JSON；不是透過 Worker 的 /api/accidents 提供。
 
-本專案將持續依循國際 C-ITS 標準進行迭代：
+| 方法／端點 | Worker 契約 |
+|---|---|
+| GET /health、GET /health/ready | 設定狀態／實際 DB 連通性 |
+| GET /api/capabilities | 圖片上傳方式 |
+| GET /api/reports、GET /api/get-reports | 列表，不含整張照片 |
+| GET /api/reports?id=ID | 照片參照，保留舊格式讀取 |
+| POST /api/reports | multipart：JSON report、UUID requestKey、選填 JPEG photo；也接受舊 JSON／Base64 |
+| GET /api/images/KEY | 讀取仍有通報參照的圖；同步中回 503／Retry-After |
+| DELETE /api/reports/ID | 解除通報；不存在回 404 |
 
-1. **V2V 車對車通訊**：從現有的中央集權式通報 (V2I)，升級為低延遲的分散式環境通知訊息 (DENM) 廣播。
-2. **MAI / MAW 雙向警示**：除接收路況外，主動向周遭車輛發送協同感知消息 (CAM)，落實「被他人看見」的主動防禦機制。
+## 驗證與安全
+
+Java 15＋前端 20＋Worker 6 項測試及 GitHub CI 通過；雲端 CRUD、重試／衝突、圖片上傳與重載、舊圖雜湊／方向與清理已驗證，原有 8 筆通報保留。完整證據與限制見進度表。
+
+本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存 Cloudflare 加密 Secret，不放 Git、前端、README 或日誌；私人照片備份不提交。
+
+API 延續既有公開讀寫模式，CORS 不是身分認證；通報解除權限與治理尚待 PRD。Neon 仍可能冷啟動；單次列表約 0.75 秒不是受控閒置對照或延遲保證。
+
+舊 Java 尚不能直接讀新 KV 圖，全面退回舊 API 前須補相容讀圖。Android／iPhone、實車、背景／鎖屏 GPS 尚未驗收。
+
+## 下一步與推送紀錄
+
+先補歷史資料正式來源、年度／日期、事件 ID、更新頻率與缺失處理；靜態供應管線已完成，不重做。之後共同調整底圖細緻度、醒目標記與重疊，再確認門檻與實機驗收。
+
+每次 push 同步進度表與對應版本 README，對話列「改了什麼／驗證結果／目前步驟與下一步／部署在哪裡」。未來 PRD 再共同討論替代路線、通報治理、出發前路線暴露風險與騎乘後行為／AI 評分；日間／夜間模式延後。
