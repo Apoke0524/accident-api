@@ -5,6 +5,6 @@
   "workers_dev": true,
   "assets": { "directory": "public-preview", "binding": "ASSETS", "run_worker_first": ["/api/*", "/health", "/health/*"] },
   "kv_namespaces": [{ "binding": "IMAGES", "id": "a1ac123152ba4549bcc3fd0e72d87b61" }],
-  "vars": { "ALLOWED_ORIGINS": "https://accident-api.vercel.app", "SOURCE_VERSION": "local-development" }
+  "vars": { "ALLOWED_ORIGINS": "https://accident-api.vercel.app,https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app", "SOURCE_VERSION": "local-development" }
   // DATABASE_URL must be a Worker secret, never a committed var.
 }

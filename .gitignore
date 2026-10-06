@@ -2,8 +2,10 @@ password
 target/
 .env
 .env.local
+.env.*
 node_modules/
 .dev.vars
+.dev.vars.*
 .wrangler/
 workers/api/dist/
 workers/api/.migration-private/

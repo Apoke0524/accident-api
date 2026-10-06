@@ -1,4 +1,4 @@
-const API_BASE_URL = window.API_BASE_URL || 'https://accident-api-6js1.onrender.com';
+const API_BASE_URL = window.API_BASE_URL || 'https://accident-api-pilot.xuanweilin805.workers.dev';
 function escapeMapText(value) {
     const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
     return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
