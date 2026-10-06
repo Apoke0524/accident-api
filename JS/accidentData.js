@@ -39,21 +39,34 @@ window.fetchReportImage = async function(element, reportId, event) {
     element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">⏳ 正在連線調閱照片...</div>';
 
     try {
-        const res = await fetch(`${API_BASE_URL}/api/reports?id=${reportId}`);
+        const res = await fetch(`${API_BASE_URL}/api/reports?id=${reportId}`, {signal:AbortSignal.timeout(25000)});
         if (!res.ok) throw new Error(`照片讀取失敗 (${res.status})`);
         const data = await res.json();
 
         if (data.imageUrl && data.imageUrl.length > 20) {
             let imgSrc = data.imageUrl;
-            if (!imgSrc.startsWith("data:image")) {
+            let objectUrl = null;
+            if (/^\/api\/images\/[0-9a-f-]{36}-[0-9a-f]{64}\.jpg$/.test(imgSrc)) {
+                const imageResponse = await fetch(`${API_BASE_URL}${imgSrc}`, {signal:AbortSignal.timeout(25000)});
+                if (!imageResponse.ok) throw new Error(imageResponse.status === 503 ? '照片仍在同步，請稍後重試' : '照片讀取失敗');
+                if (!imageResponse.headers.get('Content-Type')?.startsWith('image/jpeg')) throw new Error('不支援的照片格式');
+                objectUrl = URL.createObjectURL(await imageResponse.blob());
+                imgSrc = objectUrl;
+            } else if (!imgSrc.startsWith("data:image")) {
                 imgSrc = "data:image/jpeg;base64," + imgSrc;
             }
-            if (!/^data:image\/(?:png|jpe?g|gif|webp);base64,[a-zA-Z0-9+/=\r\n]+$/.test(imgSrc)) throw new Error('不支援的照片格式');
+            if (!objectUrl && !/^data:image\/(?:png|jpe?g|gif|webp);base64,[a-zA-Z0-9+/=\r\n]+$/.test(imgSrc)) throw new Error('不支援的照片格式');
 
-            element.innerHTML = `<img src="${imgSrc}" style="width: 100%; max-height: 250px; object-fit: cover; display: block; border-radius: 12px 12px 0 0;">`;
+            const image = document.createElement('img');
+            image.alt = '民眾通報現場照片';
+            image.style.cssText = 'width:100%;max-height:250px;object-fit:cover;display:block;border-radius:12px 12px 0 0';
+            image.onload = ()=>{element.dataset.loaded='true';if(objectUrl)URL.revokeObjectURL(objectUrl);};
+            image.onerror = ()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);element.dataset.loaded='false';element.textContent='照片無法顯示，請點擊重試';};
+            element.onclick = ()=>{if(element.dataset.loaded!=='true')window.fetchReportImage(element,reportId);};
+            image.src = imgSrc;
+            element.replaceChildren(image);
             element.style.height = "auto";
             element.style.background = "transparent";
-            element.dataset.loaded = "true";
         } else {
             element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">❌ 通報者未附上照片</div>';
             element.dataset.loaded = "true";

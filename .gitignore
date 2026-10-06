@@ -6,3 +6,4 @@ node_modules/
 .dev.vars
 .wrangler/
 workers/api/dist/
+workers/api/.migration-private/

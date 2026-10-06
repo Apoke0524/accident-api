@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // reset() does not fire select/radio change events. Reset dependent validation too.
     reportForm.addEventListener('reset', () => {
+        window.ReportTransport.reset();
         manualAddressInput.required = false;
         otherAccidentTypeInput.required = false;
         otherAccidentTypeInput.style.display = 'none';
@@ -183,10 +184,11 @@ document.addEventListener("DOMContentLoaded", () => {
             
             const fileInput = document.getElementById('accidentImage');
             let imageBase64 = ""; 
+            let prepared = null;
             if (fileInput && fileInput.files.length > 0) {
                 const file = fileInput.files[0];
                 submitReportBtn.innerText = '正在縮小照片...';
-                const prepared = await window.PhotoProcessing.prepare(file);
+                prepared = await window.PhotoProcessing.prepare(file);
                 imageBase64 = prepared.dataUrl;
                 submitReportBtn.innerText = '正在送出通報...';
             }
@@ -202,11 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 timestamp: Date.now()
             };
 
-            const apiResponse = await fetch(`${API_BASE_URL}/api/reports`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
+            const apiResponse = await window.ReportTransport.send(API_BASE_URL, payload, prepared);
 
             if (!apiResponse.ok) throw new Error(apiResponse.status === 413 ? '照片過大，請使用較小的照片。' : '儲存失敗，通報尚未寫入。');
             const savedReport = await apiResponse.json();

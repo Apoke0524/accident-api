@@ -18,7 +18,7 @@ test('closing an address/custom-type report clears conditional required fields f
     };
     const form=element('reportForm');
     form.reset=()=>form.handlers.reset();
-    const context={document,console};
+    const context={document,console,window:{ReportTransport:{reset(){}}}};
     vm.createContext(context);
     vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../JS/reportForm.js'),'utf8'),context);
     onReady();

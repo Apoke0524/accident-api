@@ -3,6 +3,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-06",
   "workers_dev": true,
+  "kv_namespaces": [{ "binding": "IMAGES", "id": "a1ac123152ba4549bcc3fd0e72d87b61" }],
   "vars": { "ALLOWED_ORIGINS": "https://accident-api.vercel.app", "SOURCE_VERSION": "local-development" }
   // DATABASE_URL must be a Worker secret, never a committed var.
 }

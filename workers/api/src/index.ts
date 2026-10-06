@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
+import {imageKey, saveMultipart, type ImageStore} from './photos';
 
-export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string }
+export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
 export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -74,19 +75,35 @@ export function createApp(connect: (env: Env) => Database = database) {
                 const url = new URL(request.url);
                 if (url.pathname === '/health' && request.method === 'GET') return json({ service:'accident-api', version:env.SOURCE_VERSION || 'development',
                     status:env.DATABASE_URL ? 'configured' : 'unconfigured' }, env.DATABASE_URL ? 200 : 503);
-                if (url.pathname === '/api/capabilities' && request.method === 'GET') return json({ photoUpload:'base64', legacyPhotoSupported:true });
+                if (url.pathname === '/api/capabilities' && request.method === 'GET') return json({ photoUpload:env.IMAGES ? 'multipart' : 'base64', legacyPhotoSupported:true });
+                if (url.pathname.startsWith('/api/images/') && request.method === 'GET') {
+                    const key = url.pathname.slice('/api/images/'.length);
+                    if (!imageKey.test(key)) return json({error:'not_found'},404);
+                    if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
+                    const rows = await connect(env).query('SELECT id FROM user_reports WHERE image_url = $1 LIMIT 1',['kv:'+key]);
+                    if (!rows.length) return json({error:'not_found'},404);
+                    const bytes = await env.IMAGES.get(key,'arrayBuffer');
+                    if (!bytes) { headers.set('Retry-After','60'); return json({error:'photo_pending_sync'},503); }
+                    headers.set('Content-Type','image/jpeg');
+                    return new Response(bytes,{headers});
+                }
                 if (!/^\/api\/(reports(?:\/[^/]+)?|get-reports)$/.test(url.pathname)) return json({error:'not_found'}, 404);
                 const store = connect(env);
                 if (request.method === 'GET' && !url.pathname.startsWith('/api/reports/')) {
                     if (url.searchParams.has('id')) {
                         const rows = await store.query('SELECT image_url FROM user_reports WHERE id = $1', [reportId(url.searchParams.get('id')!)]);
                         if (!rows.length) return json({error:'report_not_found'}, 404);
-                        return json({imageUrl:rows[0].image_url || ''});
+                        const reference = String(rows[0].image_url || '');
+                        return json({imageUrl:reference.startsWith('kv:') ? '/api/images/'+reference.slice(3) : reference});
                     }
                     const rows = await store.query('SELECT id, accident_type AS type, description, latitude, longitude FROM user_reports ORDER BY id DESC');
                     return json(rows.map(row=>({...row, latitude:Number(row.latitude), longitude:Number(row.longitude)})));
                 }
                 if (request.method === 'POST' && url.pathname === '/api/reports') {
+                    if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
+                        if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
+                        return json(await saveMultipart(request,store,env.IMAGES));
+                    }
                     let value: unknown;
                     try { value = JSON.parse(new TextDecoder().decode(await limitedBody(request))); }
                     catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'invalid_report_request'); }
