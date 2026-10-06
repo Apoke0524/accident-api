@@ -15,18 +15,23 @@
         document.getElementById('basicMapBtn')?.addEventListener('click',fallback);
         try {
             if(typeof maplibregl==='undefined'||typeof L.maplibreGL!=='function')throw Error('Vector renderer unavailable');
-            vector=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> · <a href="https://www.openmaptiles.org">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+            vector=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> · <a href="https://www.openmaptiles.org">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
             const gl=vector.getMaplibreMap();
-            gl.on('load',()=>{clearTimeout(timeout);if(state&&!switched)state.textContent='向量底圖';});
+            gl.on('load',()=>{
+                clearTimeout(timeout);
+                if(switched)return;
+                // Prefer local names over duplicate Latin/local labels. Route refs stay intact.
+                for(const layer of gl.getStyle().layers) {
+                    const text=layer.layout?.['text-field'];
+                    if(layer.type==='symbol' && JSON.stringify(text||'').includes('name')) {
+                        gl.setLayoutProperty(layer.id,'text-field',['coalesce',['get','name:zh'],['get','name:nonlatin'],['get','name'],['get','name:latin'],['get','name_en']]);
+                    }
+                }
+                if(state)state.textContent='簡潔向量底圖';
+            });
             gl.on('error',()=>{if(!gl.isStyleLoaded())fallback();});
             timeout=setTimeout(fallback,15000);
             if(state)state.textContent='底圖載入中';
         } catch {fallback();}
     };
-    root.reportMarkerIcon=()=>L.divIcon({className:'report-pin',html:'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4h6l4 14H5L9 4Z"/><path d="M8 9h8M6.5 14h11M3 20h18"/></svg>',iconSize:[36,36],iconAnchor:[18,18]});
-    root.createReportLayer=()=>L.markerClusterGroup({
-        animate:false,animateAddingMarkers:false,showCoverageOnHover:false,maxClusterRadius:52,
-        iconCreateFunction:cluster=>L.divIcon({className:'report-cluster',
-            html:`<span class="marker-number" title="${cluster.getChildCount()} 筆民眾通報">${cluster.getChildCount()}</span><span class="marker-unit">通報</span>`,iconSize:[44,44],iconAnchor:[22,22]})
-    });
 })(window);

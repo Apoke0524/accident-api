@@ -1,10 +1,7 @@
 
 window.createBeautifulPopup = function(id, type, description, imageUrl, marker) {
     const popupContent = document.createElement('div');
-    popupContent.style.display = "flex";
-    popupContent.style.flexDirection = "column";
-    popupContent.style.gap = "10px";
-    popupContent.style.minWidth = "200px";
+    popupContent.className = 'report-card';
 
     let imageHtml = "";
     //確保 imageUrl 真的是字串，且不是空的，才渲染圖片
@@ -12,19 +9,10 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
         imageHtml = `<img src="${imageUrl}" style="width: 100%; height: 180px; object-fit: cover; object-position: top center; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">`;
     }
 
-    const textAndBtnHtml = `
-        <div style="font-family: sans-serif;">
-            <h4 style="margin: 0 0 5px 0; color: #dc3545; font-size: 16px; font-weight: bold;">🚨 ${escapeMapText(type)}</h4>
-            <p style="margin: 0 0 12px 0; color: #555; font-size: 14px; line-height: 1.4;">
-                ${typeof description === 'string' && description.trim() !== "" ? escapeMapText(description) : "無詳細說明"}
-            </p>
-            <button class="resolve-btn" style="width: 100%; background: #28a745; color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(40,167,69,0.3);">
-                ✅ 狀況已排除
-            </button>
-        </div>
-    `;
-
-    popupContent.innerHTML = imageHtml + textAndBtnHtml;
+    if (!imageHtml) imageHtml = '<div id="img-box-'+id+'" class="report-photo-placeholder">現場照片載入中…</div>';
+    popupContent.innerHTML = '<small class="report-card-kicker">民眾通報</small><h3>'+escapeMapText(type)+'</h3>'+imageHtml+
+        '<p>'+(typeof description==='string' && description.trim() ? escapeMapText(description) : '未補充說明')+'</p>'+
+        '<button type="button" class="resolve-btn">狀況已排除・解除通報</button>';
 
     // 綁定刪除事件
     const resolveBtn = popupContent.querySelector('.resolve-btn');
@@ -64,6 +52,10 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
         }
     });
 
+    marker.on('popupopen',()=>{
+        const box=popupContent.querySelector('.report-photo-placeholder');
+        if(box && box.dataset.loaded!=='true')window.fetchReportImage(box,id);
+    });
     return popupContent;
 };
 

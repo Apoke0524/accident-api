@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
             mapPickerModal.style.display = "none"; 
             if(dragFeedback) {
                 dragFeedback.style.display = "inline-block";
-                dragFeedback.innerText = `✅ 已鎖定位置`;
+                dragFeedback.innerText = `已確認位置`;
             }
         });
     }
@@ -109,7 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     closeModalBtn.addEventListener("click", () => {
         reportModal.style.display = "none";
-        reportBtn.style.display = "block"; 
+        reportBtn.style.display = "flex";
         reportForm.reset();
         addressInputContainer.style.display = "none"; 
         if(dragFeedback) dragFeedback.style.display = "none";
@@ -121,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (closeTopRightBtn) {
         closeTopRightBtn.addEventListener("click", () => {
             reportModal.style.display = "none";
-            reportBtn.style.display = "block"; 
+            reportBtn.style.display = "flex";
             reportForm.reset();
             addressInputContainer.style.display = "none"; 
             if(dragFeedback) dragFeedback.style.display = "none";
@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
     reportModal.addEventListener("click", (e) => {
         if (e.target === reportModal) {
             reportModal.style.display = "none";
-            reportBtn.style.display = "block"; 
+            reportBtn.style.display = "flex";
             
             reportForm.reset();
             addressInputContainer.style.display = "none"; 
@@ -245,7 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             reportModal.style.display = "none";
             
-            reportBtn.style.display = "block";
+            reportBtn.style.display = "flex";
             
             reportForm.reset();
             addressInputContainer.style.display = "none";

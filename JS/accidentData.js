@@ -2,7 +2,7 @@ let markers = null;
 let historicalAreas = [];
 window.accidentPoints = [];
 window.userReportedData = [];
-window.userReportLayer = null; // 💡 民眾通報專屬的「獨立圖層」，防止幽靈標記堆疊
+window.userReportLayer = null; // Shared visual group; report data stays separate.
 
 const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
     <ellipse cx="32" cy="34" rx="14" ry="26" fill="rgba(0,0,0,0.3)" filter="blur(2px)"/>
@@ -119,23 +119,7 @@ window.deleteUserReport = async function(element, reportId, event) {
 async function loadAccidentData() {
     void loadUserReports();
     setDataState('historyState', '歷史資料載入中', 'loading');
-    if (!markers) {
-        markers = L.markerClusterGroup({
-            animate:false,animateAddingMarkers:false,showCoverageOnHover:false,maxClusterRadius:80,clusterPane:'historyMarkers',
-            iconCreateFunction: function(cluster) {
-                const recordCount = cluster.getAllChildMarkers().reduce((sum,marker)=>sum+marker.options.historyCount,0);
-                return L.divIcon({
-                    html: `<span class="marker-number" title="${cluster.getChildCount()} 個區域，共 ${recordCount} 筆原始紀錄">${recordCount}</span><span class="marker-unit">筆紀錄</span>`,
-                    className: 'area-cluster',
-                    iconSize: [48, 48],
-                    iconAnchor: [24, 24]
-                });
-            }
-        });
-        map.addLayer(markers);
-    } else {
-        markers.clearLayers();
-    }
+    markers = window.createReportLayer().addTo(map);
 
     try {
         // 1. 讀取靜態資料 (A1 紅色 / A2 藍色 實心小圓點)
@@ -163,10 +147,9 @@ async function loadAccidentData() {
 
 function renderHistoricalAreas() {
     if(!markers)return;
-    markers.clearLayers();
     const showAll=document.getElementById('historyView')?.value==='all';
     const visible=historicalAreas.filter(area=>showAll||area.eligible);
-    markers.addLayers(visible.map(area=>{
+    window.replaceMapMarkers('history',visible.map(area=>{
         const marker=L.marker([area.lat,area.lng],{pane:'historyMarkers',historyCount:area.count,title:`歷史紀錄 ${area.count} 筆`,icon:L.divIcon({className:area.eligible?'history-pin':'history-pin muted',html:`<span class="marker-number">${area.count}</span>`,iconSize:[34,34],iconAnchor:[17,17]})});
         marker.bindPopup(`<article class="area-card"><small>歷史資料 · ${area.eligible?'重點區域':'一般區域'}</small><h3>${area.count} 筆原始紀錄</h3><p>${escapeMapText(area.site)}</p><p>A1 ${area.a1} 筆 · A2 ${area.a2} 筆</p><p class="legend-note">錨點周圍 50 公尺彙整，至少 5 筆列為重點；缺少日期與事件 ID，無法計算事故機率。</p></article>`,{maxWidth:270});
         return marker;
@@ -178,7 +161,11 @@ document.getElementById('historyView')?.addEventListener('change',renderHistoric
 
 function setDataState(id, text, state) {
     const element = document.getElementById(id);
-    if (element) { element.textContent = text; element.dataset.state = state; }
+    if (element) {
+        element.textContent = state === 'ready' ? '' : text;
+        element.dataset.state = state;
+        element.hidden = state === 'ready';
+    }
 }
 async function loadUserReports() {
     setDataState('reportState', '通報載入中', 'loading');
@@ -193,7 +180,7 @@ async function loadUserReports() {
         if (!window.userReportLayer) {
             window.userReportLayer = window.createReportLayer().addTo(map);
         }
-        window.userReportLayer.clearLayers();
+        window.replaceMapMarkers('reports', []);
 
         reports.forEach(report => {
             const rLat = parseFloat(report.lat || report.latitude || report.y);
@@ -218,39 +205,10 @@ async function loadUserReports() {
 
                 reportMarker.reportId = reportId;
 
-                const popupHTML = `
-                    <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-width: 250px; margin: -14px -20px -14px -20px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
-
-                        <div id="img-box-${reportId}" style="background: #f0f2f5; height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: background 0.3s; border-bottom: 1px solid #eaeaea;">
-                            <div style="font-size: 28px; margin-bottom: 5px;">📸</div>
-                            <div style="font-size: 14px; color: #0d6efd; font-weight: bold;">準備調閱現場照片...</div>
-                        </div>
-
-                        <div style="padding: 16px;">
-                            <div style="font-size: 16px; font-weight: bold; color: #dc3545; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                                <span style="font-size: 18px;">🚨</span> 狀態：${escapeMapText(rType)}
-                            </div>
-
-                            <div style="font-size: 14px; color: #444; line-height: 1.5; margin-bottom: 16px;">
-                                <b style="color:#222;">📝 描述：</b>${escapeMapText(rDesc)}
-                            </div>
-
-                            <button onclick="window.deleteUserReport(this, ${reportId}, event)" style="width: 100%; padding: 10px; background: #fff; color: #dc3545; border: 1px solid #dc3545; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px;">
-                                <span style="font-size: 16px;">🗑️</span> 解除此通報
-                            </button>
-                        </div>
-                    </div>
-                `;
-
-                reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
+                const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker);
+                reportMarker.bindPopup(popup, {maxWidth:280});
                 reportMarker.addTo(window.userReportLayer);
 
-                reportMarker.on('popupopen', function() {
-                    const imgBox = document.getElementById(`img-box-${reportId}`);
-                    if (imgBox && imgBox.dataset.loaded !== "true") {
-                        window.fetchReportImage(imgBox, reportId, null);
-                    }
-                });
             }
         });
         setDataState('reportState', `通報 ${reports.length} 筆`, 'ready');
