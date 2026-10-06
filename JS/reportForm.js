@@ -185,12 +185,10 @@ document.addEventListener("DOMContentLoaded", () => {
             let imageBase64 = ""; 
             if (fileInput && fileInput.files.length > 0) {
                 const file = fileInput.files[0];
-                imageBase64 = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.readAsDataURL(file); 
-                    reader.onload = () => resolve(reader.result); 
-                    reader.onerror = error => reject(error); 
-                });
+                submitReportBtn.innerText = '正在縮小照片...';
+                const prepared = await window.PhotoProcessing.prepare(file);
+                imageBase64 = prepared.dataUrl;
+                submitReportBtn.innerText = '正在送出通報...';
             }
 
             const payload = {
