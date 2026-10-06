@@ -237,7 +237,11 @@ document.addEventListener("DOMContentLoaded", () => {
             newMarker.bindPopup(newPopupDom, { maxWidth: 260 });
              
             map.setView([finalLat, finalLng], 17, {animate:false});
-            window.userReportLayer.zoomToShowLayer(newMarker,()=>newMarker.openPopup());
+            // Clusters are deliberately non-animated. Reveal the visible cluster synchronously;
+            // zoomToShowLayer can wait for a move event even when the map is already centered.
+            const visibleReport=window.userReportLayer.getVisibleParent(newMarker);
+            if(visibleReport && visibleReport!==newMarker) visibleReport.spiderfy();
+            newMarker.openPopup();
 
             reportModal.style.display = "none";
             
