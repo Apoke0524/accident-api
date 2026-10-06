@@ -7,3 +7,4 @@ node_modules/
 .wrangler/
 workers/api/dist/
 workers/api/.migration-private/
+workers/api/public-preview/

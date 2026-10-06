@@ -36,9 +36,12 @@ export async function saveMultipart(request: Request, store: Database, images: I
         return {status:'success', id:existing[0].id, replayed:true};
     }
     const reference = photo ? `kv:${key}-${photoHash}.jpg` : '';
-    if (photo) await images.put(reference.slice(3), photo);
+    if (photo) {
+        try { await images.put(reference.slice(3), photo); }
+        catch { throw new HttpError(503,'image_storage_unavailable'); }
+    }
     // An ambiguous database timeout may have committed. Keep the image for retry/reconciliation.
-    const rows = await store.query('INSERT INTO user_reports (accident_type, location_name, situation, description, image_url, latitude, longitude, request_key, request_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (request_key) DO UPDATE SET request_key = EXCLUDED.request_key WHERE user_reports.request_hash = EXCLUDED.request_hash RETURNING id',
+    const rows = await store.query('INSERT INTO user_reports (accident_type, location_name, situation, description, photo_key, latitude, longitude, request_key, request_hash, image_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,\'\') ON CONFLICT (request_key) DO UPDATE SET request_key = EXCLUDED.request_key WHERE user_reports.request_hash = EXCLUDED.request_hash RETURNING id',
         [body.type,body.location,body.situation,body.description,reference,body.latitude,body.longitude,key,digest]);
     if (!rows.length) throw new HttpError(409, 'request_key_conflict');
     if (!Number.isInteger(rows[0].id) || Number(rows[0].id) <= 0) throw new HttpError(503, 'report_not_saved');

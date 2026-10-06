@@ -5,10 +5,21 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "build": "esbuild src/index.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/worker.js",
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/worker.js && node tools/build-preview.cjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
-  "dependencies": { "@neondatabase/serverless": "1.2.0" },
-  "devDependencies": { "@electric-sql/pglite": "0.5.8", "esbuild": "0.28.2", "tsx": "4.23.15", "typescript": "7.0.2", "wrangler": "4.147.0", "@types/node": "22.19.15" }
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "@types/node": "22.19.15",
+    "esbuild": "0.28.2",
+    "heic-decode": "2.1.0",
+    "sharp": "0.35.5",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "wrangler": "4.147.0"
+  }
 }

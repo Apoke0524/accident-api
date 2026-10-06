@@ -45,10 +45,12 @@ export function reportBody(value: unknown) {
         return body[key] as number;
     };
     const type = text('type', '').trim();
-    if (!type || type.length > 256) throw new HttpError(400, 'invalid_report_request');
+    if (!type || type.length > 50) throw new HttpError(400, 'invalid_report_request');
     const imageUrl = text('imageUrl', '');
     if (imageUrl && !/^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[a-zA-Z0-9+/=\r\n]+$/.test(imageUrl)) throw new HttpError(400, 'invalid_image');
-    return { type, location: text('location', '自訂地點'), situation: text('situation', '待確認'), description: text('description', ''),
+    const location=text('location','自訂地點'), situation=text('situation','待確認'), description=text('description','');
+    if(location.length>255||situation.length>100||description.length>10000)throw new HttpError(400,'report_text_too_long');
+    return { type, location, situation, description,
         latitude: coordinate('latitude', 90), longitude: coordinate('longitude', 180), imageUrl };
 }
 
@@ -61,7 +63,7 @@ export function createApp(connect: (env: Env) => Database = database) {
     return {
         async fetch(request: Request, env: Env): Promise<Response> {
             const origin = request.headers.get('Origin');
-            const allowed = (env.ALLOWED_ORIGINS || 'https://accident-api.vercel.app').split(',').map(item => item.trim());
+            const allowed = [...(env.ALLOWED_ORIGINS || 'https://accident-api.vercel.app').split(',').map(item => item.trim()), new URL(request.url).origin];
             const headers = new Headers({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Vary': 'Origin' });
             if (origin && allowed.includes(origin)) headers.set('Access-Control-Allow-Origin', origin);
             const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -73,6 +75,10 @@ export function createApp(connect: (env: Env) => Database = database) {
             }
             try {
                 const url = new URL(request.url);
+                if (url.pathname === '/health/ready' && request.method === 'GET') {
+                    await connect(env).query('SELECT 1 AS ready');
+                    return json({status:'ready',database:'reachable',photos:env.IMAGES?'configured':'unconfigured',version:env.SOURCE_VERSION||'development'});
+                }
                 if (url.pathname === '/health' && request.method === 'GET') return json({ service:'accident-api', version:env.SOURCE_VERSION || 'development',
                     status:env.DATABASE_URL ? 'configured' : 'unconfigured' }, env.DATABASE_URL ? 200 : 503);
                 if (url.pathname === '/api/capabilities' && request.method === 'GET') return json({ photoUpload:env.IMAGES ? 'multipart' : 'base64', legacyPhotoSupported:true });
@@ -80,9 +86,10 @@ export function createApp(connect: (env: Env) => Database = database) {
                     const key = url.pathname.slice('/api/images/'.length);
                     if (!imageKey.test(key)) return json({error:'not_found'},404);
                     if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
-                    const rows = await connect(env).query('SELECT id FROM user_reports WHERE image_url = $1 LIMIT 1',['kv:'+key]);
+                    const rows = await connect(env).query('SELECT id FROM user_reports WHERE photo_key = $1 LIMIT 1',['kv:'+key]);
                     if (!rows.length) return json({error:'not_found'},404);
-                    const bytes = await env.IMAGES.get(key,'arrayBuffer');
+                    let bytes: ArrayBuffer | null;
+                    try {bytes = await env.IMAGES.get(key,'arrayBuffer');} catch {throw new HttpError(503,'image_storage_unavailable');}
                     if (!bytes) { headers.set('Retry-After','60'); return json({error:'photo_pending_sync'},503); }
                     headers.set('Content-Type','image/jpeg');
                     return new Response(bytes,{headers});
@@ -91,9 +98,9 @@ export function createApp(connect: (env: Env) => Database = database) {
                 const store = connect(env);
                 if (request.method === 'GET' && !url.pathname.startsWith('/api/reports/')) {
                     if (url.searchParams.has('id')) {
-                        const rows = await store.query('SELECT image_url FROM user_reports WHERE id = $1', [reportId(url.searchParams.get('id')!)]);
+                        const rows = await store.query('SELECT image_url, photo_key FROM user_reports WHERE id = $1', [reportId(url.searchParams.get('id')!)]);
                         if (!rows.length) return json({error:'report_not_found'}, 404);
-                        const reference = String(rows[0].image_url || '');
+                        const reference = String(rows[0].photo_key || rows[0].image_url || '');
                         return json({imageUrl:reference.startsWith('kv:') ? '/api/images/'+reference.slice(3) : reference});
                     }
                     const rows = await store.query('SELECT id, accident_type AS type, description, latitude, longitude FROM user_reports ORDER BY id DESC');

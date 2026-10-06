@@ -1,12 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
+import {readFile} from 'node:fs/promises';
 import {createApp, type Database} from '../src/index';
 
 test('Worker preserves CRUD and legacy image contracts against isolated PostgreSQL', async () => {
     const pg = new PGlite();
     try {
         await pg.exec('CREATE TABLE user_reports (id SERIAL PRIMARY KEY, accident_type TEXT, location_name TEXT, situation TEXT, description TEXT, image_url TEXT, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION)');
+        await pg.exec(await readFile(new URL('../migrations/001-binary-photos.sql',import.meta.url),'utf8'));
         const store: Database = { query:async (text, values=[]) => (await pg.query<Record<string, unknown>>(text, values)).rows };
         const app = createApp(()=>store);
         const call = (path:string, init?:RequestInit)=>app.fetch(new Request('https://worker.test'+path, init), {});

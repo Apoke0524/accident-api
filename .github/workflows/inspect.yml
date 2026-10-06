@@ -1,0 +1,20 @@
+name: Weekly read-only deployment inspection
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * 2'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/inspect-system.cjs "$INSPECT_FRONTEND" "$INSPECT_API"
+        env:
+          INSPECT_FRONTEND: ${{ vars.INSPECT_FRONTEND || 'https://accident-api.vercel.app' }}
+          INSPECT_API: https://accident-api-pilot.xuanweilin805.workers.dev
