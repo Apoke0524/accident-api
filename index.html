@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder@4.0.0/dist/Control.Geocoder.css" />
     
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" />
 </head>
 
 <body style="margin: 0; overflow: hidden; background: #222;">
@@ -44,6 +45,17 @@
     <div id="status"> 系統初始中... </div>
     <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
     <div id="map"></div> 
+    <details id="map-legend" open>
+        <summary>圖層與資料說明</summary>
+        <p><i class="legend-dot history-dot"></i>歷史紀錄較多區域 <i class="legend-dot report-dot"></i>民眾通報</p>
+        <label for="historyView">歷史資料</label>
+        <select id="historyView"><option value="priority">重點區域</option><option value="all">全部彙整區域</option></select>
+        <p id="areaSummary">正在整理區域…</p>
+        <p class="legend-note">以錨點周圍 50 公尺彙整；至少 5 筆原始紀錄列為重點。資料期間與事件 ID 未提供，紀錄數不代表獨立事故數或事故機率。</p>
+        <p class="legend-note">警示僅參考鄰近位置與方向，無法辨識平行道路或車道。</p>
+        <p class="legend-note">試行外框為北緯 22.45–23.5、東經 120.15–121.05，並非行政邊界；相鄰 100 公尺區域共用冷卻，停留時不反覆提醒。</p>
+        <span id="mapState">底圖載入中</span><button id="basicMapBtn" type="button">切換基本底圖</button>
+    </details>
     <button id="reportBtn" class="top-left-report-icon-btn" title="通報即時危險">⚠</button>
 
     <div id="reportModal" class="modal-overlay" style="display: none;">
@@ -51,7 +63,7 @@
             <button type="button" id="closeTopRightBtn" class="top-right-close-btn">&times;</button>
 
             <h3 class="form-title">即時事故通報</h3>
-            <p class="form-subtitle">系統已自動鎖定您當前的 GPS 位置</p>
+            <p class="form-subtitle">確認位置後送出；定位不準時請改用地圖選點。</p>
 
             <form id="reportForm">
                 
@@ -167,9 +179,13 @@
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <script src="https://unpkg.com/leaflet-rotatedmarker@0.2.0/leaflet.rotatedMarker.js"></script>
     <script src="https://unpkg.com/leaflet-control-geocoder@4.0.0/dist/Control.Geocoder.js"></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 
+    <script src="JS/mapTheme.js"></script>
     <script src="JS/mapCore.js"></script> 
     <script src="JS/dataSource.js"></script>
+    <script src="JS/historyAreas.js"></script>
     <script src="JS/accidentData.js"></script>
     <script src="JS/navigation.js"></script> 
     <script src="JS/speedCameras.js"></script>  

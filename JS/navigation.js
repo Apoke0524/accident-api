@@ -18,7 +18,7 @@ const geocoder = L.Control.geocoder({
     const center = e.geocode.center;
     map.setView(center, 16);
     isFollowMode = false;
-    L.marker(center).addTo(map).bindPopup(`<b>${e.geocode.name}</b><br><button onclick="startNavigation(${center.lat}, ${center.lng})" style="margin-top:8px; cursor:pointer;">開始導航</button>`).openPopup();
+    L.marker(center).addTo(map).bindPopup(`<b>${escapeMapText(e.geocode.name)}</b><br><button onclick="startNavigation(${center.lat}, ${center.lng})" style="margin-top:8px; cursor:pointer;">開始導航</button>`).openPopup();
 }).addTo(map);
 
 window.startNavigation = function(destLat, destLng) {
@@ -26,7 +26,7 @@ window.startNavigation = function(destLat, destLng) {
         map.removeControl(routingControl);
     }
     
-    if (typeof latestPosition === 'undefined' || !latestPosition) {
+    if (typeof latestPosition === 'undefined' || !latestPosition || Date.now()-lastGpsTime>3000 || latestPosition.coords.accuracy>50) {
         alert("⚠️ 無法規劃路線：尚未取得您的真實 GPS 定位，請稍候或確認是否已允許定位權限！");
         return;
     }

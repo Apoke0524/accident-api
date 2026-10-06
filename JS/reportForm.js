@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             if (locMode === "gps") {
-                if (typeof currentLat === 'undefined' || typeof currentLng === 'undefined' || (currentLat === 0 && currentLng === 0)) {
+                if (typeof currentLat === 'undefined' || typeof currentLng === 'undefined' || (currentLat === 0 && currentLng === 0) || !latestPosition || Date.now()-lastGpsTime>3000 || latestPosition.coords.accuracy>50) {
                     throw new Error("請確認 GPS 定位。");
                 }
                 finalLat = currentLat;
@@ -223,13 +223,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 type: payload.type,
                 description: payload.description
             });
+            setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
             console.log(`📡 [系統同步] 已將新通報點(${finalLat}, ${finalLng})注入雷達監控陣列。目前共 ${window.userReportedData.length} 筆資料。`);
             
-            const customWarningIcon = L.divIcon({
-                className: 'custom-warning-marker',
-                html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 25px; height: 25px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5);">!</div>`,
-                iconSize: [25, 25]
-            });
+            const customWarningIcon = window.reportMarkerIcon();
 
             const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon });
             newMarker.reportId = savedReport.id;

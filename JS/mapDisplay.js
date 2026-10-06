@@ -50,6 +50,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
 
                 map.closePopup();
                 window.userReportedData = window.userReportedData.filter(report => report.id !== id);
+                setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
                 if (window.userReportLayer) window.userReportLayer.removeLayer(marker);
                 marker.remove(); 
                 alert("✅ 狀況已排除！資料庫已同步清除。");

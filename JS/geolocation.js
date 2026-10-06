@@ -69,6 +69,7 @@ let isRaining = false;
 let currentWeatherCode = 0;
 let lastWeatherCheck = 0;
 let hotspotCooldowns = {};     // 記錄靜態熱點冷卻 (60秒)
+const occupiedHotspots = new Set();
 let userReportCooldowns = {};  // 記錄民眾通報冷卻 (30秒)
 
 // 確保開場語音完整播畢才解鎖後續警報
@@ -157,12 +158,13 @@ function findCollisionRisk(lat, lng, heading) {
             }
             
             // 獨立冷卻機制：該座標 60 秒內不重複發報
-            let pointKey = `${point.lat},${point.lng}`;
+            let pointKey = point.id || `${point.lat},${point.lng}`;
+            if (occupiedHotspots.has(pointKey)) continue;
             if (hotspotCooldowns[pointKey] && (now - hotspotCooldowns[pointKey] < 60000)) continue; 
 
             console.log(`⚠️ 進入事故熱點！距離: ${Math.round(dist)}m`);
             return { point, key: pointKey };
-        }
+        } else if (dist > warningDist+40) occupiedHotspots.delete(point.id || `${point.lat},${point.lng}`);
     }
     return null;
 }
@@ -170,6 +172,7 @@ function findCollisionRisk(lat, lng, heading) {
 window.checkCollisionRisk = (lat, lng, heading) => Boolean(findCollisionRisk(lat, lng, heading));
 
 function checkAndPlayAlerts() {
+    if (Date.now()-lastGpsTime>3000 || (latestPosition && (latestPosition.coords.accuracy>50 || (currentSpeed>1.38 && !Number.isFinite(latestPosition.coords.heading))))) return;
     if (!window.welcomeVoiceDone) {
         if (updateCount % 50 === 0) console.warn("🔒 請點擊『開始導航』，並等待歡迎語音播放完畢。");
         return;
@@ -193,7 +196,13 @@ function checkAndPlayAlerts() {
             const currentRisk = findCollisionRisk(currentLat, currentLng, currentHeading);
             return currentRisk?.key === risk.key && Date.now() - lastGpsTime <= 3000;
         }, () => {
-            hotspotCooldowns[risk.key] = Date.now();
+            for(const point of window.accidentPoints) {
+                if(map.distance([risk.point.lat,risk.point.lng],[point.lat,point.lng])<=100) {
+                    const key=point.id||`${point.lat},${point.lng}`;
+                    hotspotCooldowns[key]=Date.now();
+                    occupiedHotspots.add(key);
+                }
+            }
             window.triggerScreenWarning();
         });
     }
@@ -263,7 +272,7 @@ function startTracking() {
 
         if (typeof userMarker === 'undefined' || !userMarker) { 
             userMarker = L.marker([currentLat, currentLng], { 
-                icon: motoIcon, rotationAngle: currentHeading
+                icon: motoIcon, rotationAngle: currentHeading, interactive:false, zIndexOffset:-1000
             }).addTo(map); 
             map.flyTo([currentLat, currentLng], 17); 
         } else {
@@ -275,7 +284,8 @@ function startTracking() {
         
     }, (err) => { 
         console.warn('GPS 錯誤:', err); 
-        if(err.code === 1 && statusDiv) statusDiv.innerHTML = "❌ 請允許定位權限";
+        lastGpsTime=0; latestPosition=null;
+        if(statusDiv) statusDiv.textContent = err.code === 1 ? '定位未授權 · 可瀏覽地圖，語音預警暫停' : '定位暫時無法取得 · 語音預警暫停';
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 
     setInterval(() => {
@@ -286,38 +296,23 @@ function startTracking() {
         const deltaTime = (now - lastGpsTime) / 1000; 
         const displaySpeed = Math.round(currentSpeed * 3.6); 
 
-        let weatherText = "☀️ 晴天模式";
+        let weatherText = lastWeatherCheck ? '晴／陰天' : '天氣尚未取得';
         if (currentWeatherCode >= 50) weatherText = "🌧️ 雨天模式";
         else if (currentWeatherCode >= 1 && currentWeatherCode <= 48) weatherText = "☁️ 陰天/多雲"; 
 
         if (deltaTime < 1.0) {
             statusDiv.style.backgroundColor = (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (📍 真實定位中)`;
+            const directionUnknown=currentSpeed>1.38&&!Number.isFinite(latestPosition?.coords.heading);
+            statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
         } 
         else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
             statusDiv.style.backgroundColor = "#fff3cd";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (🚀 預測代打中)`;
+            statusDiv.innerHTML = `正在等待定位更新<br>${displaySpeed} km/h · 暫停位置推算`;
 
-            if (currentSpeed > 0) {
-                const distanceMoved = currentSpeed * 0.1; 
-                const radHeading = currentHeading * (Math.PI / 180);
-                const R = 6378137; 
-                
-                currentLat += (distanceMoved * Math.cos(radHeading)) / R * (180 / Math.PI);
-                currentLng += (distanceMoved * Math.sin(radHeading)) / (R * Math.cos(currentLat * (Math.PI / 180))) * (180 / Math.PI);
-
-                if (typeof userMarker !== 'undefined' && userMarker) {
-                    userMarker.setLatLng([currentLat, currentLng]);
-                    if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
-                } 
-                if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng], { animate: false }); 
-                
-                checkAndPlayAlerts(); 
-            }
         } 
         else {
             statusDiv.style.backgroundColor = "#f8d7da";
-            statusDiv.innerHTML = `[#${updateCount}] ⚠️ GPS 訊號遺失 (超過3秒)<br>停止推算...`;
+            statusDiv.innerHTML = 'GPS 訊號已過期<br>語音預警暫停，等待定位更新';
         }
     }, 100); 
 }

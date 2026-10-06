@@ -150,3 +150,21 @@ test('map zoom before the first GPS fix is safe', () => {
     assert.doesNotThrow(() => app.events.zoomstart());
     assert.doesNotThrow(() => app.events.zoomend());
 });
+test('remaining in a historical area does not repeat its warning after the cooldown',async()=>{
+    const app=setup(); app.run('currentSpeed=5; checkAndPlayAlerts()'); await flush();
+    app.audio[0].emit('ended'); await flush();
+    app.advance(90000); app.run('lastGpsTime=Date.now();checkAndPlayAlerts()'); await flush();
+    assert.equal(app.audio.length,1);
+    app.context.map.distance=()=>300;
+    app.run('checkAndPlayAlerts()');
+    app.context.map.distance=()=>30;
+    app.run('checkAndPlayAlerts()'); await flush();
+    assert.equal(app.audio.length,2);
+});
+test('poor GPS accuracy or missing heading pauses motion-based warnings',async()=>{
+    const app=setup();
+    app.run('latestPosition={coords:{accuracy:100,heading:0}};checkAndPlayAlerts()'); await flush();
+    assert.equal(app.audio.length,0);
+    app.run('latestPosition={coords:{accuracy:5,heading:null}};checkAndPlayAlerts()'); await flush();
+    assert.equal(app.audio.length,0);
+});

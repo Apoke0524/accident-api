@@ -1,4 +1,5 @@
 let markers = null;
+let historicalAreas = [];
 window.accidentPoints = [];
 window.userReportedData = [];
 window.userReportLayer = null; // 💡 民眾通報專屬的「獨立圖層」，防止幽靈標記堆疊
@@ -90,6 +91,7 @@ window.deleteUserReport = async function(element, reportId, event) {
 
         if (delRes.ok) {
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
+            setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
 
             // 直接叫專屬圖層把這個點位化為灰燼！
             if (window.userReportLayer) {
@@ -122,17 +124,10 @@ async function loadAccidentData() {
             iconCreateFunction: function(cluster) {
                 const childCount = cluster.getChildCount();
                 return L.divIcon({
-                    html: `
-                        <div style="position: relative; width: 44px; height: 44px; overflow: visible;">
-                            <img src="../alert.png" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0.9;" alt="cluster">
-                            <div style="position: absolute; top: -4px; right: -4px; z-index: 2; background-color: #ffffff; color: #dc3545; border-radius: 50%; min-width: 20px; height: 20px; padding: 0 4px; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.4); box-sizing: border-box;">
-                                ${childCount}
-                            </div>
-                        </div>
-                    `,
-                    className: '',
-                    iconSize: [44, 44],
-                    iconAnchor: [22, 44]
+                    html: `<span>${childCount}</span>`,
+                    className: 'area-cluster',
+                    iconSize: [40, 40],
+                    iconAnchor: [20, 20]
                 });
             }
         });
@@ -142,48 +137,14 @@ async function loadAccidentData() {
     }
 
     try {
-        const statusDiv = document.getElementById('status');
-        if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
-
         // 1. 讀取靜態資料 (A1 紅色 / A2 藍色 實心小圓點)
         const { records: accidents, metadata } = await window.loadHistoricalRecords();
         window.historyMetadata = metadata;
 
-        const markerArray = [];
-        window.accidentPoints = [];
-
-        accidents.forEach(acc => {
-            const lat = parseFloat(acc.lat || acc.latitude || acc.y);
-            const lng = parseFloat(acc.lng || acc.longitude || acc.x);
-
-            if (!isNaN(lat) && !isNaN(lng)) {
-                const loc = acc.site || acc.address || "none";
-                const type = acc.type || acc.accident_type || "A2";
-                const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0066ff';
-
-                window.accidentPoints.push({ lat: lat, lng: lng, type: type });
-
-                const marker = L.marker([lat, lng], {
-                    icon: L.divIcon({
-                        html: `<div style="width: 14px; height: 14px; background-color: ${color}; border: 2px solid #fff; border-radius: 50%; opacity: 0.9; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
-                        className: '',
-                        iconSize: [14, 14],
-                        iconAnchor: [7, 7]
-                    })
-                });
-
-                marker.bindPopup(`
-                    <div style="font-size:14px; line-height:1.5;">
-                        <b style="color:${color};">${type.includes('A1') ? '⚠️ A1 死亡事故' : 'ℹ️ A2 受傷事故'}</b><br>
-                        <b>地點：</b>${escapeMapText(loc)}<br>
-                    </div>
-                `);
-
-                markerArray.push(marker);
-            }
-        });
-
-        markers.addLayers(markerArray);
+        historicalAreas = window.HistoryAreas.group(accidents);
+        window.historyExcludedCount=accidents.length-historicalAreas.reduce((n,a)=>n+a.count,0);
+        window.accidentPoints = historicalAreas.filter(area=>area.eligible);
+        renderHistoricalAreas();
 
         setDataState('historyState', `歷史紀錄 ${accidents.length.toLocaleString()} 筆`, 'ready');
     } catch (err) {
@@ -192,6 +153,21 @@ async function loadAccidentData() {
         setDataState('historyState', '歷史資料載入失敗', 'error');
     }
 }
+
+function renderHistoricalAreas() {
+    if(!markers)return;
+    markers.clearLayers();
+    const showAll=document.getElementById('historyView')?.value==='all';
+    const visible=historicalAreas.filter(area=>showAll||area.eligible);
+    markers.addLayers(visible.map(area=>{
+        const marker=L.marker([area.lat,area.lng],{title:`歷史紀錄 ${area.count} 筆`,icon:L.divIcon({className:area.eligible?'history-pin':'history-pin muted',html:`<span>${area.count}</span>`,iconSize:[30,30],iconAnchor:[15,15]})});
+        marker.bindPopup(`<article class="area-card"><small>歷史資料 · ${area.eligible?'重點區域':'一般區域'}</small><h3>${area.count} 筆原始紀錄</h3><p>${escapeMapText(area.site)}</p><p>A1 ${area.a1} 筆 · A2 ${area.a2} 筆</p><p class="legend-note">錨點周圍 50 公尺彙整，至少 5 筆列為重點；缺少日期與事件 ID，無法計算事故機率。</p></article>`,{maxWidth:270});
+        return marker;
+    }));
+    const summary=document.getElementById('areaSummary');
+    if(summary)summary.textContent=`顯示 ${visible.length} 個區域 · 警示 ${window.accidentPoints.length} 個重點區域；${window.historyExcludedCount||0} 筆座標超出試行範圍，暫不顯示。`;
+}
+document.getElementById('historyView')?.addEventListener('change',renderHistoricalAreas);
 
 function setDataState(id, text, state) {
     const element = document.getElementById(id);
@@ -230,12 +206,7 @@ async function loadUserReports() {
                 });
 
                 const reportMarker = L.marker([rLat, rLng], {
-                    icon: L.divIcon({
-                        html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.4);">!</div>`,
-                        className: '',
-                        iconSize: [26, 26],
-                        iconAnchor: [13, 13]
-                    })
+                    icon: window.reportMarkerIcon(), title:'民眾通報：'+rType
                 });
 
                 reportMarker.reportId = reportId;
