@@ -12,6 +12,23 @@
             html:`<span class="marker-number">${area.count}</span><span class="marker-type">${severity.tag}</span>`,
             iconSize:[44,44],iconAnchor:[22,22]});
     };
+    root.keepHistoryPopupVisible = function(marker) {
+        marker.on('popupopen',({popup})=>{
+            const article=popup.getElement()?.querySelector('.area-card');
+            if(!article)return;
+            const collapseLegend=()=>{
+                if(root.matchMedia?.('(max-width:768px)').matches) {
+                    const legend=document.getElementById('map-legend');
+                    if(legend)legend.open=false;
+                }
+            };
+            collapseLegend();
+            // Keep the DOM node so update() does not reset an expanded <details>.
+            popup.setContent(article);
+            const details=article.querySelector('.area-explanation');
+            if(details)details.ontoggle=()=>{collapseLegend();popup.update();};
+        });
+    };
     root.createReportLayer = function() {
         if (group) return group;
         group = L.markerClusterGroup({

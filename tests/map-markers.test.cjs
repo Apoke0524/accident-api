@@ -40,6 +40,13 @@ test('unknown records cannot be presented as exclusively A2',()=>{
     const cluster=s.options().iconCreateFunction({getAllChildMarkers:()=>[history(8,0,2)]});
     assert.match(cluster.className,/unclassified/);
 });
+test('expanding history help repositions the popup while retaining the live details node',()=>{
+    const s=setup(),details={open:true};
+    const article={querySelector:()=>details};let handler,content,updates=0;
+    s.root.keepHistoryPopupVisible({on(event,fn){assert.equal(event,'popupopen');handler=fn;}});
+    handler({popup:{getElement:()=>({querySelector:()=>article}),setContent:node=>content=node,update:()=>updates++}});
+    assert.equal(content,article);details.ontoggle();assert.equal(updates,1);assert.equal(details.open,true);
+});
 test('mixed clusters keep raw history records distinct from report counts',()=>{
     const s=setup();s.root.createReportLayer();
     const icon=s.options().iconCreateFunction({getAllChildMarkers:()=>[history(8),history(5),report(1),report(2)]});
