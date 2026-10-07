@@ -19,7 +19,7 @@
 - 列表、歷史資料與照片仍可公開讀取；新增／解除須登入，解除只允許通報本人。列表只提供 `canResolve`，不公開使用者 ID、Email 或 Session。
 - 新通報存 `auth_reports`，舊通報保留在 `user_reports`；列表及圖片合併讀取。兩表共用既有 ID sequence，避免整数 ID 重疊。旧 Java API 的固定 `user_reports` CRUD 无法删除新表的登入者通報。這不是關閉舊 API，也不代表舊通報已完成治理。
 - POST／DELETE 必須有允許的 Origin；CORS 本身不當成身份驗證。相同照片請求去重包含登入者身份，別人不能重放成自己的通報。
-- 前端使用同源 `/api`。Vercel 設定 API rewrite 到 Worker，保持 Cookie 為第一方；正式站尚未發布，分支有登入保護，不能宣稱已驗證正式 Vercel 的 OAuth 回呼。
+- 前端使用同源 `/api`。Vercel 設定 API rewrite 到 Worker，保持 Cookie 為第一方；2026-10-07 已發布正式站並實測 Google 回呼、Email 登入及 Session 撤銷。正式回呼為 `https://accident-api.vercel.app/api/auth/callback/google`，Worker 的 ALLOWED_ORIGINS 含該站精確 HTTPS Origin。
 
 ## 語音與驗證
 
@@ -39,7 +39,7 @@
 
 ## 資料庫帳號搬移
 
-新版只有 Cloudflare Worker 作為後端，不需要建立 Render。以下 Render 步驟僅適用於仍服務舊正式前端的過渡 API；新建的多餘 Render 已停用。正式站切換新版並驗證 OAuth 回呼、Cookie、通報與照片後，再停用舊 API。
+新版只有 Cloudflare Worker 作為後端，不需要建立 Render。2026-10-07 正式站切換與驗證完成，新舊 Render 均已 Suspend；設定保留、未刪服務。以下 Render 步驟是先前過渡 API 的搬移紀錄與回復參考，不是現行部署必要步驟。
 
 完整 PostgreSQL 備份／還原會保留登入表、密碼雜湊、Session、設定、通報、索引／外鍵與流水號；只匯出 CSV 不足以維持這些契約。切換前核對每張表完整內容、欄位／預設值與流水號狀態，保留原庫及私密加密備份，不能把資料或帳密放入 Git。
 

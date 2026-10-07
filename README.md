@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `4a60d94`。新版後端使用 Cloudflare Worker，資料存 Neon、照片存 KV，歷史資料以靜態版本供應；不依賴 Render。Neon 已搬至專案專用帳號，多餘的新 Render 已停用。尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
+正式版本 **v0.1.0：無 AI 基礎版**，已將 `fix/urgent-runtime-errors` 合併至 `main`，並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。Cloudflare 後端功能版本 `4a60d94`；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
 
 ## 看版本與進度
 
@@ -10,13 +10,13 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 |---|---|
 | [Cloudflare 公開預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) | Neon、KV 圖片、靜態歷史資料已接通並實測 |
 | [Vercel 分支預覽](https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app/) | 部署成功；需 Vercel 登入 |
-| [Vercel 正式站](https://accident-api.vercel.app/) | 仍是先前版本；工作分支 push 不等於正式站更新 |
-| [PR #1](https://github.com/Apoke0524/accident-api/pull/1) | 改版與驗證範圍 |
+| [Vercel 正式站](https://accident-api.vercel.app/) | v0.1.0 已發布，main 正式部署與同源 Cloudflare API 已驗證 |
+| [PR #1](https://github.com/Apoke0524/accident-api/pull/1) | 已合併，保留改版與驗證歷史 |
 | [分步方案與進度表](docs/分步改版方案與進度表.md) | 原步驟編號、提交、驗證、部署、限制與下一步 |
 
 ## 版本 README
 
-最新交付：[2026-10-07 Cloudflare 主線與多餘 Render 停用](docs/releases/2026-10-07-cloudflare-primary/README.md)；前輪：[Neon 帳號搬移](docs/releases/2026-10-07-neon-account-migration/README.md)、[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
+最新交付：[v0.1.0 正式發布與驗收](docs/releases/v0.1.0/README.md)；前輪：[Cloudflare 主線確認](docs/releases/2026-10-07-cloudflare-primary/README.md)、[Neon 帳號搬移](docs/releases/2026-10-07-neon-account-migration/README.md)、[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。各日期 README 保留當時狀態，現況以本頁與最新版本紀錄為準。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -49,7 +49,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 前端使用 HTML／CSS／原生 JavaScript、Leaflet、MapLibre GL、OpenFreeMap、Leaflet Routing Machine。
 目前通報服務在 [workers/api](workers/api)，使用 TypeScript、Cloudflare Workers／KV 與 Neon PostgreSQL。
-Java 17／JDK HttpServer／JDBC／Maven 保留作課程原始實作與相容性參考。舊 Render 僅供尚未更新的 Vercel 正式前端使用，待正式站切換並驗證後停用；新 Render 已停用，不是新版必要服務。
+Java 17／JDK HttpServer／JDBC／Maven 保留作課程原始實作與相容性參考。新舊 Render 均已 Suspend，服務設定保留供回復；正式 Vercel 的 `/api` rewrite 直接指向 Cloudflare Worker。
 
 歷史供應使用 [data/manifest.json](data/manifest.json) 與具版本 JSON；不是透過 Worker 的 /api/accidents 提供。
 
@@ -71,12 +71,12 @@ Java 17／JDK HttpServer／JDBC／Maven 保留作課程原始實作與相容性�
 
 本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存指定 Cloudflare Secret／Render 私密環境變數，不放 Git、前端、README 或日誌；資料庫備份在 Git 外，以 Windows CurrentUser DPAPI 加密，私人照片備份不提交。
 
-新版 Worker 公開讀取、登入後寫入、僅本人解除新通報。舊 Java 的舊表公開寫入仍存在，舊通報及完整治理仍待 PRD；CORS 不是身分認證。Neon 仍可能冷啟動；單次列表約 0.75 秒不是受控閒置對照或延遲保證。
+新版 Worker 公開讀取、登入後寫入、僅本人解除新通報。舊 Java 的公開寫入程式仍保留，但 Render 已停用；若恢復舊服務，必須重新處理身份與資料相容性。舊通報及完整治理仍待 PRD；CORS 不是身分認證。Neon 仍可能冷啟動；單次請求時間不是受控閒置對照或延遲保證。
 
 舊 Java 尚不能直接讀新 KV 圖，全面退回舊 API 前須補相容讀圖。Android／iPhone、實車、背景／鎖屏 GPS 尚未驗收。
 
 ## 下一步與推送紀錄
 
-本輪確認 Cloudflare 是新版唯一後端並停用多餘的新 Render；Neon 搬移與 Cloudflare 連線切換維持正常。下一個發布項目是把 Vercel 正式站切換新版、核對正式 OAuth 回呼與 Cookie／通報／圖片／靜態歷史資料，再停用舊 Render；目前尚未發布 main。各平台帳號仍見版本 README。Email 驗證／密碼重設、通報治理、Cloudflare／Google OAuth 管理權移轉、官方歷史候選與警示門檻、實機驗收仍待完成。
+本輪已合併 main、發布 Vercel 正式站，完成正式 Google 回呼、Cookie／通報／圖片／私人設定／歷史資料與手機尺寸驗證，並停用原 Render。合併提交 `33147c6` 的 CI 共 76 項通過；發布文件隨後更新。各平台帳號見 [v0.1.0 README](docs/releases/v0.1.0/README.md)。Email 驗證／密碼重設、通報治理、Cloudflare／Google OAuth 管理權移轉、官方歷史候選與警示門檻、Android／iPhone 實機騎乘驗收仍待完成。
 
 每次 push 同步進度表與對應版本 README，對話列「改了什麼／驗證結果／目前步驟與下一步／部署在哪裡」。未來 PRD 再共同討論替代路線、通報治理、出發前路線暴露風險與騎乘後行為／AI 評分；日間／夜間模式延後。
