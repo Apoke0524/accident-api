@@ -207,7 +207,7 @@ async function loadUserReports() {
 
                 reportMarker.reportId = reportId;
 
-                const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker);
+                const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker,report.canResolve===true);
                 reportMarker.bindPopup(popup, {maxWidth:280});
                 reportMarker.addTo(window.userReportLayer);
 

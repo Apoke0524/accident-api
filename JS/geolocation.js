@@ -361,4 +361,16 @@ function startTracking() {
 requestWakeLock();
 if (typeof loadAccidentData === 'function') loadAccidentData();
 window.startTracking = startTracking;
+window.stopTracking=function(){
+    gpsGeneration++;
+    if(gpsWatchId!==null)navigator.geolocation?.clearWatch(gpsWatchId);
+    if(gpsStatusTimer!==null)clearInterval(gpsStatusTimer);
+    gpsWatchId=null;gpsStatusTimer=null;lastGpsTime=0;latestPosition=null;
+    currentSpeed=0;currentLat=0;currentLng=0;
+    if(typeof userMarker!=='undefined'&&userMarker){userMarker.remove();userMarker=null;}
+    Promise.resolve(wakeLock?.release?.()).catch(()=>{});wakeLock=null;
+    setLocationAppearance('idle','定位未啟用');
+    const status=document.getElementById('statusText');if(status)status.textContent='瀏覽地圖 · 語音預警暫停';
+    const button=document.getElementById('enableLocationBtn');if(button){button.textContent='啟用';button.setAttribute?.('aria-label','啟用定位');}
+};
 document.getElementById('enableLocationBtn')?.addEventListener('click', startTracking);

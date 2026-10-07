@@ -1,0 +1,38 @@
+// Isolated UI review: all accounts/reports live only in this process's PostgreSQL.
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {randomBytes} from 'node:crypto';
+import {drizzle} from 'drizzle-orm/pglite';
+import {prepareDatabase} from '../tests/fixtures';
+import {createApp,type Database} from '../src/index';
+import {createAuthWithDatabase} from '../src/auth';
+import * as schema from '../src/auth-schema';
+
+const pg=await prepareDatabase(),db=drizzle(pg,{schema});
+const store:Database={query:async(text,values=[])=> (await pg.query<Record<string,unknown>>(text,values)).rows};
+const app=createApp(()=>store,(env,request,store)=>createAuthWithDatabase(env,request,store,db));
+const photos=new Map<string,ArrayBuffer>();
+const env={AUTH_SECRET:randomBytes(48).toString('base64url'),DATABASE_URL:'isolated',ALLOWED_ORIGINS:'http://127.0.0.1:8765',IMAGES:{put:async(key:string,value:ArrayBuffer|ArrayBufferView)=>{photos.set(key,new Uint8Array(value as ArrayBuffer).buffer);},get:async(key:string)=>photos.get(key)||null}};
+const root=resolve(fileURLToPath(new URL('../public-preview/',import.meta.url)));
+const types:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.mp3':'audio/mpeg','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
+const server=createServer(async(req,res)=>{
+    try{
+        const url=new URL(req.url||'/','http://127.0.0.1:8765');
+        if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/health')){
+            const chunks:Buffer[]=[];for await(const chunk of req)chunks.push(Buffer.from(chunk));
+            const headers=new Headers();for(const [key,value]of Object.entries(req.headers))if(value)headers.set(key,Array.isArray(value)?value.join(','):value);
+            const body=Buffer.concat(chunks);
+            const response=await app.fetch(new Request(url,{method:req.method,headers,...(body.length?{body}:{}),duplex:'half'} as RequestInit),env);
+            res.statusCode=response.status;response.headers.forEach((value,key)=>res.setHeader(key,value));res.end(Buffer.from(await response.arrayBuffer()));
+        }else{
+            const file=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+            if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+            res.setHeader('Content-Type',types[extname(file)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');res.end(await readFile(file));
+        }
+    }catch{res.writeHead(404).end('Unavailable');}
+});
+server.listen(8765,'127.0.0.1',()=>console.log('Isolated auth review: http://127.0.0.1:8765/ (no production credentials or writes)'));
+async function stop(){server.close();await pg.close();process.exit(0);}
+process.on('SIGINT',stop);process.on('SIGTERM',stop);

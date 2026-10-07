@@ -1,3 +1,4 @@
+import {fixtureAuth,writeHeaders,prepareDatabase} from './fixtures';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
@@ -5,15 +6,14 @@ import {readFile} from 'node:fs/promises';
 import {createApp, type Database} from '../src/index';
 
 test('Worker preserves CRUD and legacy image contracts against isolated PostgreSQL', async () => {
-    const pg = new PGlite();
+    const pg = await prepareDatabase();
     try {
-        await pg.exec('CREATE TABLE user_reports (id SERIAL PRIMARY KEY, accident_type TEXT, location_name TEXT, situation TEXT, description TEXT, image_url TEXT, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION)');
         await pg.exec(await readFile(new URL('../migrations/001-binary-photos.sql',import.meta.url),'utf8'));
         const store: Database = { query:async (text, values=[]) => (await pg.query<Record<string, unknown>>(text, values)).rows };
-        const app = createApp(()=>store);
+        const app = createApp(()=>store,fixtureAuth);
         const call = (path:string, init?:RequestInit)=>app.fetch(new Request('https://worker.test'+path, init), {});
         const payload = {type:'施工',latitude:22.73,longitude:120.28,description:"quoted '<script>'",imageUrl:'data:image/jpeg;base64,/9j/'};
-        const saved = await call('/api/reports', {method:'POST',body:JSON.stringify(payload)});
+        const saved = await call('/api/reports', {method:'POST',headers:writeHeaders,body:JSON.stringify(payload)});
         assert.equal(saved.status,200);
         const {id} = await saved.json() as {id:number};
         assert.ok(id>0);
@@ -22,13 +22,13 @@ test('Worker preserves CRUD and legacy image contracts against isolated PostgreS
         assert.equal(listed[0].description,payload.description);
         assert.equal('imageUrl' in listed[0],false);
         assert.deepEqual(await (await call('/api/reports?id='+id)).json(),{imageUrl:payload.imageUrl});
-        assert.equal((await call('/api/reports/'+id,{method:'DELETE'})).status,200);
+        assert.equal((await call('/api/reports/'+id,{method:'DELETE',headers:writeHeaders})).status,200);
         assert.equal((await call('/api/reports?id='+id)).status,404);
-        assert.equal((await call('/api/reports/'+id,{method:'DELETE'})).status,404);
+        assert.equal((await call('/api/reports/'+id,{method:'DELETE',headers:writeHeaders})).status,404);
         assert.equal((await call('/api/reports?id=1x')).status,400);
-        assert.equal((await call('/api/reports',{method:'POST',body:JSON.stringify({...payload,latitude:'22'})})).status,400);
-        assert.equal((await call('/api/reports',{method:'POST',body:'{bad'})).status,400);
-        assert.equal((await call('/api/reports',{method:'POST',body:JSON.stringify({...payload,imageUrl:'javascript:alert(1)'})})).status,400);
+        assert.equal((await call('/api/reports',{method:'POST',headers:writeHeaders,body:JSON.stringify({...payload,latitude:'22'})})).status,400);
+        assert.equal((await call('/api/reports',{method:'POST',headers:writeHeaders,body:'{bad'})).status,400);
+        assert.equal((await call('/api/reports',{method:'POST',headers:writeHeaders,body:JSON.stringify({...payload,imageUrl:'javascript:alert(1)'})})).status,400);
     } finally { await pg.close(); }
 });
 
@@ -42,11 +42,11 @@ test('failed database or missing configuration cannot return success', async () 
 });
 
 test('CORS allows only configured frontends and over-limit bodies are rejected', async () => {
-    const app = createApp(()=>({query:async()=>[]}));
+    const app = createApp(()=>({query:async()=>[]}),fixtureAuth);
     const response = await app.fetch(new Request('https://worker.test/api/reports',{method:'OPTIONS',headers:{Origin:'https://accident-api.vercel.app'}}),{});
     assert.equal(response.status,204);
     assert.equal(response.headers.get('Access-Control-Allow-Origin'),'https://accident-api.vercel.app');
     assert.equal((await app.fetch(new Request('https://worker.test/api/reports',{headers:{Origin:'https://evil.test'}}),{})).status,403);
-    const huge = new Request('https://worker.test/api/reports',{method:'POST',body:'x',headers:{'Content-Length':String(6*1024*1024)}});
+    const huge = new Request('https://worker.test/api/reports',{method:'POST',body:'x',headers:{...writeHeaders,'Content-Length':String(6*1024*1024)}});
     assert.equal((await app.fetch(huge,{})).status,413);
 });

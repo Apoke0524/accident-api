@@ -18,34 +18,44 @@
 
 <body style="margin: 0; overflow: hidden; background: #222;">
     
-    <div id="splash-screen"> 
-        <div class="splash-text-group">
-            <h1 class="splash-title">機車道路風險<br class="title-break">即時語音警示系統</h1>
-            <p class="splash-subtitle">SYSTEM INITIALIZING...</p>
-            
-            <div class="splash-voice-group">
-                <label for="splashVoiceSelect">請選擇語音：</label>
-                <select id="splashVoiceSelect" class="splash-voice-select">
-                    <option value="zh" selected>國語 (標準)</option>
-                    <option value="tw">台語 (在地)</option>
-                    <option value="en">English (英文)</option>
-                </select>
+    <section id="splash-screen" class="auth-screen" aria-label="帳號登入">
+        <div class="auth-layout">
+            <div class="auth-intro"><div class="auth-brand"><span aria-hidden="true">↗</span> 高雄機車安全預警</div>
+                <p class="auth-eyebrow">每一段路，都值得安心</p><h1>看見前方的風險，<br>好好抵達。</h1>
+                <p>從歷史事故紀錄到現場通報，<br>讓你的每一趟騎乘，多一份提醒。</p>
+                <div class="auth-route" aria-hidden="true"><i></i><span></span><b></b></div>
+                <small>高雄市試行 · 高雄大學周邊</small>
             </div>
-
-            <div class="splash-btn-group">
-                <button id="startAppBtn" class="splash-start-btn" onclick="forceStartSystem()">
-                    - 點擊開始導航 -
-                </button>
+            <div class="auth-card">
+                <p class="auth-card-kicker">開始你的下一趟旅程</p><h2 id="authTitle">歡迎回來</h2>
+                <p id="authSubtitle">登入帳號，開始使用地圖與語音提醒。</p>
+                <div class="auth-tabs" aria-label="登入或註冊"><button type="button" id="authLoginTab" aria-pressed="true">登入</button><button type="button" id="authRegisterTab" aria-pressed="false">註冊</button></div>
+                <form id="authForm">
+                    <label for="authEmail">Email</label><input id="authEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" maxlength="254" required>
+                    <div class="auth-password-label"><label for="authPassword">密碼</label><button id="forgotPasswordBtn" type="button">忘記密碼？</button></div>
+                    <div class="auth-password-field"><input id="authPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required><button id="togglePasswordBtn" type="button" aria-label="顯示密碼" aria-pressed="false">顯示</button></div>
+                    <p id="passwordHint" class="auth-hint" hidden>請使用 12–128 字元的密碼。</p>
+                    <div id="confirmPasswordGroup" hidden><label for="authPasswordConfirm">確認密碼</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" maxlength="128"></div>
+                    <p id="authMessage" role="status" aria-live="polite"></p>
+                    <button id="authSubmitBtn" class="auth-primary" type="submit">登入並開啟地圖</button>
+                </form>
+                <div id="authContinue" hidden><p id="authCurrentName"></p><button type="button" id="continueAccountBtn" class="auth-primary">繼續使用・啟用語音</button><button type="button" id="switchAccountBtn" class="auth-text-button">切換帳號</button></div>
+                <div class="auth-divider"><span>或</span></div>
+                <button type="button" id="googleLoginBtn" class="auth-google" disabled><span aria-hidden="true">G</span> 使用 Google 登入</button>
+                <p id="googleHint" class="auth-hint">正在確認 Google 登入…</p>
+                <label class="auth-voice-label" for="splashVoiceSelect">語音提醒</label><select id="splashVoiceSelect"><option value="zh">國語</option><option value="tw">台語</option><option value="en">English</option></select>
+                <p class="auth-footnote">登入成功後開啟地圖；定位由你另外啟用。</p>
+                <div id="forgotPasswordNote" class="auth-forgot-note" hidden role="status">忘記密碼功能尚未開放，目前不會寄送驗證信。若原本使用 Google，請選擇 Google 登入。</div>
             </div>
         </div>
-    </div>
-    
+    </section>
+
     <div id="main-app" style="visibility: hidden; pointer-events: none; opacity: 0; transition: opacity 0.5s ease;">
         
     <div id="status" data-location-state="idle"><div class="location-topline"><span class="location-dot" aria-hidden="true"></span><strong id="statusHeading">定位未啟用</strong><button id="enableLocationBtn" type="button">啟用</button></div>
         <span id="statusText" aria-live="polite">瀏覽地圖 · 語音預警暫停</span><div class="location-actions"><details><summary>定位說明</summary><p id="locationHint">點「啟用」後，請在瀏覽器允許此網站取得位置。需要系統定位服務與 GPS 訊號；未取得有效位置時仍可瀏覽與手動選點通報。定位亦用於向 Open-Meteo 取得附近天氣。</p></details></div></div>
     <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
-    <div id="map"></div> 
+    <div id="map"></div><div id="accountBar"><span id="accountName"></span><button id="logoutBtn" type="button">登出</button><button id="enableVoiceBtn" type="button" hidden>啟用語音</button></div>
     <details id="map-legend" open>
         <summary>圖層與資料說明</summary>
         <div class="severity-legend"><span><i class="legend-dot a1-dot"></i>含死亡紀錄 A1</span><span><i class="legend-dot history-dot"></i>受傷等紀錄 A2</span><span><i class="legend-dot report-dot"></i>民眾通報</span></div>
@@ -202,6 +212,7 @@
     <script src="JS/photoProcessing.js"></script>
     <script src="JS/reportTransport.js"></script>
     <script src="JS/reportForm.js"></script>
-    <script src="JS/splashScreen.js"></script> 
+    <script src="JS/splashScreen.js"></script>
+    <script src="JS/auth.js"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 import { neon } from '@neondatabase/serverless';
 import {imageKey, saveMultipart, type ImageStore} from './photos';
+import {createAuth,type AuthFactory} from './auth';
 
-export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore }
+export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
 export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -59,7 +60,7 @@ export function reportId(value: string): number {
     return Number(value);
 }
 
-export function createApp(connect: (env: Env) => Database = database) {
+export function createApp(connect: (env: Env) => Database = database,authFactory:AuthFactory=createAuth) {
     return {
         async fetch(request: Request, env: Env): Promise<Response> {
             const origin = request.headers.get('Origin');
@@ -75,6 +76,18 @@ export function createApp(connect: (env: Env) => Database = database) {
             }
             try {
                 const url = new URL(request.url);
+                if(url.pathname==='/api/auth/config'&&request.method==='GET')return json({
+                    emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:false});
+                if(url.pathname.startsWith('/api/auth/')) {
+                    if(!/^\/api\/auth\/(?:sign-up\/email|sign-in\/email|sign-in\/social|get-session|sign-out|callback\/google)$/.test(url.pathname))return json({error:'feature_not_available'},501);
+                    if(request.method==='POST'&&(!origin||!allowed.includes(origin)))return json({error:'origin_required'},403);
+                    await limitedBody(request.clone(),16*1024);
+                    const response=await authFactory(env,request,connect(env)).handler(request);
+                    const authHeaders=new Headers(response.headers);
+                    authHeaders.set('Cache-Control','no-store');authHeaders.set('X-Content-Type-Options','nosniff');
+                    // Passwords and authentication responses are never written to logs.
+                    return new Response(response.body,{status:response.status,headers:authHeaders});
+                }
                 if (url.pathname === '/health/ready' && request.method === 'GET') {
                     await connect(env).query('SELECT 1 AS ready');
                     return json({status:'ready',database:'reachable',photos:env.IMAGES?'configured':'unconfigured',version:env.SOURCE_VERSION||'development'});
@@ -86,7 +99,7 @@ export function createApp(connect: (env: Env) => Database = database) {
                     const key = url.pathname.slice('/api/images/'.length);
                     if (!imageKey.test(key)) return json({error:'not_found'},404);
                     if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
-                    const rows = await connect(env).query('SELECT id FROM user_reports WHERE photo_key = $1 LIMIT 1',['kv:'+key]);
+                    const rows = await connect(env).query('SELECT id FROM auth_reports WHERE photo_key = $1 UNION ALL SELECT id FROM user_reports WHERE photo_key = $1 LIMIT 1',['kv:'+key]);
                     if (!rows.length) return json({error:'not_found'},404);
                     let bytes: ArrayBuffer | null;
                     try {bytes = await env.IMAGES.get(key,'arrayBuffer');} catch {throw new HttpError(503,'image_storage_unavailable');}
@@ -98,31 +111,39 @@ export function createApp(connect: (env: Env) => Database = database) {
                 const store = connect(env);
                 if (request.method === 'GET' && !url.pathname.startsWith('/api/reports/')) {
                     if (url.searchParams.has('id')) {
-                        const rows = await store.query('SELECT image_url, photo_key FROM user_reports WHERE id = $1', [reportId(url.searchParams.get('id')!)]);
+                        const rows = await store.query('SELECT image_url, photo_key FROM auth_reports WHERE id = $1 UNION ALL SELECT image_url, photo_key FROM user_reports WHERE id = $1', [reportId(url.searchParams.get('id')!)]);
                         if (!rows.length) return json({error:'report_not_found'}, 404);
                         const reference = String(rows[0].photo_key || rows[0].image_url || '');
                         return json({imageUrl:reference.startsWith('kv:') ? '/api/images/'+reference.slice(3) : reference});
                     }
-                    const rows = await store.query('SELECT id, accident_type AS type, description, latitude, longitude FROM user_reports ORDER BY id DESC');
-                    return json(rows.map(row=>({...row, latitude:Number(row.latitude), longitude:Number(row.longitude)})));
+                    const identity=request.headers.has('Cookie')?await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}}):null;
+                    const rows = await store.query('SELECT id, accident_type AS type, description, latitude, longitude, user_id FROM auth_reports UNION ALL SELECT id, accident_type AS type, description, latitude, longitude, NULL::text AS user_id FROM user_reports ORDER BY id DESC');
+                    return json(rows.map(({user_id,...row})=>({...row,canResolve:Boolean(identity&&user_id===identity.user.id),latitude:Number(row.latitude),longitude:Number(row.longitude)})));
                 }
+                if(!['POST','DELETE'].includes(request.method)){headers.set('Allow','GET, POST, DELETE, OPTIONS');return json({error:'method_not_allowed'},405);}
+                if(!origin||!allowed.includes(origin))return json({error:'origin_required'},403);
+                const identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                if(!identity)return json({error:'sign_in_required'},401);
                 if (request.method === 'POST' && url.pathname === '/api/reports') {
                     if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
                         if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
-                        return json(await saveMultipart(request,store,env.IMAGES));
+                        return json(await saveMultipart(request,store,env.IMAGES,identity.user.id));
                     }
                     let value: unknown;
                     try { value = JSON.parse(new TextDecoder().decode(await limitedBody(request))); }
                     catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'invalid_report_request'); }
                     const body = reportBody(value);
-                    const rows = await store.query('INSERT INTO user_reports (accident_type, location_name, situation, description, image_url, latitude, longitude) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
-                        [body.type, body.location, body.situation, body.description, body.imageUrl, body.latitude, body.longitude]);
+                    const rows = await store.query('INSERT INTO auth_reports (accident_type, location_name, situation, description, image_url, latitude, longitude, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
+                        [body.type, body.location, body.situation, body.description, body.imageUrl, body.latitude, body.longitude,identity.user.id]);
                     if (!rows.length || !Number.isInteger(rows[0].id) || (rows[0].id as number) <= 0) throw new HttpError(503, 'report_not_saved');
                     return json({status:'success', id:rows[0].id});
                 }
                 if (request.method === 'DELETE' && url.pathname.startsWith('/api/reports/')) {
-                    const rows = await store.query('DELETE FROM user_reports WHERE id = $1 RETURNING id', [reportId(url.pathname.split('/').pop()!)]);
-                    return rows.length ? json({status:'deleted'}) : json({error:'report_not_found'}, 404);
+                    const id=reportId(url.pathname.split('/').pop()!);
+                    const rows = await store.query('DELETE FROM auth_reports WHERE id = $1 AND user_id = $2 RETURNING id', [id,identity.user.id]);
+                    if(rows.length)return json({status:'deleted'});
+                    const exists=await store.query('SELECT id FROM auth_reports WHERE id=$1 UNION ALL SELECT id FROM user_reports WHERE id=$1',[id]);
+                    return json({error:exists.length?'report_not_owned':'report_not_found'},exists.length?403:404);
                 }
                 headers.set('Allow', 'GET, POST, DELETE, OPTIONS');
                 return json({error:'method_not_allowed'}, 405);

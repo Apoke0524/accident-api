@@ -206,7 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const apiResponse = await window.ReportTransport.send(API_BASE_URL, payload, prepared);
 
-            if (!apiResponse.ok) throw new Error(apiResponse.status === 413 ? '照片過大，請使用較小的照片。' : '儲存失敗，通報尚未寫入。');
+            if (!apiResponse.ok) throw new Error(apiResponse.status === 401 ? '登入已過期，請重新登入；目前表單已保留。' : apiResponse.status === 413 ? '照片過大，請使用較小的照片。' : '儲存失敗，通報尚未寫入。');
             const savedReport = await apiResponse.json();
             if (!Number.isInteger(savedReport.id) || savedReport.id <= 0) throw new Error('伺服器未回傳通報 ID，請重新整理確認結果。');
 
@@ -233,7 +233,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!window.userReportLayer) window.userReportLayer = window.createReportLayer().addTo(map);
             newMarker.addTo(window.userReportLayer);
             
-            const newPopupDom = window.createBeautifulPopup(savedReport.id, payload.type, payload.description, payload.imageUrl, newMarker);
+            const newPopupDom = window.createBeautifulPopup(savedReport.id, payload.type, payload.description, payload.imageUrl, newMarker,true);
             newMarker.bindPopup(newPopupDom, { maxWidth: 260 });
              
             map.setView([finalLat, finalLng], 17, {animate:false});

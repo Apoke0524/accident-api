@@ -9,7 +9,7 @@ export async function hash(bytes: Uint8Array): Promise<string> {
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b=>b.toString(16).padStart(2,'0')).join('');
 }
 
-export async function saveMultipart(request: Request, store: Database, images: ImageStore) {
+export async function saveMultipart(request: Request, store: Database, images: ImageStore,userId:string) {
     const bytes = await limitedBody(request, 600 * 1024);
     let form: FormData;
     try { form = await new Response(bytes as BodyInit, {headers:{'Content-Type':request.headers.get('Content-Type')!}}).formData(); }
@@ -29,10 +29,10 @@ export async function saveMultipart(request: Request, store: Database, images: I
         if (photo.length < 4 || photo[0] !== 255 || photo[1] !== 216 || photo[2] !== 255 || photo.at(-2) !== 255 || photo.at(-1) !== 217) throw new HttpError(400, 'invalid_image');
     }
     const photoHash = photo ? await hash(photo) : '';
-    const digest = await hash(new TextEncoder().encode(JSON.stringify(body)+photoHash));
-    const existing = await store.query('SELECT id, request_hash FROM user_reports WHERE request_key = $1', [key]);
+    const digest = await hash(new TextEncoder().encode(userId+JSON.stringify(body)+photoHash));
+    const existing = await store.query('SELECT id, request_hash, user_id FROM auth_reports WHERE request_key = $1', [key]);
     if (existing.length) {
-        if (existing[0].request_hash !== digest) throw new HttpError(409, 'request_key_conflict');
+        if (existing[0].request_hash !== digest||existing[0].user_id!==userId) throw new HttpError(409, 'request_key_conflict');
         return {status:'success', id:existing[0].id, replayed:true};
     }
     const reference = photo ? `kv:${key}-${photoHash}.jpg` : '';
@@ -41,8 +41,8 @@ export async function saveMultipart(request: Request, store: Database, images: I
         catch { throw new HttpError(503,'image_storage_unavailable'); }
     }
     // An ambiguous database timeout may have committed. Keep the image for retry/reconciliation.
-    const rows = await store.query('INSERT INTO user_reports (accident_type, location_name, situation, description, photo_key, latitude, longitude, request_key, request_hash, image_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,\'\') ON CONFLICT (request_key) DO UPDATE SET request_key = EXCLUDED.request_key WHERE user_reports.request_hash = EXCLUDED.request_hash RETURNING id',
-        [body.type,body.location,body.situation,body.description,reference,body.latitude,body.longitude,key,digest]);
+    const rows = await store.query('INSERT INTO auth_reports (accident_type, location_name, situation, description, photo_key, latitude, longitude, request_key, request_hash, image_url, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,\'\',$10) ON CONFLICT (request_key) DO UPDATE SET request_key = EXCLUDED.request_key WHERE auth_reports.request_hash = EXCLUDED.request_hash AND auth_reports.user_id = EXCLUDED.user_id RETURNING id',
+        [body.type,body.location,body.situation,body.description,reference,body.latitude,body.longitude,key,digest,userId]);
     if (!rows.length) throw new HttpError(409, 'request_key_conflict');
     if (!Number.isInteger(rows[0].id) || Number(rows[0].id) <= 0) throw new HttpError(503, 'report_not_saved');
     return {status:'success', id:rows[0].id};

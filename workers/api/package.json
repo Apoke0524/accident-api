@@ -5,12 +5,15 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "build": "esbuild src/index.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=dist/worker.js && node tools/build-preview.cjs",
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=browser --target=es2022 --external:node:* --outfile=dist/worker.js && node tools/build-preview.cjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@neondatabase/serverless": "1.2.0"
+    "@better-auth/drizzle-adapter": "1.7.7",
+    "@neondatabase/serverless": "1.2.0",
+    "better-auth": "1.7.7",
+    "drizzle-orm": "0.45.3"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
@@ -21,5 +24,8 @@
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "wrangler": "4.147.0"
+  },
+  "overrides": {
+    "sharp": "$sharp"
   }
 }

@@ -1,5 +1,5 @@
 
-window.createBeautifulPopup = function(id, type, description, imageUrl, marker) {
+window.createBeautifulPopup = function(id, type, description, imageUrl, marker,canResolve=false) {
     const popupContent = document.createElement('div');
     popupContent.className = 'report-card';
 
@@ -12,19 +12,27 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
     if (!imageHtml) imageHtml = '<div id="img-box-'+id+'" class="report-photo-placeholder">現場照片載入中…</div>';
     popupContent.innerHTML = '<small class="report-card-kicker">民眾通報</small><h3>'+escapeMapText(type)+'</h3>'+imageHtml+
         '<p>'+(typeof description==='string' && description.trim() ? escapeMapText(description) : '未補充說明')+'</p>'+
-        '<button type="button" class="resolve-btn">狀況已排除・解除通報</button>';
+        (canResolve?'<button type="button" class="resolve-btn">狀況已排除・解除通報</button><button type="button" class="resolve-cancel-btn" hidden>取消解除</button><p class="resolve-note" role="status" hidden></p>':'<small class="report-owner-note">此通報由通報者本人管理；舊通報暫不開放解除。</small>');
 
     // 綁定刪除事件
     const resolveBtn = popupContent.querySelector('.resolve-btn');
-    resolveBtn.addEventListener('click', async () => {
+    const cancelBtn=popupContent.querySelector('.resolve-cancel-btn'),resolveNote=popupContent.querySelector('.resolve-note');
+    let confirming=false;
+    cancelBtn?.addEventListener('click',()=>{confirming=false;cancelBtn.hidden=true;resolveNote.hidden=true;resolveBtn.innerText='狀況已排除・解除通報';});
+    resolveBtn?.addEventListener('click', async () => {
         if (!id) {
             alert("⚠️ 這筆是剛新增的通報！請先「重新整理網頁」同步資料庫後，才能進行刪除。");
             return; 
         }
 
-        if (confirm(`確定要解除這筆「${type}」的狀況並刪除通報嗎？`)) {
+        if(!confirming){
+            confirming=true;resolveBtn.innerText='確認解除這筆通報';cancelBtn.hidden=false;
+            resolveNote.textContent='確認現場狀況已排除後，再按一次解除。';resolveNote.hidden=false;return;
+        }
+        {
             
             resolveBtn.disabled = true;
+            cancelBtn.disabled=true;
             resolveBtn.innerText = "處理中...";
 
             try {
@@ -32,9 +40,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
                     method: "DELETE"
                 });
                 
-                if (!response.ok) {
-                    throw new Error("後端刪除失敗");
-                }
+                if(!response.ok)throw new Error(response.status===401?'登入已過期，請重新登入。':response.status===403?'這筆通報只能由通報者本人解除。':'解除失敗，請稍後重試。');
 
                 map.closePopup();
                 window.userReportedData = window.userReportedData.filter(report => report.id !== id);
@@ -45,9 +51,9 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker) 
                 
             } catch (error) {
                 console.error("刪除錯誤:", error);
-                alert("❌ 刪除失敗，請確認網路連線或伺服器狀態。");
+                resolveNote.hidden=false;resolveNote.textContent=error.message||'解除失敗，請稍後重試。';
                 resolveBtn.disabled = false;
-                resolveBtn.innerText = "✅ 狀況已排除";
+                cancelBtn.disabled=false;resolveBtn.innerText='重試解除';
             }
         }
     });

@@ -3,6 +3,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-06",
   "workers_dev": true,
+  "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "public-preview", "binding": "ASSETS", "run_worker_first": ["/api/*", "/health", "/health/*"] },
   "kv_namespaces": [{ "binding": "IMAGES", "id": "a1ac123152ba4549bcc3fd0e72d87b61" }],
   "vars": { "ALLOWED_ORIGINS": "https://accident-api.vercel.app,https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app", "SOURCE_VERSION": "local-development" }
