@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `4a60d94`。Neon 已搬至專案專用帳號，新 Render 免費服務已部署並驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
+工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `4a60d94`。新版後端使用 Cloudflare Worker，資料存 Neon、照片存 KV，歷史資料以靜態版本供應；不依賴 Render。Neon 已搬至專案專用帳號，多餘的新 Render 已停用。尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
 
 ## 看版本與進度
 
@@ -16,7 +16,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
-最新交付：[2026-10-07 Neon 帳號搬移與 Render 重建](docs/releases/2026-10-07-neon-account-migration/README.md)；前輪：[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
+最新交付：[2026-10-07 Cloudflare 主線與多餘 Render 停用](docs/releases/2026-10-07-cloudflare-primary/README.md)；前輪：[Neon 帳號搬移](docs/releases/2026-10-07-neon-account-migration/README.md)、[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -49,7 +49,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 前端使用 HTML／CSS／原生 JavaScript、Leaflet、MapLibre GL、OpenFreeMap、Leaflet Routing Machine。
 目前通報服務在 [workers/api](workers/api)，使用 TypeScript、Cloudflare Workers／KV 與 Neon PostgreSQL。
-Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性驗證。
+Java 17／JDK HttpServer／JDBC／Maven 保留作課程原始實作與相容性參考。舊 Render 僅供尚未更新的 Vercel 正式前端使用，待正式站切換並驗證後停用；新 Render 已停用，不是新版必要服務。
 
 歷史供應使用 [data/manifest.json](data/manifest.json) 與具版本 JSON；不是透過 Worker 的 /api/accidents 提供。
 
@@ -77,6 +77,6 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 
 ## 下一步與推送紀錄
 
-本輪完成 Neon 搬移、Cloudflare 連線切換與專案帳號的 Render 重建；各平台的實際帳號與剩餘工作見版本 README。接著共同確定 Email 驗證／密碼重設與通報治理規則；Cloudflare／Google OAuth 管理權移轉、官方歷史候選問題列、資料切換、警示門檻與實機驗收仍待完成。
+本輪確認 Cloudflare 是新版唯一後端並停用多餘的新 Render；Neon 搬移與 Cloudflare 連線切換維持正常。下一個發布項目是把 Vercel 正式站切換新版、核對正式 OAuth 回呼與 Cookie／通報／圖片／靜態歷史資料，再停用舊 Render；目前尚未發布 main。各平台帳號仍見版本 README。Email 驗證／密碼重設、通報治理、Cloudflare／Google OAuth 管理權移轉、官方歷史候選與警示門檻、實機驗收仍待完成。
 
 每次 push 同步進度表與對應版本 README，對話列「改了什麼／驗證結果／目前步驟與下一步／部署在哪裡」。未來 PRD 再共同討論替代路線、通報治理、出發前路線暴露風險與騎乘後行為／AI 評分；日間／夜間模式延後。

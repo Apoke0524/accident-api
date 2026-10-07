@@ -1,5 +1,7 @@
 # 專案帳號的 Neon 搬移與 Render 重建
 
+後續架構修正：新版後端只使用 Cloudflare Worker，新 Render 重建屬多餘的過渡操作，已停用，可恢復；原 Render 暫供舊正式站。以下保留搬移當下的驗證紀錄，最新狀態見 [Cloudflare 主線紀錄](../2026-10-07-cloudflare-primary/README.md)。
+
 功能提交：`4a60d94`。工作分支：`fix/urgent-runtime-errors`，未合併 main。
 Cloudflare 公開預覽：[試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)，部署 `92eec65e-ecbf-472b-955c-a1d5bfc29394`。
 
@@ -33,7 +35,7 @@ Cloudflare 公開預覽：[試行站](https://accident-api-pilot.xuanweilin805.w
 |---|---|---|
 | 專案 Gmail | accidentapi.notify@gmail.com | 專案管理帳號已建立；尚未啟用驗證信／重設信寄送 |
 | Neon | 新 Accident 屬專案帳號；原 Accident 留在原帳號 | 完整資料與 schema 已搬移；舊庫保留，沒有刪除或移交舊帳號 |
-| Render | 新服務屬專案帳號；舊服務屬 XW | 新服務已重建、原 API 已切新 Neon，交叉讀寫驗證通過；原服務保留 |
+| Render | 新服務屬專案帳號；舊服務屬 XW | 新服務已停用；原 API 已切新 Neon，暫供舊正式站，待正式站切換新版後停用 |
 | Cloudflare | Worker 與 KV 仍屬原 XW 帳號 | DATABASE_URL 已切新 Neon；帳號／管理權移轉尚未完成 |
 | Google OAuth | accident-api-auth 仍屬 XW 個人 Google 帳號 | OAuth 保留且搬移後登入通過；沒有搬 OAuth 專案或變更密鑰 |
 | GitHub | 私人儲存庫持有人 Apoke0524 | 新 Render 已連 Apoke0524 部署憑證；沒有移交儲存庫或改公開。accidentapinotify 不等於儲存庫持有人 |

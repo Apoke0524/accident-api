@@ -39,6 +39,8 @@
 
 ## 資料庫帳號搬移
 
+新版只有 Cloudflare Worker 作為後端，不需要建立 Render。以下 Render 步驟僅適用於仍服務舊正式前端的過渡 API；新建的多餘 Render 已停用。正式站切換新版並驗證 OAuth 回呼、Cookie、通報與照片後，再停用舊 API。
+
 完整 PostgreSQL 備份／還原會保留登入表、密碼雜湊、Session、設定、通報、索引／外鍵與流水號；只匯出 CSV 不足以維持這些契約。切換前核對每張表完整內容、欄位／預設值與流水號狀態，保留原庫及私密加密備份，不能把資料或帳密放入 Git。
 
 `DATABASE_MAINTENANCE=1` 暫停所有 API 寫入、登入回呼／Session 讀取與私人設定，回 503 和 Retry-After 60；Session 讀取可能續期，亦須暫停。公開通報／照片／健康檢查保留。切換完成設回 0 或移除。此開關只控制 Worker，不會暫停原 Java／其他資料庫寫入者，完整停寫須一併安排。
