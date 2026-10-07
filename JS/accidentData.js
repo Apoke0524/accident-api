@@ -1,7 +1,8 @@
-let markers = null; 
-window.accidentPoints = []; 
-window.userReportedData = []; 
-window.userReportLayer = null; // 💡 民眾通報專屬的「獨立圖層」，防止幽靈標記堆疊
+let markers = null;
+let historicalAreas = [];
+window.accidentPoints = [];
+window.userReportedData = [];
+window.userReportLayer = null; // Shared visual group; report data stays separate.
 
 const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
     <ellipse cx="32" cy="34" rx="14" ry="26" fill="rgba(0,0,0,0.3)" filter="blur(2px)"/>
@@ -20,38 +21,53 @@ const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 6
 const encodedSvg = encodeURIComponent(svgIconString);
 const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
 
-const motoIcon = L.divIcon({ 
+const motoIcon = L.divIcon({
     html: `<div style="
-        width: 56px; height: 56px; 
-        background-image: url('${svgDataUrl}'); 
+        width: 56px; height: 56px;
+        background-image: url('${svgDataUrl}');
         background-size: contain; background-repeat: no-repeat;
-        background-position: center; isolation: isolate; 
+        background-position: center; isolation: isolate;
     "></div>`,
-    className: '', 
-    iconSize: [56, 56],    
+    className: '',
+    iconSize: [56, 56],
     iconAnchor: [28, 28]
 });
 
 window.fetchReportImage = async function(element, reportId, event) {
-    if (event) event.stopPropagation(); 
+    if (event) event.stopPropagation();
     if (element.dataset.loaded === "true") return;
 
     element.innerHTML = '<div style="color: #666; font-size: 13px; padding: 20px 0;">⏳ 正在連線調閱照片...</div>';
 
     try {
-        const res = await fetch(`https://accident-api-6js1.onrender.com/api/reports?id=${reportId}`);
+        const res = await fetch(`${API_BASE_URL}/api/reports?id=${reportId}`, {signal:AbortSignal.timeout(25000)});
+        if (!res.ok) throw new Error(`照片讀取失敗 (${res.status})`);
         const data = await res.json();
 
         if (data.imageUrl && data.imageUrl.length > 20) {
             let imgSrc = data.imageUrl;
-            if (!imgSrc.startsWith("data:image")) {
+            let objectUrl = null;
+            if (/^\/api\/images\/[0-9a-f-]{36}-[0-9a-f]{64}\.jpg$/.test(imgSrc)) {
+                const imageResponse = await fetch(`${API_BASE_URL}${imgSrc}`, {signal:AbortSignal.timeout(25000)});
+                if (!imageResponse.ok) throw new Error(imageResponse.status === 503 ? '照片仍在同步，請稍後重試' : '照片讀取失敗');
+                if (!imageResponse.headers.get('Content-Type')?.startsWith('image/jpeg')) throw new Error('不支援的照片格式');
+                objectUrl = URL.createObjectURL(await imageResponse.blob());
+                imgSrc = objectUrl;
+            } else if (!imgSrc.startsWith("data:image")) {
                 imgSrc = "data:image/jpeg;base64," + imgSrc;
             }
+            if (!objectUrl && !/^data:image\/(?:png|jpe?g|gif|webp);base64,[a-zA-Z0-9+/=\r\n]+$/.test(imgSrc)) throw new Error('不支援的照片格式');
 
-            element.innerHTML = `<img src="${imgSrc}" style="width: 100%; max-height: 250px; object-fit: cover; display: block; border-radius: 12px 12px 0 0;">`;
+            const image = document.createElement('img');
+            image.alt = '民眾通報現場照片';
+            image.style.cssText = 'width:100%;max-height:250px;object-fit:cover;display:block;border-radius:12px 12px 0 0';
+            image.onload = ()=>{element.dataset.loaded='true';if(objectUrl)URL.revokeObjectURL(objectUrl);};
+            image.onerror = ()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);element.dataset.loaded='false';element.textContent='照片無法顯示，請點擊重試';};
+            element.onclick = ()=>{if(element.dataset.loaded!=='true')window.fetchReportImage(element,reportId);};
+            image.src = imgSrc;
+            element.replaceChildren(image);
             element.style.height = "auto";
             element.style.background = "transparent";
-            element.dataset.loaded = "true";
         } else {
             element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">❌ 通報者未附上照片</div>';
             element.dataset.loaded = "true";
@@ -64,18 +80,19 @@ window.fetchReportImage = async function(element, reportId, event) {
 };
 
 window.deleteUserReport = async function(element, reportId, event) {
-    if (event) event.stopPropagation(); 
+    if (event) event.stopPropagation();
     if (!confirm("確定要解除並刪除這個通報點嗎？")) return;
 
     element.innerHTML = "⏳ 刪除中...";
     element.disabled = true;
 
     try {
-        const delRes = await fetch(`https://accident-api-6js1.onrender.com/api/reports/${reportId}`, { method: 'DELETE' });
-        
+        const delRes = await fetch(`${API_BASE_URL}/api/reports/${reportId}`, { method: 'DELETE' });
+
         if (delRes.ok) {
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
-            
+            setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
+
             // 直接叫專屬圖層把這個點位化為灰燼！
             if (window.userReportLayer) {
                 window.userReportLayer.eachLayer(function (layer) {
@@ -84,8 +101,8 @@ window.deleteUserReport = async function(element, reportId, event) {
                     }
                 });
             }
-            
-            if (typeof map !== 'undefined') map.closePopup(); 
+
+            if (typeof map !== 'undefined') map.closePopup();
             alert("✅ 通報已成功解除！");
         } else {
             alert("❌ 刪除失敗，伺服器無回應。");
@@ -100,164 +117,107 @@ window.deleteUserReport = async function(element, reportId, event) {
 };
 
 async function loadAccidentData() {
-    if (!markers) {
-        markers = L.markerClusterGroup({
-            iconCreateFunction: function(cluster) {
-                const childCount = cluster.getChildCount();
-                return L.divIcon({
-                    html: `
-                        <div style="position: relative; width: 44px; height: 44px; overflow: visible;">
-                            <img src="../alert.png" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0.9;" alt="cluster">
-                            <div style="position: absolute; top: -4px; right: -4px; z-index: 2; background-color: #ffffff; color: #dc3545; border-radius: 50%; min-width: 20px; height: 20px; padding: 0 4px; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.4); box-sizing: border-box;">
-                                ${childCount}
-                            </div>
-                        </div>
-                    `,
-                    className: '', 
-                    iconSize: [44, 44],
-                    iconAnchor: [22, 44] 
-                });
-            }
-        });
-        map.addLayer(markers);
-    } else {
-        markers.clearLayers(); 
-    }
+    void loadUserReports();
+    setDataState('historyState', '歷史資料載入中', 'loading');
+    markers = window.createReportLayer().addTo(map);
 
     try {
-        const statusDiv = document.getElementById('status');
-        if(statusDiv) statusDiv.innerHTML = "📥 正在載入事故圖資...";
-
         // 1. 讀取靜態資料 (A1 紅色 / A2 藍色 實心小圓點)
-        const response = await fetch('https://accident-api-6js1.onrender.com/api/accidents');
-        const accidents = await response.json();
-        
-        const markerArray = []; 
-        window.accidentPoints = []; 
-        
-        accidents.forEach(acc => {
-            const lat = parseFloat(acc.lat || acc.latitude || acc.y);
-            const lng = parseFloat(acc.lng || acc.longitude || acc.x);
-            
-            if (!isNaN(lat) && !isNaN(lng)) {
-                const loc = acc.site || acc.address || "none"; 
-                const type = acc.type || acc.accident_type || "A2";
-                const color = (type.includes('A1') || type.includes('死亡')) ? '#ff0000' : '#0066ff';
-
-                window.accidentPoints.push({ lat: lat, lng: lng, type: type });
-                
-                const marker = L.marker([lat, lng], {
-                    icon: L.divIcon({
-                        html: `<div style="width: 14px; height: 14px; background-color: ${color}; border: 2px solid #fff; border-radius: 50%; opacity: 0.9; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
-                        className: '', 
-                        iconSize: [14, 14],
-                        iconAnchor: [7, 7]
-                    })
-                });
-                
-                marker.bindPopup(`
-                    <div style="font-size:14px; line-height:1.5;">
-                        <b style="color:${color};">${type.includes('A1') ? '⚠️ A1 死亡事故' : 'ℹ️ A2 受傷事故'}</b><br>
-                        <b>地點：</b>${loc}<br>
-                    </div>
-                `);
-                
-                markerArray.push(marker); 
-            }
-        });
-        
-        markers.addLayers(markerArray); 
-
-        try {
-            const resR = await fetch('https://accident-api-6js1.onrender.com/api/reports');
-            const reportsData = await resR.json();
-            const reports = Array.isArray(reportsData) ? reportsData : (reportsData.data || []);
-            
-            window.userReportedData = []; 
-
-            if (!window.userReportLayer) {
-                window.userReportLayer = L.layerGroup().addTo(map);
-            }
-            window.userReportLayer.clearLayers(); 
-
-            reports.forEach(report => {
-                const rLat = parseFloat(report.lat || report.latitude || report.y);
-                const rLng = parseFloat(report.lng || report.longitude || report.x);
-
-                if (!isNaN(rLat) && !isNaN(rLng)) {
-                    const rType = report.type || report.accident_type || "民眾通報";
-                    const rDesc = report.description || "無詳細說明";
-                    const reportId = report.id; 
-
-                    window.userReportedData.push({
-                        id: reportId,
-                        lat: rLat,
-                        lng: rLng,
-                        type: rType,
-                        description: rDesc
-                    });
-
-                    const reportMarker = L.marker([rLat, rLng], {
-                        icon: L.divIcon({
-                            html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 26px; height: 26px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.4);">!</div>`,
-                            className: '',
-                            iconSize: [26, 26],
-                            iconAnchor: [13, 13]
-                        })
-                    });
-
-                    reportMarker.reportId = reportId;
-
-                    const popupHTML = `
-                        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-width: 250px; margin: -14px -20px -14px -20px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
-                            
-                            <div id="img-box-${reportId}" style="background: #f0f2f5; height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: background 0.3s; border-bottom: 1px solid #eaeaea;">
-                                <div style="font-size: 28px; margin-bottom: 5px;">📸</div>
-                                <div style="font-size: 14px; color: #0d6efd; font-weight: bold;">準備調閱現場照片...</div>
-                            </div>
-                            
-                            <div style="padding: 16px;">
-                                <div style="font-size: 16px; font-weight: bold; color: #dc3545; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-                                    <span style="font-size: 18px;">🚨</span> 狀態：${rType}
-                                </div>
-                                
-                                <div style="font-size: 14px; color: #444; line-height: 1.5; margin-bottom: 16px;">
-                                    <b style="color:#222;">📝 描述：</b>${rDesc}
-                                </div>
-                                
-                                <button onclick="window.deleteUserReport(this, ${reportId}, event)" style="width: 100%; padding: 10px; background: #fff; color: #dc3545; border: 1px solid #dc3545; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; display: flex; justify-content: center; align-items: center; gap: 6px;">
-                                    <span style="font-size: 16px;">🗑️</span> 解除此通報
-                                </button>
-                            </div>
-                        </div>
-                    `;
-
-                    reportMarker.bindPopup(popupHTML, { maxWidth: 320, minWidth: 250 });
-                    reportMarker.addTo(window.userReportLayer);
-
-                    reportMarker.on('popupopen', function() {
-                        const imgBox = document.getElementById(`img-box-${reportId}`);
-                        if (imgBox && imgBox.dataset.loaded !== "true") {
-                            window.fetchReportImage(imgBox, reportId, null);
-                        }
-                    });
-                }
-            });
-        } catch (reportErr) {
-            console.warn("⚠️ 民眾通報載入失敗:", reportErr);
+        const { records: accidents, metadata } = await window.loadHistoricalRecords();
+        window.historyMetadata = metadata;
+        const qualityNote=document.getElementById('historyQualityNote');
+        if(qualityNote && metadata.quality) {
+            const q=metadata.quality;
+            const period=metadata.period?`${metadata.period.start.slice(0,10)}–${metadata.period.end.slice(0,10)}`:'未知';
+            qualityNote.textContent=`擷取 ${metadata.capturedAt?.slice(0,10)||'未提供'} · 事故期間${period}；${q.exactDuplicateRows} 筆重複內容列保留，尚未確認獨立事故數。`;
         }
 
-        if(statusDiv) statusDiv.innerHTML = "圖資載入完成！";
-        
-        setTimeout(() => {
-            if(statusDiv && typeof currentSpeed !== 'undefined' && currentSpeed === 0) {
-                statusDiv.innerHTML = `[#${typeof updateCount !== 'undefined' ? updateCount : 0}] 系統就緒`;
-            }
-        }, 2000);
+        historicalAreas = window.HistoryAreas.group(accidents);
+        window.historyExcludedCount=accidents.length-historicalAreas.reduce((n,a)=>n+a.count,0);
+        window.accidentPoints = historicalAreas.filter(area=>area.eligible);
+        renderHistoricalAreas();
 
-    } catch (err) { 
+        setDataState('historyState', `歷史紀錄 ${accidents.length.toLocaleString()} 筆`, 'ready');
+    } catch (err) {
         console.error(err);
         const statusDiv = document.getElementById('status');
-        if(statusDiv) statusDiv.innerHTML = "API 連線失敗"; 
+        setDataState('historyState', '歷史資料載入失敗', 'error');
     }
+}
+
+function renderHistoricalAreas() {
+    if(!markers)return;
+    const showAll=document.getElementById('historyView')?.value==='all';
+    const visible=historicalAreas.filter(area=>showAll||area.eligible);
+    window.replaceMapMarkers('history',visible.map(area=>{
+        const severity=window.historySeverity(area);
+        const marker=L.marker([area.lat,area.lng],{pane:'historyMarkers',historyCount:area.count,historyA1:area.a1,historyA2:area.a2,historyUnknown:area.unknown,title:`歷史紀錄 ${area.count} 筆 · ${severity.label}`,icon:window.historyMarkerIcon(area)});
+        marker.bindPopup(`<article class="area-card ${severity.className}"><div class="area-eyebrow"><span class="severity-chip">${severity.label}</span><small>${area.eligible?'重點區域':'一般區域'}</small></div><h3>${area.count}<span> 筆原始紀錄</span></h3><p class="area-site">${escapeMapText(area.site)}</p><div class="area-breakdown"><div class="a1-stat"><span>死亡事故 <small>A1</small></span><strong>${area.a1}<small> 筆</small></strong></div><div class="a2-stat"><span>受傷等事故 <small>A2</small></span><strong>${area.a2}<small> 筆</small></strong></div>${area.unknown?`<div><span>未分類</span><strong>${area.unknown} 筆</strong></div>`:''}</div><details class="area-explanation"><summary>分類與資料說明</summary><p>A1：當場或 24 小時內死亡；A2：受傷或超過 24 小時死亡。筆數為原始紀錄，並非死傷人數或已去重事故數。</p><p>含 A1 的區域／群聚以橘色標記，數字包含其中所有類別。錨點周圍 50 公尺彙整，至少 5 筆列為重點；缺少日期與事件 ID，無法計算事故機率。</p></details></article>`,{maxWidth:300,autoPanPaddingTopLeft:[12,145],autoPanPaddingBottomRight:[12,140]});
+        window.keepHistoryPopupVisible(marker);
+        return marker;
+    }));
+    const summary=document.getElementById('areaSummary');
+    if(summary)summary.textContent=`顯示 ${visible.length} 個區域 · 警示 ${window.accidentPoints.length} 個重點區域；${window.historyExcludedCount||0} 筆座標超出試行範圍，暫不顯示。`;
+}
+document.getElementById('historyView')?.addEventListener('change',renderHistoricalAreas);
+
+function setDataState(id, text, state) {
+    const element = document.getElementById(id);
+    if (element) {
+        element.textContent = state === 'ready' ? '' : text;
+        element.dataset.state = state;
+        element.hidden = state === 'ready';
+    }
+}
+async function loadUserReports() {
+    setDataState('reportState', '通報載入中', 'loading');
+    try {
+        const resR = await fetch(`${API_BASE_URL}/api/reports`, { signal: AbortSignal.timeout(35000) });
+        if (!resR.ok) throw new Error(`通報讀取失敗 (${resR.status})`);
+        const reportsData = await resR.json();
+        const reports = Array.isArray(reportsData) ? reportsData : (reportsData.data || []);
+
+        window.userReportedData = [];
+
+        if (!window.userReportLayer) {
+            window.userReportLayer = window.createReportLayer().addTo(map);
+        }
+        window.replaceMapMarkers('reports', []);
+
+        reports.forEach(report => {
+            const rLat = parseFloat(report.lat || report.latitude || report.y);
+            const rLng = parseFloat(report.lng || report.longitude || report.x);
+
+            if (!isNaN(rLat) && !isNaN(rLng)) {
+                const rType = report.type || report.accident_type || "民眾通報";
+                const rDesc = report.description || "無詳細說明";
+                const reportId = report.id;
+
+                window.userReportedData.push({
+                    id: reportId,
+                    lat: rLat,
+                    lng: rLng,
+                    type: rType,
+                    description: rDesc
+                });
+
+                const reportMarker = L.marker([rLat, rLng], {
+                    icon: window.reportMarkerIcon(), title:'民眾通報：'+rType
+                });
+
+                reportMarker.reportId = reportId;
+
+                const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker,report.canResolve===true);
+                reportMarker.bindPopup(popup, {maxWidth:280});
+                reportMarker.addTo(window.userReportLayer);
+
+            }
+        });
+        setDataState('reportState', `通報 ${reports.length} 筆`, 'ready');
+    } catch (reportErr) {
+        setDataState('reportState', '通報暫時無法取得', 'error');
+        console.warn("⚠️ 民眾通報載入失敗:", reportErr);
+    }
+
+
 }

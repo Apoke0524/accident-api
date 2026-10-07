@@ -1,0 +1,28 @@
+(function (root) {
+    const defaults = { historySource: 'static', historyManifest: '/data/manifest.json' };
+    root.APP_CONFIG = { ...defaults, ...root.APP_CONFIG };
+    root.loadHistoricalRecords = async function () {
+        if (root.APP_CONFIG.historySource === 'api') {
+            const response = await fetch(`${API_BASE_URL}/api/accidents`, { signal: AbortSignal.timeout(35000) });
+            if (!response.ok) throw new Error(`事故資料讀取失敗 (${response.status})`);
+            return { records: await response.json(), metadata: { version: 'legacy-api', period: null } };
+        }
+        const manifestResponse = await fetch(root.APP_CONFIG.historyManifest, { cache: 'no-cache', signal: AbortSignal.timeout(10000) });
+        if (!manifestResponse.ok) throw new Error('歷史資料版本讀取失敗，請重新整理。');
+        const metadata = await manifestResponse.json();
+        if (metadata.schemaVersion !== 1 || !/^kaohsiung-[0-9]{8}-[a-f0-9]{12}\.json$/.test(metadata.file)) throw new Error('歷史資料版本不支援。');
+        const url = new URL(metadata.file, new URL(root.APP_CONFIG.historyManifest, location.href));
+        const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        if (!response.ok) throw new Error('歷史資料檔案讀取失敗，請重新整理。');
+        const body = await response.text();
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+        const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        const records = JSON.parse(body);
+        if (hash !== metadata.sha256 || !Array.isArray(records) || records.length !== metadata.count) throw new Error('歷史資料版本不一致，請重新整理。');
+        const quality = root.HistoryQuality.inspect(records);
+        if (quality.invalidCoordinates || quality.unknownTypes) throw new Error('歷史資料座標或事故分類未通過品質檢查。');
+        if (metadata.quality && Object.keys(quality).some(key=>quality[key]!==metadata.quality[key])) throw new Error('歷史資料品質摘要不一致。');
+        metadata.quality = quality;
+        return { records, metadata };
+    };
+})(window);

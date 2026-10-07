@@ -1,0 +1,74 @@
+(function(root) {
+    let group = null;
+    const isHistory = marker => Number.isInteger(marker.options.historyCount);
+    root.historySeverity = function({a1=0,a2=0,unknown=0}) {
+        if(a1>0)return {className:'has-a1',tag:'A1',label:'含 A1 死亡事故紀錄'};
+        if(unknown>0)return {className:'unclassified',tag:a2>0?'混合':'未分類',label:'含未分類紀錄'};
+        return {className:'a2-only',tag:'A2',label:'A2 受傷等事故紀錄'};
+    };
+    root.historyMarkerIcon = function(area) {
+        const severity=root.historySeverity(area);
+        const size=area.a1>0?46:34;
+        return L.divIcon({className:`history-pin ${severity.className} ${area.eligible?'priority':'ordinary'}`,
+            html:`<span class="marker-number">${area.count}</span><span class="marker-type">${severity.tag}</span>`,
+            iconSize:[size,size],iconAnchor:[size/2,size/2]});
+    };
+    root.keepHistoryPopupVisible = function(marker) {
+        marker.on('popupopen',({popup})=>{
+            const article=popup.getElement()?.querySelector('.area-card');
+            if(!article)return;
+            const collapseLegend=()=>{
+                if(root.matchMedia?.('(max-width:768px)').matches) {
+                    const legend=document.getElementById('map-legend');
+                    if(legend)legend.open=false;
+                }
+            };
+            collapseLegend();
+            // Keep the DOM node so update() does not reset an expanded <details>.
+            popup.setContent(article);
+            const details=article.querySelector('.area-explanation');
+            if(details)details.ontoggle=()=>{collapseLegend();popup.update();};
+        });
+    };
+    root.createReportLayer = function() {
+        if (group) return group;
+        group = L.markerClusterGroup({
+            animate:false, animateAddingMarkers:false, showCoverageOnHover:false,
+            maxClusterRadius:64, spiderfyDistanceMultiplier:1.5,
+            iconCreateFunction(cluster) {
+                const children = cluster.getAllChildMarkers();
+                const historical=children.filter(isHistory);
+                const history=historical.reduce((n,m)=>n+m.options.historyCount,0);
+                const a1=historical.reduce((n,m)=>n+(m.options.historyA1||0),0);
+                const a2=historical.reduce((n,m)=>n+(m.options.historyA2||0),0);
+                const unknown=historical.reduce((n,m)=>n+(m.options.historyUnknown||0),0);
+                const reports = children.filter(m=>!isHistory(m)).length;
+                const total=history+reports;
+                const size=total<10?56:total<100?64:72;
+                // A display total, not deduplicated accidents. Detail stays available on hover and in the accessible label;
+                // the standard cluster click still zooms or expands individual coloured markers.
+                const label=`${total} 項資料；歷史紀錄 ${history} 筆（死亡事故 A1 ${a1}、受傷等事故 A2 ${a2}${unknown?`、未分類 ${unknown}`:''}）；民眾通報 ${reports} 筆。點擊展開，合計不是獨立事故數。`;
+                cluster.bindTooltip(label,{className:'data-cluster-tooltip',direction:'top',offset:[0,-22]});
+                return L.divIcon({
+                    className:'data-cluster',
+                    html:`<span class="marker-number" aria-label="${label}">${total}</span>`,
+                    iconSize:[size,size],iconAnchor:[size/2,size/2]
+                });
+            }
+        });
+        return group;
+    };
+    // Both categories share visual clustering, but replacing one must retain the other.
+    root.replaceMapMarkers = function(kind, markers) {
+        const layer = root.createReportLayer();
+        const history = kind === 'history';
+        layer.removeLayers(layer.getLayers().filter(m=>isHistory(m)===history));
+        layer.addLayers(markers);
+        return layer;
+    };
+    root.reportMarkerIcon = () => L.divIcon({
+        className:'report-pin',
+        html:'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4V5Z"/><path d="M9 9h6M9 12h4"/></svg>',
+        iconSize:[36,36], iconAnchor:[18,18]
+    });
+})(window);

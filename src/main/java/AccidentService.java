@@ -2,7 +2,6 @@ import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.sql.*;
 import java.util.*;
@@ -25,9 +24,6 @@ class Accident {
 
 public class AccidentService {
 
-    private static final String dbUrl = System.getenv("DB_URL");
-    private static final String dbUser = System.getenv("DB_USER");
-    private static final String dbPass = System.getenv("DB_PASS");
 
     public static void main(String[] args) throws IOException {
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "10000"));
@@ -51,6 +47,11 @@ public class AccidentService {
     }
 
     static class AccidentHandler implements HttpHandler {
+        private final DatabaseConnectionFactory connections;
+
+        AccidentHandler() { this(DatabaseConnectionFactory.fromEnvironment()); }
+
+        AccidentHandler(DatabaseConnectionFactory connections) { this.connections = connections; }
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
@@ -59,6 +60,13 @@ public class AccidentService {
 
             if (exchange.getRequestMethod().equalsIgnoreCase("OPTIONS")) {
                 exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
+            if (!exchange.getRequestMethod().equalsIgnoreCase("GET")) {
+                exchange.getResponseHeaders().set("Allow", "GET, OPTIONS");
+                ApiResponses.error(exchange, 405, "method_not_allowed");
+                exchange.close();
                 return;
             }
 
@@ -68,13 +76,7 @@ public class AccidentService {
             String sql = "SELECT accident_type, latitude, longitude, address, weather FROM accident_data";
 
             try {
-                Class.forName("org.postgresql.Driver");
-                
-                if (dbUrl == null) {
-                    throw new Exception("環境變數 DB_URL 未設定！請在雲端平台設定 Environment Variables。");
-                }
-
-                try (Connection conn = DriverManager.getConnection(dbUrl, dbUser, dbPass);
+                try (Connection conn = connections.open();
                      PreparedStatement pstmt = conn.prepareStatement(sql);
                      ResultSet rs = pstmt.executeQuery()) {
 
@@ -89,29 +91,17 @@ public class AccidentService {
                     }
                     System.out.println("✅ 資料庫查詢成功，共回傳 " + list.size() + " 筆。");
                 }
-            } catch (Exception e) {
+            } catch (SQLException e) {
                 System.err.println("❌ API 處理失敗: " + e.getMessage());
                 e.printStackTrace();
+                ApiResponses.error(exchange, 503, "database_unavailable");
+                exchange.close();
+                return;
             }
-
-            StringBuilder json = new StringBuilder("[");
-            for (int i = 0; i < list.size(); i++) {
-                Accident a = list.get(i);
-                String safeSite = (a.site != null) ? a.site.replace("\"", "\\\"") : "";
-                String safeWeather = (a.weather != null) ? a.weather.replace("\"", "\\\"") : "";
-
-                json.append(String.format(Locale.US, 
-                    "{\"type\":\"%s\", \"lat\":%f, \"lng\":%f, \"site\":\"%s\", \"weather\":\"%s\"}",
-                    a.type, a.lat, a.lng, safeSite, safeWeather));
-                
-                if (i < list.size() - 1) json.append(",");
-            }
-            json.append("]");
-
-            byte[] response = json.toString().getBytes("UTF-8");
-            exchange.sendResponseHeaders(200, response.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(response);
+            try {
+                ApiResponses.send(exchange, 200, list);
+            } finally {
+                exchange.close();
             }
         }
     }

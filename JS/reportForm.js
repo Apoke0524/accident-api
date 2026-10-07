@@ -21,6 +21,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const pickerCoords = document.getElementById('pickerCoords');
     const dragFeedback = document.getElementById('dragFeedback');
 
+    // reset() does not fire select/radio change events. Reset dependent validation too.
+    reportForm.addEventListener('reset', () => {
+        window.ReportTransport.reset();
+        manualAddressInput.required = false;
+        otherAccidentTypeInput.required = false;
+        otherAccidentTypeInput.style.display = 'none';
+        addressInputContainer.style.display = 'none';
+        mapPickerModal.style.display = 'none';
+        if (dragFeedback) dragFeedback.style.display = 'none';
+        selectedDragLat = 0;
+        selectedDragLng = 0;
+    });
+
     accidentTypeSelect.addEventListener("change", (e) => {
         if (e.target.value === "其他") {
             otherAccidentTypeInput.style.display = "block";
@@ -75,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
             mapPickerModal.style.display = "none"; 
             if(dragFeedback) {
                 dragFeedback.style.display = "inline-block";
-                dragFeedback.innerText = `✅ 已鎖定位置`;
+                dragFeedback.innerText = `已確認位置`;
             }
         });
     }
@@ -85,6 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
             mapPickerModal.style.display = "none";
             document.querySelector('input[name="locMode"][value="gps"]').checked = true;
             addressInputContainer.style.display = "none";
+            manualAddressInput.required = false;
         });
     }
 
@@ -95,7 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     closeModalBtn.addEventListener("click", () => {
         reportModal.style.display = "none";
-        reportBtn.style.display = "block"; 
+        reportBtn.style.display = "flex";
         reportForm.reset();
         addressInputContainer.style.display = "none"; 
         if(dragFeedback) dragFeedback.style.display = "none";
@@ -107,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (closeTopRightBtn) {
         closeTopRightBtn.addEventListener("click", () => {
             reportModal.style.display = "none";
-            reportBtn.style.display = "block"; 
+            reportBtn.style.display = "flex";
             reportForm.reset();
             addressInputContainer.style.display = "none"; 
             if(dragFeedback) dragFeedback.style.display = "none";
@@ -119,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
     reportModal.addEventListener("click", (e) => {
         if (e.target === reportModal) {
             reportModal.style.display = "none";
-            reportBtn.style.display = "block"; 
+            reportBtn.style.display = "flex";
             
             reportForm.reset();
             addressInputContainer.style.display = "none"; 
@@ -144,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             if (locMode === "gps") {
-                if (typeof currentLat === 'undefined' || typeof currentLng === 'undefined' || (currentLat === 0 && currentLng === 0)) {
+                if (typeof currentLat === 'undefined' || typeof currentLng === 'undefined' || (currentLat === 0 && currentLng === 0) || !latestPosition || Date.now()-lastGpsTime>3000 || latestPosition.coords.accuracy>50) {
                     throw new Error("請確認 GPS 定位。");
                 }
                 finalLat = currentLat;
@@ -170,18 +184,19 @@ document.addEventListener("DOMContentLoaded", () => {
             
             const fileInput = document.getElementById('accidentImage');
             let imageBase64 = ""; 
+            let prepared = null;
             if (fileInput && fileInput.files.length > 0) {
                 const file = fileInput.files[0];
-                imageBase64 = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.readAsDataURL(file); 
-                    reader.onload = () => resolve(reader.result); 
-                    reader.onerror = error => reject(error); 
-                });
+                submitReportBtn.innerText = '正在縮小照片...';
+                prepared = await window.PhotoProcessing.prepare(file);
+                imageBase64 = prepared.dataUrl;
+                submitReportBtn.innerText = '正在送出通報...';
             }
 
             const payload = {
                 type: type,
+                location: document.getElementById('locationName').value.trim(),
+                situation: document.getElementById('situationStatus').value,
                 description: desc,
                 latitude: finalLat,
                 longitude: finalLng,
@@ -189,13 +204,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 timestamp: Date.now()
             };
 
-            const apiResponse = await fetch(`https://accident-api-6js1.onrender.com/api/reports`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
+            const apiResponse = await window.ReportTransport.send(API_BASE_URL, payload, prepared);
 
-            if (!apiResponse.ok) throw new Error("儲存失敗。");
+            if (!apiResponse.ok) throw new Error(apiResponse.status === 401 ? '登入已過期，請重新登入；目前表單已保留。' : apiResponse.status === 413 ? '照片過大，請使用較小的照片。' : '儲存失敗，通報尚未寫入。');
+            const savedReport = await apiResponse.json();
+            if (!Number.isInteger(savedReport.id) || savedReport.id <= 0) throw new Error('伺服器未回傳通報 ID，請重新整理確認結果。');
 
             alert("🎉 通報成功！感謝您守護騎士安全。");
             
@@ -204,29 +217,35 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.userReportedData = [];
             }
             window.userReportedData.push({
+                id: savedReport.id,
                 latitude: finalLat,
                 longitude: finalLng,
                 type: payload.type,
                 description: payload.description
             });
+            setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
             console.log(`📡 [系統同步] 已將新通報點(${finalLat}, ${finalLng})注入雷達監控陣列。目前共 ${window.userReportedData.length} 筆資料。`);
             
-            const customWarningIcon = L.divIcon({
-                className: 'custom-warning-marker',
-                html: `<div style="background-color: #dc3545; color: white; border-radius: 50%; width: 25px; height: 25px; display: flex; justify-content: center; align-items: center; font-weight: bold; border: 2px solid white; box-shadow: 0 0 5px rgba(0,0,0,0.5);">!</div>`,
-                iconSize: [25, 25]
-            });
+            const customWarningIcon = window.reportMarkerIcon();
 
-            const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon }).addTo(map);
+            const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon, title:'民眾通報：'+payload.type });
+            newMarker.reportId = savedReport.id;
+            if (!window.userReportLayer) window.userReportLayer = window.createReportLayer().addTo(map);
+            newMarker.addTo(window.userReportLayer);
             
-            const newPopupDom = window.createBeautifulPopup(null, payload.type, payload.description, payload.imageUrl, newMarker);
-            newMarker.bindPopup(newPopupDom, { maxWidth: 260 }).openPopup();
+            const newPopupDom = window.createBeautifulPopup(savedReport.id, payload.type, payload.description, payload.imageUrl, newMarker,true);
+            newMarker.bindPopup(newPopupDom, { maxWidth: 260 });
              
-            map.flyTo([finalLat, finalLng], 17);
+            map.setView([finalLat, finalLng], 17, {animate:false});
+            // Clusters are deliberately non-animated. Reveal the visible cluster synchronously;
+            // zoomToShowLayer can wait for a move event even when the map is already centered.
+            const visibleReport=window.userReportLayer.getVisibleParent(newMarker);
+            if(visibleReport && visibleReport!==newMarker) visibleReport.spiderfy();
+            newMarker.openPopup();
 
             reportModal.style.display = "none";
             
-            reportBtn.style.display = "block";
+            reportBtn.style.display = "flex";
             
             reportForm.reset();
             addressInputContainer.style.display = "none";

@@ -1,5 +1,6 @@
-// 目前將clientSecret設為XXXXXXXXX，無法正常讀取資料
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -11,8 +12,8 @@ import java.util.regex.Pattern;
 
 public class TdxService {
 
-    private final String clientId = "a1135508-6628e4a2-353e-4178";
-    private final String clientSecret = "XXXXXXXXXXXXXXXX;
+    private final String clientId = System.getenv("TDX_CLIENT_ID");
+    private final String clientSecret = System.getenv("TDX_CLIENT_SECRET");
     private static final String dbUrl = System.getenv("DB_URL");
     private static final String dbUser = System.getenv("DB_USER");
     private static final String dbPass = System.getenv("DB_PASS");
@@ -21,8 +22,12 @@ public class TdxService {
 
     // 2. 刷新 Token
     public void refreshAccessToken() throws Exception {
+        if (clientId == null || clientId.isBlank() || clientSecret == null || clientSecret.isBlank()) {
+            throw new IllegalStateException("請設定 TDX_CLIENT_ID 與 TDX_CLIENT_SECRET 環境變數後再匯入資料。");
+        }
         HttpClient client = HttpClient.newHttpClient();
-        String body = "grant_type=client_credentials&client_id=" + clientId + "&client_secret=" + clientSecret;
+        String body = "grant_type=client_credentials&client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8)
+                + "&client_secret=" + URLEncoder.encode(clientSecret, StandardCharsets.UTF_8);
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token"))

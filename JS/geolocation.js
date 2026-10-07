@@ -9,6 +9,11 @@ let currentHeading = 0;
 let wakeLock = null;
 let updateCount = 0;    
 let gpsWatchId = null;
+let gpsGeneration = 0;
+let gpsStatusTimer = null;
+let userMarker = null;
+let latestPosition = null;
+let routingControl = null;
 window.isFollowMode = true;
 
 // ==========================================
@@ -66,13 +71,20 @@ let isRaining = false;
 let currentWeatherCode = 0;
 let lastWeatherCheck = 0;
 let hotspotCooldowns = {};     // 記錄靜態熱點冷卻 (60秒)
+const occupiedHotspots = new Set();
 let userReportCooldowns = {};  // 記錄民眾通報冷卻 (30秒)
 
 // 確保開場語音完整播畢才解鎖後續警報
 window.welcomeVoiceDone = false; 
-document.addEventListener('click', function unlockAlerts() {
-    setTimeout(() => { window.welcomeVoiceDone = true; }, 4000);
-}, { once: true }); 
+const pendingAlerts = new Set();
+
+function requestAlert(type, isRelevant, onStarted = () => {}) {
+    if (pendingAlerts.has(type) || typeof window.playWarningVoice !== 'function') return;
+    pendingAlerts.add(type);
+    window.playWarningVoice(type, { isRelevant }).then(started => {
+        if (started) onStarted();
+    }).finally(() => pendingAlerts.delete(type));
+}
 
 // 防止手機螢幕自動休眠
 async function requestWakeLock() {
@@ -128,8 +140,8 @@ function getAngleDiff(angle1, angle2) {
     return diff > 180 ? 360 - diff : diff;
 }
 
-window.checkCollisionRisk = function(lat, lng, heading) {
-    if (!window.accidentPoints || window.accidentPoints.length === 0) return false;
+function findCollisionRisk(lat, lng, heading) {
+    if (!window.accidentPoints || window.accidentPoints.length === 0) return null;
 
     const voiceDelay = 3.7;
     const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
@@ -148,20 +160,23 @@ window.checkCollisionRisk = function(lat, lng, heading) {
             }
             
             // 獨立冷卻機制：該座標 60 秒內不重複發報
-            let pointKey = `${point.lat},${point.lng}`;
+            let pointKey = point.id || `${point.lat},${point.lng}`;
+            if (occupiedHotspots.has(pointKey)) continue;
             if (hotspotCooldowns[pointKey] && (now - hotspotCooldowns[pointKey] < 60000)) continue; 
 
             console.log(`⚠️ 進入事故熱點！距離: ${Math.round(dist)}m`);
-            hotspotCooldowns[pointKey] = now;
-            return true; 
-        }
+            return { point, key: pointKey };
+        } else if (dist > warningDist+40) occupiedHotspots.delete(point.id || `${point.lat},${point.lng}`);
     }
-    return false;
-};
+    return null;
+}
+
+window.checkCollisionRisk = (lat, lng, heading) => Boolean(findCollisionRisk(lat, lng, heading));
 
 function checkAndPlayAlerts() {
+    if (Date.now()-lastGpsTime>3000 || (latestPosition && (latestPosition.coords.accuracy>50 || (currentSpeed>1.38 && !Number.isFinite(latestPosition.coords.heading))))) return;
     if (!window.welcomeVoiceDone) {
-        if (updateCount % 50 === 0) console.warn("🔒 系統雷達已暫停：請在畫面上『任意點擊一次』解鎖語音！");
+        if (updateCount % 50 === 0) console.warn("🔒 請點擊『開始導航』，並等待歡迎語音播放完畢。");
         return;
     }
 
@@ -176,15 +191,22 @@ function checkAndPlayAlerts() {
         }
     }
 
-    // 2. 觸發超速警告 (僅播放聲音，不閃呼吸燈)
-    if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
-        if (typeof window.playWarningVoice === 'function') window.playWarningVoice('over_speed');
-    }
-
-    // 3. 觸發靜態事故熱點警告
-    if (typeof window.checkCollisionRisk === 'function' && window.checkCollisionRisk(currentLat, currentLng, currentHeading)) {
-        if (typeof window.playWarningVoice === 'function') window.playWarningVoice('accident_hotspot');
-        window.triggerScreenWarning(); // 💡 觸發螢幕紅框呼吸閃爍！
+    // Request hazards before overspeed; points enter cooldown only after playback starts.
+    const risk = findCollisionRisk(currentLat, currentLng, currentHeading);
+    if (risk) {
+        requestAlert('accident_hotspot', () => {
+            const currentRisk = findCollisionRisk(currentLat, currentLng, currentHeading);
+            return currentRisk?.key === risk.key && Date.now() - lastGpsTime <= 3000;
+        }, () => {
+            for(const point of window.accidentPoints) {
+                if(map.distance([risk.point.lat,risk.point.lng],[point.lat,point.lng])<=100) {
+                    const key=point.id||`${point.lat},${point.lng}`;
+                    hotspotCooldowns[key]=Date.now();
+                    occupiedHotspots.add(key);
+                }
+            }
+            window.triggerScreenWarning();
+        });
     }
 
     // 4. 觸發民眾即時通報警告
@@ -208,10 +230,16 @@ function checkAndPlayAlerts() {
                 if (userReportCooldowns[reportKey] && (now - userReportCooldowns[reportKey] < 30000)) continue; 
 
                 if (typeof window.playWarningVoice === 'function') {
-                    console.log('🚨 成功觸發民眾通報語音：user_report');
-                    window.playWarningVoice('user_report');
-                    window.triggerScreenWarning(); // 💡 觸發螢幕紅框呼吸閃爍！
-                    userReportCooldowns[reportKey] = now; 
+                    requestAlert('user_report', () => {
+                        if (Date.now() - lastGpsTime > 3000) return false;
+                        if (!window.userReportedData.some(item => `${item.lat || item.latitude},${item.lng || item.longitude}` === reportKey)) return false;
+                        const distance = map.distance([currentLat, currentLng], [rLat, rLng]);
+                        const angle = getAngleDiff(currentHeading, getBearing(currentLat, currentLng, rLat, rLng));
+                        return distance < Math.max(currentSpeed * reactionTime, 60) && (currentSpeed <= 1.38 || angle <= 45);
+                    }, () => {
+                        userReportCooldowns[reportKey] = Date.now();
+                        window.triggerScreenWarning();
+                    });
                 }
                 break; 
             }
@@ -219,12 +247,56 @@ function checkAndPlayAlerts() {
     } else {
         if (updateCount % 50 === 0) console.warn("⚠️ 雷達未偵測到任何民眾通報資料 (陣列為空)");
     }
+    if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
+        requestAlert('over_speed', () => Date.now() - lastGpsTime <= 3000
+            && currentSpeed > (currentRoadSpeedLimit / 3.6) + 1);
+    }
+}
+
+function setLocationAppearance(state, title) {
+    const card=document.getElementById('status');
+    if(card?.dataset)card.dataset.locationState=state;
+    const heading=document.getElementById('statusHeading');
+    if(heading)heading.textContent=title;
 }
 
 function startTracking() {
-    const statusDiv = document.getElementById('status');
+    const statusDiv = document.getElementById('statusText') || document.getElementById('status');
+    const button = document.getElementById('enableLocationBtn');
+    const hint = document.getElementById('locationHint');
+    const current = ++gpsGeneration;
+    if (gpsWatchId !== null) navigator.geolocation?.clearWatch(gpsWatchId);
+    gpsWatchId = null; lastGpsTime = 0; latestPosition = null;
+    const fail = (code) => {
+        if (current !== gpsGeneration) return;
+        lastGpsTime = 0; latestPosition = null;
+        const reasons = {
+            1: ['定位未獲允許 · 語音預警暫停', '請檢查此網站的定位權限與系統定位服務；瀏覽環境也可能限制定位。若在內嵌瀏覽器無法啟用，請以 Chrome／Safari 開啟同一網址，再試一次。'],
+            2: ['定位暫時無法取得 · 語音預警暫停', '請確認系統定位已開啟、移至 GPS 訊號較好的位置，再重試。'],
+            3: ['定位等候逾時 · 語音預警暫停', '這次尚未取得位置，會繼續等待；也可以在訊號較好的位置重新定位。'],
+            unsupported: ['此瀏覽器不支援定位 · 可瀏覽地圖', '請用支援定位的 Chrome／Safari 開啟。'],
+            insecure: ['此連線無法啟用定位 · 可瀏覽地圖', '請使用網站的 HTTPS 網址開啟。'],
+            policy: ['此瀏覽環境限制定位 · 可瀏覽地圖', '請以 Chrome／Safari 開啟同一網址，再啟用定位。']
+        };
+        const reason = reasons[code] || reasons[2];
+        setLocationAppearance('blocked',reason[0].split(' · ')[0]);
+        if(statusDiv) statusDiv.textContent = '可瀏覽地圖 · 語音預警暫停';
+        if(hint) hint.textContent = reason[1];
+        if(button) { button.textContent = '重試'; button.setAttribute?.('aria-label','重新啟用定位'); }
+    };
+    if (!navigator.geolocation) { fail('unsupported'); return; }
+    if (window.isSecureContext === false) { fail('insecure'); return; }
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    if (policy?.allowsFeature && !policy.allowsFeature('geolocation')) { fail('policy'); return; }
+    if(button) { button.textContent = '重新定位'; button.setAttribute?.('aria-label','重新定位'); }
+    if(hint) hint.textContent = '請在瀏覽器允許此網站定位，並開啟系統定位服務。位置亦用於取得附近天氣。';
+    setLocationAppearance('waiting','等待 GPS 定位');
+    if(statusDiv) statusDiv.textContent = '等待位置更新 · 可先瀏覽地圖';
 
     gpsWatchId = navigator.geolocation.watchPosition((pos) => { 
+        if (current !== gpsGeneration) return;
+        if(button) button.textContent = '重新定位';
+        if(hint) hint.textContent = '已取得位置。位置過期、誤差過大或移動方向不明時會暫停相關預警；可重新定位。';
         const coords = pos.coords;
         latestPosition = pos; 
         
@@ -242,7 +314,7 @@ function startTracking() {
 
         if (typeof userMarker === 'undefined' || !userMarker) { 
             userMarker = L.marker([currentLat, currentLng], { 
-                icon: motoIcon, rotationAngle: currentHeading
+                icon: motoIcon, rotationAngle: currentHeading, interactive:false, zIndexOffset:-1000
             }).addTo(map); 
             map.flyTo([currentLat, currentLng], 17); 
         } else {
@@ -253,11 +325,10 @@ function startTracking() {
         if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng]);
         
     }, (err) => { 
-        console.warn('GPS 錯誤:', err); 
-        if(err.code === 1 && statusDiv) statusDiv.innerHTML = "❌ 請允許定位權限";
+        fail(err.code);
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 
-    setInterval(() => {
+    if (gpsStatusTimer === null) gpsStatusTimer = setInterval(() => {
         updateCount++;
         if (!lastGpsTime || !statusDiv) return;
 
@@ -265,38 +336,23 @@ function startTracking() {
         const deltaTime = (now - lastGpsTime) / 1000; 
         const displaySpeed = Math.round(currentSpeed * 3.6); 
 
-        let weatherText = "☀️ 晴天模式";
+        let weatherText = lastWeatherCheck ? '晴／陰天' : '天氣尚未取得';
         if (currentWeatherCode >= 50) weatherText = "🌧️ 雨天模式";
         else if (currentWeatherCode >= 1 && currentWeatherCode <= 48) weatherText = "☁️ 陰天/多雲"; 
 
         if (deltaTime < 1.0) {
-            statusDiv.style.backgroundColor = (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (📍 真實定位中)`;
+            setLocationAppearance('active','定位已啟用');
+            const directionUnknown=currentSpeed>1.38&&!Number.isFinite(latestPosition?.coords.heading);
+            statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
         } 
         else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
-            statusDiv.style.backgroundColor = "#fff3cd";
-            statusDiv.innerHTML = `[#${updateCount}] ${(typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "中心鎖定" : "自由瀏覽"} | ${weatherText}<br>時速: ${displaySpeed} km/h (🚀 預測代打中)`;
+            setLocationAppearance('waiting','等待位置更新');
+            statusDiv.innerHTML = `正在等待定位更新<br>${displaySpeed} km/h · 暫停位置推算`;
 
-            if (currentSpeed > 0) {
-                const distanceMoved = currentSpeed * 0.1; 
-                const radHeading = currentHeading * (Math.PI / 180);
-                const R = 6378137; 
-                
-                currentLat += (distanceMoved * Math.cos(radHeading)) / R * (180 / Math.PI);
-                currentLng += (distanceMoved * Math.sin(radHeading)) / (R * Math.cos(currentLat * (Math.PI / 180))) * (180 / Math.PI);
-
-                if (typeof userMarker !== 'undefined' && userMarker) {
-                    userMarker.setLatLng([currentLat, currentLng]);
-                    if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
-                } 
-                if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng], { animate: false }); 
-                
-                checkAndPlayAlerts(); 
-            }
         } 
         else {
-            statusDiv.style.backgroundColor = "#f8d7da";
-            statusDiv.innerHTML = `[#${updateCount}] ⚠️ GPS 訊號遺失 (超過3秒)<br>停止推算...`;
+            setLocationAppearance('blocked','定位訊號中斷');
+            statusDiv.innerHTML = 'GPS 訊號已過期<br>語音預警暫停，等待定位更新';
         }
     }, 100); 
 }
@@ -304,4 +360,17 @@ function startTracking() {
 // 系統初始化啟動
 requestWakeLock();
 if (typeof loadAccidentData === 'function') loadAccidentData();
-startTracking();
+window.startTracking = startTracking;
+window.stopTracking=function(){
+    gpsGeneration++;
+    if(gpsWatchId!==null)navigator.geolocation?.clearWatch(gpsWatchId);
+    if(gpsStatusTimer!==null)clearInterval(gpsStatusTimer);
+    gpsWatchId=null;gpsStatusTimer=null;lastGpsTime=0;latestPosition=null;
+    currentSpeed=0;currentLat=0;currentLng=0;
+    if(typeof userMarker!=='undefined'&&userMarker){userMarker.remove();userMarker=null;}
+    Promise.resolve(wakeLock?.release?.()).catch(()=>{});wakeLock=null;
+    setLocationAppearance('idle','定位未啟用');
+    const status=document.getElementById('statusText');if(status)status.textContent='瀏覽地圖 · 語音預警暫停';
+    const button=document.getElementById('enableLocationBtn');if(button){button.textContent='啟用';button.setAttribute?.('aria-label','啟用定位');}
+};
+document.getElementById('enableLocationBtn')?.addEventListener('click', startTracking);
