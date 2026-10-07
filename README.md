@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `ec6850f`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
+工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `50d2127`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
 
 ## 看版本與進度
 
@@ -16,7 +16,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
-最新交付：[2026-10-07 單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)；前輪：[2026-10-07 事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)；前輪：[2026-10-07 底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)；前輪：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
+最新交付：[2026-10-07 Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)；前輪：[2026-10-07 單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)；前輪：[2026-10-07 事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)；前輪：[2026-10-07 底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)；前輪：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -41,7 +41,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 暫以 50 m 錨點彙整、至少 5 筆列重點，目前 27 重點；124 筆試行外框外座標不顯示，完整快照保留。規則尚未共同定案，不能辨識平行道路／車道。
 
 - 個別歷史區域：含 A1 為橘色、A2 為藍色，數字仍含全部紀錄；詳情分列死亡事故 A1 與受傷等事故 A2，說明 A2 也包含超過 24 小時死亡。定位卡改為白色簡潔樣式，原有權限與過期判斷保留。
-正在實作：[Email／Google 登入工作紀錄](docs/releases/2026-10-07-account-login/README.md)。本機程式提交 087badd，72 項測試通過；Google 政策確認、設定及公開回歸待完成，尚未部署或 push。公開預覽仍維持前版。
+已部署：[Email／Google 登入版本紀錄](docs/releases/2026-10-07-account-login/README.md)。Email 註冊／登入／登出、Google 真正回呼、照片與本人解除已公開驗證；忘記密碼仍僅保留說明。Google 返回後按繼續開啟地圖啟用語音。
 
 ## 技術與 API
 
@@ -57,17 +57,17 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 | GET /api/capabilities | 圖片上傳方式 |
 | GET /api/reports、GET /api/get-reports | 列表，不含整張照片 |
 | GET /api/reports?id=ID | 照片參照，保留舊格式讀取 |
-| POST /api/reports | multipart：JSON report、UUID requestKey、選填 JPEG photo；也接受舊 JSON／Base64 |
+| POST /api/reports | 須登入與允許 Origin；multipart：JSON report、UUID requestKey、選填 JPEG photo；也接受舊 JSON／Base64 |
 | GET /api/images/KEY | 讀取仍有通報參照的圖；同步中回 503／Retry-After |
-| DELETE /api/reports/ID | 解除通報；不存在回 404 |
+| DELETE /api/reports/ID | 須登入與允許 Origin；僅本人解除新通報，其他人 403；不存在 404 |
 
 ## 驗證與安全
 
-最新本機前端 43＋Worker 6 項測試、品質稽核與 build 通過；CI 一併執行 Java 15 項，結果見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。雲端 CRUD、重試／衝突、圖片上傳與重載、同座標新增詳情及清理已驗證，先前 API 測試前後均 6 筆，只清除自有測試；這次群聚版雲端 API 僅讀取，仍 6 筆；前版四張舊圖雜湊／方向檢查紀錄保留。完整證據與限制見進度表。
+最新前端 48＋Worker 9＋Java 15 項（共 72）通過，型別、歷史稽核與 build 通過；遠端 CI 見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。公開 Email／Google 登入、本人權限、照片雜湊與合成通報清理已驗證，既有 6 筆通報保留。加入 CI 密鑰掃描；完整證據及實機限制見版本 README。
 
 本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存 Cloudflare 加密 Secret，不放 Git、前端、README 或日誌；私人照片備份不提交。
 
-API 延續既有公開讀寫模式，CORS 不是身分認證；通報解除權限與治理尚待 PRD。Neon 仍可能冷啟動；單次列表約 0.75 秒不是受控閒置對照或延遲保證。
+新版 Worker 公開讀取、登入後寫入、僅本人解除新通報。舊 Java 的舊表公開寫入仍存在，舊通報及完整治理仍待 PRD；CORS 不是身分認證。Neon 仍可能冷啟動；單次列表約 0.75 秒不是受控閒置對照或延遲保證。
 
 舊 Java 尚不能直接讀新 KV 圖，全面退回舊 API 前須補相容讀圖。Android／iPhone、實車、背景／鎖屏 GPS 尚未驗收。
 
