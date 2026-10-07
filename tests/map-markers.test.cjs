@@ -32,7 +32,7 @@ test('history filters and report reloads retain the opposite category in either 
 test('individual severity stays visible while neutral clusters retain the A1 breakdown',()=>{
     const s=setup();s.root.createReportLayer();
     const icon=s.root.historyMarkerIcon({count:8,a1:1,a2:7,eligible:false});
-    assert.match(icon.className,/has-a1/);assert.match(icon.html,/>8</);assert.match(icon.html,/含 A1/);
+    assert.match(icon.className,/has-a1/);assert.match(icon.html,/>8</);assert.match(icon.html,/>A1</);assert.doesNotMatch(icon.html,/含 A1/);
     const mixed=clustered(s,[history(8,1),history(5),report(1)]);
     assert.equal(mixed.icon.className,'data-cluster');assert.match(mixed.icon.html,/>14<\/span>/);
     assert.match(mixed.tooltip,/歷史紀錄 13 筆（死亡事故 A1 1、受傷等事故 A2 12）/);
@@ -64,12 +64,16 @@ test('clusters show one combined number and preserve the distinct counts in acce
     assert.match(tooltip,/民眾通報 2 筆/);
     assert.equal(s.options().animate,false);
 });
-test('all cluster compositions use the same circle size and class',()=>{
+test('neutral clusters grow with their count and remain larger than A1 and A2 pins',()=>{
     const s=setup();s.root.createReportLayer();
     for(const [markers,total] of [[[report(1),report(2)],2],[[history(8,1),history(5)],13],[[history(8),history(5)],13],[[history(8,0,2),report(1)],9]]) {
         const {icon}=clustered(s,markers);
-        assert.equal(icon.className,'data-cluster');assert.deepEqual(Array.from(icon.iconSize),[48,48]);
+        assert.equal(icon.className,'data-cluster');assert.deepEqual(Array.from(icon.iconSize),total<10?[56,56]:[64,64]);
         assert.match(icon.html,new RegExp(`>${total}</span>`));
     }
     assert.equal(s.root.reportMarkerIcon().className,'report-pin');
+    const large=clustered(s,[history(100)]).icon;
+    assert.equal(large.iconSize[0],72);
+    const a1=s.root.historyMarkerIcon({count:1,a1:1}).iconSize[0],a2=s.root.historyMarkerIcon({count:1,a2:1}).iconSize[0];
+    assert.ok(56>a1&&a1>a2);
 });

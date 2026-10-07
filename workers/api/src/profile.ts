@@ -1,0 +1,19 @@
+import {HttpError} from './index';
+
+export function profileBody(value:unknown) {
+    if(!value||typeof value!=='object'||Array.isArray(value))throw new HttpError(400,'invalid_profile');
+    const body=value as Record<string,unknown>;
+    const keys=['nickname','commuteOut','commuteBack','motorcycleBrand','motorcycleModel'];
+    if(Object.keys(body).some(key=>!keys.includes(key)))throw new HttpError(400,'invalid_profile');
+    const text=(key:string,max:number)=>{
+        if(typeof body[key]!=='string')throw new HttpError(400,'invalid_profile');
+        const result=(body[key] as string).trim();
+        if([...result].length>max||/[\u0000-\u001f\u007f]/.test(result))throw new HttpError(400,'invalid_profile');
+        return result;
+    };
+    const nickname=text('nickname',30);
+    if(!nickname)throw new HttpError(400,'invalid_profile');
+    const commuteOut=text('commuteOut',5),commuteBack=text('commuteBack',5);
+    if([commuteOut,commuteBack].some(time=>time!==''&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)))throw new HttpError(400,'invalid_profile');
+    return {nickname,commuteOut,commuteBack,motorcycleBrand:text('motorcycleBrand',60),motorcycleModel:text('motorcycleModel',60)};
+}

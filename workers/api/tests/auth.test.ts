@@ -45,7 +45,12 @@ test('real authentication hashes passwords, verifies sessions, enforces ownershi
         assert.equal((await call('/api/reports/'+legacy,undefined,cookie,'DELETE')).status,403);
         assert.equal((await call('/api/reports/'+id,undefined,cookie,'DELETE')).status,200);
         assert.equal((await call('/api/auth/request-password-reset',{email:credentials.email})).status,501);
+        const profile={nickname:'Rider updated',commuteOut:'07:45',commuteBack:'',motorcycleBrand:'Test',motorcycleModel:'Model'};
+        assert.equal((await call('/api/profile',profile,cookie)).status,200);
+        assert.equal((await (await call('/api/auth/get-session',undefined,cookie)).json() as {user:{name:string}}).user.name,profile.nickname);
+        assert.equal((await (await call('/api/profile',undefined,otherCookie)).json() as {nickname:string}).nickname,'Other');
         assert.equal((await call('/api/auth/sign-out',{},cookie)).status,200);
+        assert.equal((await call('/api/profile',profile,cookie)).status,401);
         assert.equal(await (await call('/api/auth/get-session',undefined,cookie)).json(),null);
         assert.equal((await call('/api/reports',payload,cookie)).status,401);
         const login=await call('/api/auth/sign-in/email',credentials);assert.equal(login.status,200);

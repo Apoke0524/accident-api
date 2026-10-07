@@ -35,6 +35,7 @@
         if(!identity?.user?.id)throw new Error('未能確認登入狀態，請重新登入。');
         user=identity.user;root.currentAccount=user;
         el('accountName').textContent=user.name||'已登入';
+        root.refreshAccount?.(user);
         await prepared;
         root.forceStartSystem();
         root.loadUserReports?.();
@@ -67,7 +68,8 @@
             el('authContinue').hidden=true;form.hidden=false;el('authPassword').value='';el('authPasswordConfirm').value='';selectMode('login',true);notice('已登出。');
             el('reportForm')?.reset?.();el('enableVoiceBtn').hidden=true;
             root.ReportTransport?.reset();root.loadUserReports?.();
-        }catch(error){notice(error.message);el('accountName').textContent='登出失敗，請重試';}
+            root.closeAccount?.();
+        }catch(error){notice(error.message);el('profileMessage')&&(el('profileMessage').textContent='登出失敗，請稍後重試。');}
         finally{setBusy(false);}
     }
     el('logoutBtn').addEventListener('click',logout);el('switchAccountBtn').addEventListener('click',logout);

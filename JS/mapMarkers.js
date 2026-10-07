@@ -2,15 +2,16 @@
     let group = null;
     const isHistory = marker => Number.isInteger(marker.options.historyCount);
     root.historySeverity = function({a1=0,a2=0,unknown=0}) {
-        if(a1>0)return {className:'has-a1',tag:'含 A1',label:'含 A1 死亡事故紀錄'};
+        if(a1>0)return {className:'has-a1',tag:'A1',label:'含 A1 死亡事故紀錄'};
         if(unknown>0)return {className:'unclassified',tag:a2>0?'混合':'未分類',label:'含未分類紀錄'};
         return {className:'a2-only',tag:'A2',label:'A2 受傷等事故紀錄'};
     };
     root.historyMarkerIcon = function(area) {
         const severity=root.historySeverity(area);
+        const size=area.a1>0?46:34;
         return L.divIcon({className:`history-pin ${severity.className} ${area.eligible?'priority':'ordinary'}`,
             html:`<span class="marker-number">${area.count}</span><span class="marker-type">${severity.tag}</span>`,
-            iconSize:[44,44],iconAnchor:[22,22]});
+            iconSize:[size,size],iconAnchor:[size/2,size/2]});
     };
     root.keepHistoryPopupVisible = function(marker) {
         marker.on('popupopen',({popup})=>{
@@ -43,6 +44,7 @@
                 const unknown=historical.reduce((n,m)=>n+(m.options.historyUnknown||0),0);
                 const reports = children.filter(m=>!isHistory(m)).length;
                 const total=history+reports;
+                const size=total<10?56:total<100?64:72;
                 // A display total, not deduplicated accidents. Detail stays available on hover and in the accessible label;
                 // the standard cluster click still zooms or expands individual coloured markers.
                 const label=`${total} 項資料；歷史紀錄 ${history} 筆（死亡事故 A1 ${a1}、受傷等事故 A2 ${a2}${unknown?`、未分類 ${unknown}`:''}）；民眾通報 ${reports} 筆。點擊展開，合計不是獨立事故數。`;
@@ -50,7 +52,7 @@
                 return L.divIcon({
                     className:'data-cluster',
                     html:`<span class="marker-number" aria-label="${label}">${total}</span>`,
-                    iconSize:[48,48],iconAnchor:[24,24]
+                    iconSize:[size,size],iconAnchor:[size/2,size/2]
                 });
             }
         });

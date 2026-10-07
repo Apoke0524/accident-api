@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import {imageKey, saveMultipart, type ImageStore} from './photos';
 import {createAuth,type AuthFactory} from './auth';
+import {profileBody} from './profile';
 
 export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
@@ -106,6 +107,33 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     if (!bytes) { headers.set('Retry-After','60'); return json({error:'photo_pending_sync'},503); }
                     headers.set('Content-Type','image/jpeg');
                     return new Response(bytes,{headers});
+                }
+                if(url.pathname==='/api/profile') {
+                    if(!['GET','POST'].includes(request.method)){headers.set('Allow','GET, POST');return json({error:'method_not_allowed'},405);}
+                    if(request.method==='POST'&&!origin)return json({error:'origin_required'},403);
+                    const store=connect(env);
+                    const identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    if(request.method==='POST') {
+                        let value:unknown;
+                        try{value=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));}
+                        catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_profile');}
+                        const body=profileBody(value);
+                        await store.query(`WITH saved AS (
+                            INSERT INTO rider_profile(user_id,commute_out,commute_back,motorcycle_brand,motorcycle_model)
+                            VALUES($1,$3,$4,$5,$6) ON CONFLICT(user_id) DO UPDATE SET
+                            commute_out=EXCLUDED.commute_out,commute_back=EXCLUDED.commute_back,
+                            motorcycle_brand=EXCLUDED.motorcycle_brand,motorcycle_model=EXCLUDED.motorcycle_model,updated_at=now()
+                            RETURNING user_id)
+                            UPDATE auth_user SET name=$2,updated_at=now() WHERE id=$1 AND EXISTS(SELECT 1 FROM saved)`,
+                            [identity.user.id,body.nickname,body.commuteOut,body.commuteBack,body.motorcycleBrand,body.motorcycleModel]);
+                    }
+                    const rows=await store.query(`SELECT u.name AS nickname,u.email,
+                        COALESCE(p.commute_out,'') AS "commuteOut",COALESCE(p.commute_back,'') AS "commuteBack",
+                        COALESCE(p.motorcycle_brand,'') AS "motorcycleBrand",COALESCE(p.motorcycle_model,'') AS "motorcycleModel"
+                        FROM auth_user u LEFT JOIN rider_profile p ON p.user_id=u.id WHERE u.id=$1`,[identity.user.id]);
+                    if(!rows.length)return json({error:'sign_in_required'},401);
+                    return json(rows[0]);
                 }
                 if (!/^\/api\/(reports(?:\/[^/]+)?|get-reports)$/.test(url.pathname)) return json({error:'not_found'}, 404);
                 const store = connect(env);
