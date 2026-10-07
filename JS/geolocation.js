@@ -9,6 +9,8 @@ let currentHeading = 0;
 let wakeLock = null;
 let updateCount = 0;    
 let gpsWatchId = null;
+let gpsGeneration = 0;
+let gpsStatusTimer = null;
 let userMarker = null;
 let latestPosition = null;
 let routingControl = null;
@@ -252,10 +254,40 @@ function checkAndPlayAlerts() {
 }
 
 function startTracking() {
-    const statusDiv = document.getElementById('status');
-    statusDiv.textContent = '等待 GPS 定位 · 可先瀏覽地圖';
+    const statusDiv = document.getElementById('statusText') || document.getElementById('status');
+    const button = document.getElementById('enableLocationBtn');
+    const hint = document.getElementById('locationHint');
+    const current = ++gpsGeneration;
+    if (gpsWatchId !== null) navigator.geolocation?.clearWatch(gpsWatchId);
+    gpsWatchId = null; lastGpsTime = 0; latestPosition = null;
+    const fail = (code) => {
+        if (current !== gpsGeneration) return;
+        lastGpsTime = 0; latestPosition = null;
+        const reasons = {
+            1: ['定位未獲允許 · 語音預警暫停', '請檢查此網站的定位權限與系統定位服務；瀏覽環境也可能限制定位。若在內嵌瀏覽器無法啟用，請以 Chrome／Safari 開啟同一網址，再試一次。'],
+            2: ['定位暫時無法取得 · 語音預警暫停', '請確認系統定位已開啟、移至 GPS 訊號較好的位置，再重試。'],
+            3: ['定位等候逾時 · 語音預警暫停', '這次尚未取得位置，會繼續等待；也可以在訊號較好的位置重新定位。'],
+            unsupported: ['此瀏覽器不支援定位 · 可瀏覽地圖', '請用支援定位的 Chrome／Safari 開啟。'],
+            insecure: ['此連線無法啟用定位 · 可瀏覽地圖', '請使用網站的 HTTPS 網址開啟。'],
+            policy: ['此瀏覽環境限制定位 · 可瀏覽地圖', '請以 Chrome／Safari 開啟同一網址，再啟用定位。']
+        };
+        const reason = reasons[code] || reasons[2];
+        if(statusDiv) { statusDiv.textContent = reason[0]; statusDiv.style.backgroundColor = '#fff3cd'; }
+        if(hint) hint.textContent = reason[1];
+        if(button) button.textContent = '重新啟用定位';
+    };
+    if (!navigator.geolocation) { fail('unsupported'); return; }
+    if (window.isSecureContext === false) { fail('insecure'); return; }
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    if (policy?.allowsFeature && !policy.allowsFeature('geolocation')) { fail('policy'); return; }
+    if(button) button.textContent = '重新定位';
+    if(hint) hint.textContent = '請在瀏覽器允許此網站定位，並開啟系統定位服務。位置亦用於取得附近天氣。';
+    if(statusDiv) statusDiv.textContent = '等待 GPS 定位 · 可先瀏覽地圖';
 
     gpsWatchId = navigator.geolocation.watchPosition((pos) => { 
+        if (current !== gpsGeneration) return;
+        if(button) button.textContent = '重新定位';
+        if(hint) hint.textContent = '已取得位置。位置過期、誤差過大或移動方向不明時會暫停相關預警；可重新定位。';
         const coords = pos.coords;
         latestPosition = pos; 
         
@@ -284,12 +316,10 @@ function startTracking() {
         if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng]);
         
     }, (err) => { 
-        console.warn('GPS 錯誤:', err); 
-        lastGpsTime=0; latestPosition=null;
-        if(statusDiv) statusDiv.textContent = err.code === 1 ? '定位未授權 · 可瀏覽地圖，語音預警暫停' : '定位暫時無法取得 · 語音預警暫停';
+        fail(err.code);
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
 
-    setInterval(() => {
+    if (gpsStatusTimer === null) gpsStatusTimer = setInterval(() => {
         updateCount++;
         if (!lastGpsTime || !statusDiv) return;
 
@@ -321,4 +351,5 @@ function startTracking() {
 // 系統初始化啟動
 requestWakeLock();
 if (typeof loadAccidentData === 'function') loadAccidentData();
-startTracking();
+window.startTracking = startTracking;
+document.getElementById('enableLocationBtn')?.addEventListener('click', startTracking);

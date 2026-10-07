@@ -1,0 +1,31 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+function setup(options={}){
+ const nodes={statusText:{style:{}},enableLocationBtn:{addEventListener(_,fn){this.click=fn;}},locationHint:{}};
+ const watches=[],cleared=[],intervals=[];let now=100000;
+ const marker={addTo(){return this;},setLatLng(){},setRotationAngle(){}};
+ const context={console:{log(){},warn(){},error(){}},Date:{now:()=>now},Math,isNaN,
+ document:{getElementById:id=>nodes[id],createElement:()=>({}),head:{appendChild(){}},...options.document},
+ navigator:{geolocation:{watchPosition(success,error){watches.push({success,error});return watches.length;},clearWatch:id=>cleared.push(id)}},
+ setInterval:fn=>{intervals.push(fn);return intervals.length;},setTimeout(){},clearTimeout(){},
+ fetch:async()=>({json:async()=>({})}),L:{marker:()=>marker},motoIcon:{},map:{flyTo(){},panTo(){}},...options.context};
+ context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/../JS/geolocation.js','utf8'),context);
+ return {context,nodes,watches,cleared,intervals,run:code=>vm.runInContext(code,context),advance:ms=>now+=ms};
+}
+const fix={coords:{latitude:22.73,longitude:120.28,speed:0,heading:0,accuracy:5}};
+test('browsing does not request GPS until an explicit activation',()=>{
+ const app=setup();assert.equal(app.watches.length,0);app.nodes.enableLocationBtn.click();assert.equal(app.watches.length,1);assert.match(app.nodes.statusText.textContent,/等待/);
+});
+test('retry replaces the watch and timer stays single; stale callbacks are ignored',()=>{
+ const app=setup();app.context.startTracking();app.context.startTracking();assert.deepEqual(app.cleared,[1]);assert.equal(app.intervals.length,1);
+ app.watches[0].success(fix);app.watches[0].error({code:1});assert.equal(app.run('lastGpsTime'),0);assert.match(app.nodes.statusText.textContent,/等待/);
+ app.watches[1].success(fix);assert.equal(app.run('lastGpsTime'),100000);app.intervals[0]();assert.match(app.nodes.statusText.innerHTML,/GPS 定位中/);
+ app.advance(4000);app.intervals[0]();assert.match(app.nodes.statusText.innerHTML,/已過期/);
+});
+for(const [code,text] of [[1,'未獲允許'],[2,'無法取得'],[3,'逾時']])test('GPS error '+code+' clears stale position and explains recovery',()=>{
+ const app=setup();app.context.startTracking();app.watches[0].success(fix);app.watches[0].error({code});assert.equal(app.run('latestPosition'),null);assert.equal(app.run('lastGpsTime'),0);assert.match(app.nodes.statusText.textContent,new RegExp(text));assert.equal(app.nodes.enableLocationBtn.textContent,'重新啟用定位');
+});
+test('unsupported, insecure and policy-blocked contexts explain why without starting GPS',()=>{
+ for(const context of [{navigator:{}},{isSecureContext:false}]){const app=setup({context});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusText.textContent,/不支援|無法啟用/);}
+ const app=setup({document:{permissionsPolicy:{allowsFeature:()=>false}}});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusText.textContent,/環境限制/);
+});

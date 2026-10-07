@@ -970,3 +970,11 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
  .modern-modal-content { padding:20px; max-height:calc(100dvh - 24px); width:calc(100% - 24px); }
  .modal-buttons { flex-direction:row; bottom:-20px; margin:24px -20px -20px; padding:14px 20px; }
 }
+
+/* Keep location controls outside the live status text. */
+#statusText { display:block; }
+.location-actions { display:flex; flex-wrap:wrap; gap:4px; align-items:flex-start; margin-top:8px; font-size:12px; }
+#enableLocationBtn { border:1px solid #c8d6e5; border-radius:8px; padding:5px 9px; background:#fff; color:#174b75; cursor:pointer; white-space:nowrap; }
+.location-actions details { width:100%; min-width:0; }
+.location-actions summary { cursor:pointer; padding:5px 0; }
+#locationHint { font-weight:400; line-height:1.6; margin:6px 0 0; text-align:left; }

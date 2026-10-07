@@ -49,10 +49,12 @@ L.Control.Locate = L.Control.extend({
     onAdd: function(map) {
         const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
         const btn = L.DomUtil.create('a', '', container);
+        btn.title = '定位到我的位置'; btn.setAttribute('aria-label', '定位到我的位置');
         btn.innerHTML = '🎯'; btn.href = '#'; btn.style.fontSize = '18px'; btn.style.lineHeight = '30px'; btn.style.textAlign = 'center';
         L.DomEvent.on(btn, 'click', function(e) {
             L.DomEvent.stop(e); isFollowMode = true;
-            if (latestPosition) map.flyTo([latestPosition.coords.latitude, latestPosition.coords.longitude], 17);
+            if (latestPosition && Date.now()-lastGpsTime<=3000) map.flyTo([latestPosition.coords.latitude, latestPosition.coords.longitude], 17);
+            else window.startTracking?.();
         });
         return container;
     }

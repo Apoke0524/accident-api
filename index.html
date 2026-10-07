@@ -42,7 +42,8 @@
     
     <div id="main-app" style="visibility: hidden; pointer-events: none; opacity: 0; transition: opacity 0.5s ease;">
         
-    <div id="status"> 系統初始中... </div>
+    <div id="status"><span id="statusText" aria-live="polite">尚未啟用定位 · 可瀏覽地圖，語音預警暫停</span>
+        <div class="location-actions"><button id="enableLocationBtn" type="button">啟用定位</button><details><summary>定位說明</summary><p id="locationHint">點「啟用定位」後，請在瀏覽器允許此網站取得位置。需要系統定位服務與 GPS 訊號；未取得有效位置時仍可瀏覽與手動選點通報。定位亦用於向 Open-Meteo 取得附近天氣。</p></details></div></div>
     <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
     <div id="map"></div> 
     <details id="map-legend" open>
