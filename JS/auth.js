@@ -4,8 +4,8 @@
     let mode='login',busy=false,user=null;
     function notice(text){message.textContent=text;}
     function setBusy(value){busy=value;for(const id of ['authSubmitBtn','authLoginTab','authRegisterTab','continueAccountBtn','switchAccountBtn'])el(id).disabled=value;}
-    function selectMode(next){
-        if(busy)return;
+    function selectMode(next,allowBusy=false){
+        if(busy&&!allowBusy)return;
         mode=next;const register=mode==='register';
         el('authLoginTab').setAttribute('aria-pressed',String(!register));el('authRegisterTab').setAttribute('aria-pressed',String(register));
         el('authTitle').textContent=register?'建立你的帳號':'歡迎回來';
@@ -64,7 +64,7 @@
         if(busy)return;setBusy(true);
         try{await api('sign-out',{});root.stopTracking?.();root.stopVoicePlayback?.();user=null;root.currentAccount=null;root.systemStarted=false;
             root.welcomeVoiceDone=false;el('main-app').style.visibility='hidden';el('main-app').style.pointerEvents='none';el('splash-screen').style.display='flex';el('splash-screen').style.opacity='1';
-            el('authContinue').hidden=true;form.hidden=false;el('authPassword').value='';el('authPasswordConfirm').value='';notice('已登出。');
+            el('authContinue').hidden=true;form.hidden=false;el('authPassword').value='';el('authPasswordConfirm').value='';selectMode('login',true);notice('已登出。');
             el('reportForm')?.reset?.();el('enableVoiceBtn').hidden=true;
             root.ReportTransport?.reset();root.loadUserReports?.();
         }catch(error){notice(error.message);el('accountName').textContent='登出失敗，請重試';}

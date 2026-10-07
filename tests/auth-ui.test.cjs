@@ -51,5 +51,6 @@ test('verified Google return requires a fresh gesture and rechecks session befor
     const app=await setup({returned:true,identity:{user:{id:'google-user',name:'Rider'}}});
     assert.equal(app.el('authForm').hidden,true);assert.equal(app.el('authContinue').hidden,false);assert.ok(!app.calls.includes('enter'));assert.match(app.el('authTitle').textContent,/Google 登入成功/);
     app.calls.length=0;await app.el('continueAccountBtn').handlers.click();assert.deepEqual(app.calls.slice(0,3),['voice','get-session','enter']);
+    await app.el('logoutBtn').handlers.click();assert.equal(app.el('authTitle').textContent,'歡迎回來');assert.equal(app.el('authForm').hidden,false);
     const expired=await setup({returned:true,identity:{user:{id:'google-user'}}});expired.setIdentity(null);await expired.el('continueAccountBtn').handlers.click();assert.ok(!expired.calls.includes('enter'));assert.equal(expired.el('authForm').hidden,false);
 });
