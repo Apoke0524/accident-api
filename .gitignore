@@ -3,6 +3,9 @@ target/
 .env
 .env.local
 .env.*
+client_secret*.json
+*.pem
+*.key
 node_modules/
 .dev.vars
 .dev.vars.*

@@ -1,7 +1,7 @@
 (function(root) {
     const el=id=>document.getElementById(id);
     const form=el('authForm'),message=el('authMessage');
-    let mode='login',busy=false,user=null,popup=null,popupTimer=null,popupListener=null,requestGeneration=0;
+    let mode='login',busy=false,user=null;
     function notice(text){message.textContent=text;}
     function setBusy(value){busy=value;for(const id of ['authSubmitBtn','authLoginTab','authRegisterTab','continueAccountBtn','switchAccountBtn'])el(id).disabled=value;}
     function selectMode(next){
@@ -80,48 +80,28 @@
         root.playWarningVoice('hello',{onFinished:()=>{root.welcomeVoiceDone=true;}}).then(ok=>{el('enableVoiceBtn').hidden=ok;});
     });
     root.onVoiceBlocked=()=>{el('enableVoiceBtn').hidden=false;};
-    function finishPopup(){
-        if(popupTimer)clearInterval(popupTimer);popupTimer=null;
-        if(popupListener)root.removeEventListener('message',popupListener);popupListener=null;
-        popup?.close();popup=null;
-    }
     el('googleLoginBtn').addEventListener('click',async()=>{
-        if(busy)return;const prepared=chooseVoice();
-        popup=root.open('about:blank','accident-google-login','popup,width=480,height=680');
-        if(!popup){notice('登入視窗未能開啟，請允許此網站開啟彈出視窗後重試。');return;}
-        setBusy(true);notice('請在 Google 視窗完成登入…');
-        const generation=++requestGeneration;
-        const loginPopup=popup;
-        let finishing=false;
-        async function confirmReturn(){
-            if(finishing||generation!==requestGeneration)return;finishing=true;finishPopup();
-            try{const identity=await api('get-session');if(!identity?.user)throw new Error('Google 登入未完成，請使用原本的登入方式或重試。');await enter(identity,prepared);notice('');}
-            catch(error){notice(error.message);}finally{setBusy(false);}
-        }
+        if(busy)return;
+        // A redirect works in mobile/in-app browsers without a popup. The return page
+        // requires a fresh Continue gesture to enable sound in the new document.
+        chooseVoice();setBusy(true);notice('正在前往 Google 登入…');
         try{
             const callback=new URL(location.href);callback.search='?auth_return=1';callback.hash='';
             const data=await api('sign-in/social',{provider:'google',callbackURL:callback.href,errorCallbackURL:callback.href,disableRedirect:true});
             if(!data.url||new URL(data.url).origin!=='https://accounts.google.com')throw new Error('Google 登入暫時無法使用。');
-            popup.location.replace(data.url);const started=Date.now();
-            popupTimer=setInterval(async()=>{
-                if(generation!==requestGeneration)return;
-                if(loginPopup.closed){await confirmReturn();}
-                else if(Date.now()-started>180000&&!finishing){finishing=true;finishPopup();setBusy(false);notice('Google 登入等候逾時，請重新嘗試。');}
-            },800);
-            popupListener=event=>{
-                if(event.origin!==location.origin||event.source!==loginPopup||event.data!=='accident-auth-return')return;
-                confirmReturn();
-            };
-            root.addEventListener('message',popupListener);
-        }catch(error){finishing=true;finishPopup();setBusy(false);notice(error.message);}
+            location.assign(data.url);
+        }catch(error){setBusy(false);notice(error.message);}
     });
     async function initialise(){
-        if(new URL(location.href).searchParams.has('auth_return')&&root.opener){root.opener.postMessage('accident-auth-return',location.origin);root.close();return;}
+        const returned=new URL(location.href).searchParams.has('auth_return');
+        if(returned)root.history.replaceState(null,'',location.pathname+location.hash);
         selectMode('login');
         try{const config=await api('config');el('googleLoginBtn').disabled=!config.googleEnabled;
             el('googleHint').textContent=config.googleEnabled?'使用 Google 即可登入或建立帳號。':'Google 登入尚在設定中，目前可使用 Email。';
             if(!config.emailEnabled){notice('登入服務尚在設定中，請稍後再試。');return;}
-            const identity=await api('get-session');if(identity?.user){user=identity.user;form.hidden=true;el('authContinue').hidden=false;el('authCurrentName').textContent=`${user.name||'你的帳號'}，歡迎回來。`;}
+            const identity=await api('get-session');if(identity?.user){user=identity.user;form.hidden=true;el('authContinue').hidden=false;el('authCurrentName').textContent=`${user.name||'你的帳號'}，歡迎回來。`;
+                if(returned){el('authTitle').textContent='Google 登入成功';el('authSubtitle').textContent='點「繼續開啟地圖」，同時啟用語音提醒。';}
+            }else if(returned){notice('Google 登入未完成，請使用原本的登入方式或重試。');}
         }catch(error){el('googleHint').textContent='暫時無法確認 Google 登入，請重新整理。';notice(error.message);}
     }
     initialise();
