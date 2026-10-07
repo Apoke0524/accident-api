@@ -36,3 +36,13 @@
 ## 私人騎乘設定
 
 `GET/POST /api/profile` 僅以有效 Session 讀写本人資料；POST 要求允許 Origin 並限制 4 KiB。暱稱最長 30 字，機車品牌／車型 60 字，通勤時間為空白或 HH:mm，未知欄位（含 user_id）拒絕。`rider_profile` 與 auth_user.name 在同一 SQL 更新，回應 no-store；公開通報不輸出偏好。UI 晚到請求不覆蓋已切換帳號，失敗不假成功。此版沒有 Email／密碼變更或驗證信。
+
+## 資料庫帳號搬移
+
+完整 PostgreSQL 備份／還原會保留登入表、密碼雜湊、Session、設定、通報、索引／外鍵與流水號；只匯出 CSV 不足以維持這些契約。切換前核對每張表完整內容、欄位／預設值與流水號狀態，保留原庫及私密加密備份，不能把資料或帳密放入 Git。
+
+`DATABASE_MAINTENANCE=1` 暫停所有 API 寫入、登入回呼／Session 讀取與私人設定，回 503 和 Retry-After 60；Session 讀取可能續期，亦須暫停。公開通報／照片／健康檢查保留。切換完成設回 0 或移除。此開關只控制 Worker，不會暫停原 Java／其他資料庫寫入者，完整停寫須一併安排。
+
+在指定 Cloudflare 帳號加密 Secret 更新 DATABASE_URL；Render 的 DB_URL／DB_USER／DB_PASS 只存指定服務環境。Render 秘密欄位先展開再編輯，保存後重載私下核對，避免只改到尚未載入原值的輸入欄。不要把顯示密鑰時的畫面／值寫進日誌或截圖。Restart service 沿用部署時環境，不能當成連線切換證據；必須確認使用新環境的部署成功，再以自有合成通報核對兩個 API 同時可見，清理測試資料。
+
+搬移後不修改 AUTH_SECRET 或 Google OAuth 密鑰，既有密碼雜湊與登入帳號保留。測試新庫真實註冊、登入、Google 回呼、本人設定、照片與通報；所有寫入者確認使用新庫後才算完成。已有新增寫入時，不能只把連線切回原庫；須停寫、備份並核對增量。詳情見 [搬移版本紀錄](releases/2026-10-07-neon-account-migration/README.md)。

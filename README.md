@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `4bb4d4f`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
+工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `4a60d94`。Neon 已搬至專案專用帳號，新 Render 免費服務已部署並驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
 
 ## 看版本與進度
 
@@ -16,7 +16,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
-最新交付：[2026-10-07 私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)；前輪：[2026-10-07 Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)；前輪：[2026-10-07 單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)；前輪：[2026-10-07 事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)；前輪：[2026-10-07 底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)；前輪：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
+最新交付：[2026-10-07 Neon 帳號搬移與 Render 重建](docs/releases/2026-10-07-neon-account-migration/README.md)；前輪：[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -67,9 +67,9 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 
 ## 驗證與安全
 
-最新本機前端 50＋Worker 10 項通過，遠端 CI 另執行原 Java 15 項（共 75），型別、歷史稽核與 build 通過；遠端 CI 見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。公開 Email／Google 登入、本人權限、照片雜湊與合成通報清理已驗證，既有 6 筆通報保留。加入 CI 密鑰掃描；完整證據及實機限制見版本 README。
+最新本機 Worker 11 項、型別與 build 通過；前端／Java 本輪未修改，CI 一併執行原前端 50＋Java 15（共 76），結果見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。搬移前十張資料表內容與流水號一致；搬移後公開 Email／Google 登入、本人權限、照片雜湊及新 Render 與 Worker 交叉讀寫已驗證，合成通報清除，既有 6 筆通報保留。完整證據及實機限制見版本 README。
 
-本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存 Cloudflare 加密 Secret，不放 Git、前端、README 或日誌；私人照片備份不提交。
+本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存指定 Cloudflare Secret／Render 私密環境變數，不放 Git、前端、README 或日誌；資料庫備份在 Git 外，以 Windows CurrentUser DPAPI 加密，私人照片備份不提交。
 
 新版 Worker 公開讀取、登入後寫入、僅本人解除新通報。舊 Java 的舊表公開寫入仍存在，舊通報及完整治理仍待 PRD；CORS 不是身分認證。Neon 仍可能冷啟動；單次列表約 0.75 秒不是受控閒置對照或延遲保證。
 
@@ -77,6 +77,6 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 
 ## 下一步與推送紀錄
 
-本輪完成私人騎乘設定、標記尺寸與圖層彈窗，登入及 Google 返回手勢已公開操作驗證。接著共同確定 Email 驗證／密碼重設與通報治理規則；官方歷史候選問題列、資料切換、警示門檻與實機驗收仍待完成。
+本輪完成 Neon 搬移、Cloudflare 連線切換與專案帳號的 Render 重建；各平台的實際帳號與剩餘工作見版本 README。接著共同確定 Email 驗證／密碼重設與通報治理規則；Cloudflare／Google OAuth 管理權移轉、官方歷史候選問題列、資料切換、警示門檻與實機驗收仍待完成。
 
 每次 push 同步進度表與對應版本 README，對話列「改了什麼／驗證結果／目前步驟與下一步／部署在哪裡」。未來 PRD 再共同討論替代路線、通報治理、出發前路線暴露風險與騎乘後行為／AI 評分；日間／夜間模式延後。
