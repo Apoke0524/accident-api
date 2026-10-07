@@ -3,7 +3,7 @@ import {imageKey, saveMultipart, type ImageStore} from './photos';
 import {createAuth,type AuthFactory} from './auth';
 import {profileBody} from './profile';
 
-export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string }
+export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
 export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -77,6 +77,13 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
             }
             try {
                 const url = new URL(request.url);
+                // Session reads can update expiration dates; pause them during a database cutover too.
+                if(env.DATABASE_MAINTENANCE==='1'&&url.pathname.startsWith('/api/')&&(
+                    (url.pathname.startsWith('/api/auth/')&&url.pathname!=='/api/auth/config')||
+                    url.pathname==='/api/profile'||!['GET','HEAD'].includes(request.method))) {
+                    headers.set('Retry-After','60');
+                    return json({error:'database_maintenance'},503);
+                }
                 if(url.pathname==='/api/auth/config'&&request.method==='GET')return json({
                     emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:false});
                 if(url.pathname.startsWith('/api/auth/')) {

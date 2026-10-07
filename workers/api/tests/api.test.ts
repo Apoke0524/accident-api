@@ -41,6 +41,21 @@ test('failed database or missing configuration cannot return success', async () 
     assert.equal(health.status,503);
 });
 
+test('database cutover pauses writes and session access before opening a connection', async () => {
+    let connected=0;
+    const app=createApp(()=>{connected++;return {query:async()=>[]};},fixtureAuth);
+    for(const [route,method] of [['/api/auth/sign-up/email','POST'],['/api/auth/callback/google','GET'],['/api/auth/get-session','GET'],['/api/profile','GET'],['/api/profile','POST'],['/api/reports','POST'],['/api/reports/1','DELETE']]) {
+        const result=await app.fetch(new Request('https://worker.test'+route,{method,headers:writeHeaders}),{DATABASE_MAINTENANCE:'1'});
+        assert.equal(result.status,503);
+        assert.equal(result.headers.get('Retry-After'),'60');
+        assert.deepEqual(await result.json(),{error:'database_maintenance'});
+    }
+    assert.equal(connected,0);
+    assert.equal((await app.fetch(new Request('https://worker.test/api/reports'),{DATABASE_MAINTENANCE:'1'})).status,200);
+    assert.equal((await app.fetch(new Request('https://worker.test/health/ready'),{DATABASE_MAINTENANCE:'1'})).status,200);
+    assert.equal((await app.fetch(new Request('https://worker.test/api/reports'),{DATABASE_MAINTENANCE:'0'})).status,200);
+});
+
 test('CORS allows only configured frontends and over-limit bodies are rejected', async () => {
     const app = createApp(()=>({query:async()=>[]}),fixtureAuth);
     const response = await app.fetch(new Request('https://worker.test/api/reports',{method:'OPTIONS',headers:{Origin:'https://accident-api.vercel.app'}}),{});
