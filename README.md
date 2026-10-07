@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `48b6821`。歷史品質／更新規則與標記修正已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
+工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `7bd2872`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
 
 ## 看版本與進度
 
@@ -16,7 +16,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
-最新交付：[2026-10-07 歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)；前版：[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
+最新交付：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -33,7 +33,8 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 - Cloudflare Worker／TypeScript 直接連 Neon；新圖存 KV，DB 存參照；相同請求重試不重複新增。
 - 四張舊圖含 HEIC 已壓縮／轉 JPEG 搬移，原 Base64 與備份保留。
 - MapLibre GL＋OpenFreeMap 經橋接保留 Leaflet，有基本底圖備援。數字標記、群聚與圖層狀態已有原型。
-- 標記改紅／藍高對比，通報使用交通錐與群聚；歷史群聚數字統一是紀錄筆數。移除縮放慢移，並修正手機狀態列與同座標新增詳情。
+- 通報改為圓形訊息標記，入口回到左上角；不再浮出正常載入的總筆數，保留載入／失敗提示。表單分成位置、現場狀況、補充資訊，類型與通行情況須明確選擇。
+- 簡潔 Positron 底圖優先顯示中文地名；紅、藍共享群聚避免跨類型互蓋，混合群聚分別計算紀錄與通報。篩選／重載其中一類不清掉另一類，維持不慢移與近點新增詳情。
 - GPS 過期、精度不足或移動方向缺失時暫停相關預警，不再推算斷訊位置；加入歷史區域停留抑制與鄰區冷卻。
 
 暫以 50 m 錨點彙整、至少 5 筆列重點，目前 27 重點；124 筆試行外框外座標不顯示，完整快照保留。規則尚未共同定案，不能辨識平行道路／車道。
@@ -58,7 +59,7 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 
 ## 驗證與安全
 
-最新本機前端 27＋Worker 6 項測試、品質稽核與 build 通過；CI 一併執行 Java 15 項，結果見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。雲端 CRUD、重試／衝突、圖片上傳與重載、同座標新增詳情及清理已驗證，原有 8 筆通報保留；前版四張舊圖雜湊／方向檢查紀錄保留。完整證據與限制見進度表。
+最新本機前端 29＋Worker 6 項測試、品質稽核與 build 通過；CI 一併執行 Java 15 項，結果見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。雲端 CRUD、重試／衝突、圖片上傳與重載、同座標新增詳情及清理已驗證，原有 8 筆通報保留；前版四張舊圖雜湊／方向檢查紀錄保留。完整證據與限制見進度表。
 
 本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存 Cloudflare 加密 Secret，不放 Git、前端、README 或日誌；私人照片備份不提交。
 
@@ -68,6 +69,6 @@ API 延續既有公開讀寫模式，CORS 不是身分認證；通報解除權�
 
 ## 下一步與推送紀錄
 
-資料品質稽核、官方候選與更新規則已補。下一步共同調整底圖細緻度、標記與重疊，再核對官方候選問題列、確認資料切換與警示門檻，最後實機驗收；候選未直接上線。
+資料品質稽核、官方候選與更新規則已補。本輪已按回饋調整底圖、通報介面與跨類型重疊，待共同視覺確認；接著核對官方候選問題列、確認資料切換與警示門檻，最後實機驗收；候選未直接上線。
 
 每次 push 同步進度表與對應版本 README，對話列「改了什麼／驗證結果／目前步驟與下一步／部署在哪裡」。未來 PRD 再共同討論替代路線、通報治理、出發前路線暴露風險與騎乘後行為／AI 評分；日間／夜間模式延後。
