@@ -9,7 +9,7 @@ function setup() {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../JS/mapMarkers.js'),'utf8'),{window:root,L:{divIcon:x=>x,markerClusterGroup(x){options=x;creations++;return group;}}});
     return {root,group,layers,options:()=>options,creations:()=>creations};
 }
-const history=n=>({options:{historyCount:n}}),report=id=>({options:{},reportId:id});
+const history=(n,a1=0,unknown=0)=>({options:{historyCount:n,historyA1:a1,historyA2:n-a1-unknown,historyUnknown:unknown}}),report=id=>({options:{},reportId:id});
 test('history filters and report reloads retain the opposite category in either arrival order',()=>{
     for(const reportsFirst of [true,false]) {
         const s=setup(),h=history(8),r=report(1),newH=history(5),newR=report(2);
@@ -23,6 +23,22 @@ test('history filters and report reloads retain the opposite category in either 
         s.group.removeLayer(newR);assert.deepEqual([...s.layers],[newH]);
         assert.equal(s.creations(),1);
     }
+});
+test('A1 is visible in individual and mixed clusters without turning totals into fatality counts',()=>{
+    const s=setup();s.root.createReportLayer();
+    const icon=s.root.historyMarkerIcon({count:8,a1:1,a2:7,eligible:false});
+    assert.match(icon.className,/has-a1/);assert.match(icon.html,/>8</);assert.match(icon.html,/含 A1/);
+    const mixed=s.options().iconCreateFunction({getAllChildMarkers:()=>[history(8,1),history(5),report(1)]});
+    assert.match(mixed.html,/history-badge has-a1/);assert.match(mixed.html,/>13<.*筆紀錄/);assert.match(mixed.html,/含 A1/);assert.match(mixed.html,/report-badge/);
+    const onlyA2=s.options().iconCreateFunction({getAllChildMarkers:()=>[history(8),history(5)]});
+    assert.match(onlyA2.className,/a2-only/);assert.doesNotMatch(onlyA2.html,/含 A1/);assert.match(onlyA2.html,/>A2</);
+});
+test('unknown records cannot be presented as exclusively A2',()=>{
+    const s=setup();s.root.createReportLayer();
+    const icon=s.root.historyMarkerIcon({count:3,a2:2,unknown:1});
+    assert.match(icon.className,/unclassified/);assert.match(icon.html,/混合/);
+    const cluster=s.options().iconCreateFunction({getAllChildMarkers:()=>[history(8,0,2)]});
+    assert.match(cluster.className,/unclassified/);
 });
 test('mixed clusters keep raw history records distinct from report counts',()=>{
     const s=setup();s.root.createReportLayer();

@@ -42,14 +42,14 @@
     
     <div id="main-app" style="visibility: hidden; pointer-events: none; opacity: 0; transition: opacity 0.5s ease;">
         
-    <div id="status"><span id="statusText" aria-live="polite">尚未啟用定位 · 可瀏覽地圖，語音預警暫停</span>
-        <div class="location-actions"><button id="enableLocationBtn" type="button">啟用定位</button><details><summary>定位說明</summary><p id="locationHint">點「啟用定位」後，請在瀏覽器允許此網站取得位置。需要系統定位服務與 GPS 訊號；未取得有效位置時仍可瀏覽與手動選點通報。定位亦用於向 Open-Meteo 取得附近天氣。</p></details></div></div>
+    <div id="status" data-location-state="idle"><div class="location-topline"><span class="location-dot" aria-hidden="true"></span><strong id="statusHeading">定位未啟用</strong><button id="enableLocationBtn" type="button">啟用</button></div>
+        <span id="statusText" aria-live="polite">瀏覽地圖 · 語音預警暫停</span><div class="location-actions"><details><summary>定位說明</summary><p id="locationHint">點「啟用」後，請在瀏覽器允許此網站取得位置。需要系統定位服務與 GPS 訊號；未取得有效位置時仍可瀏覽與手動選點通報。定位亦用於向 Open-Meteo 取得附近天氣。</p></details></div></div>
     <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
     <div id="map"></div> 
     <details id="map-legend" open>
         <summary>圖層與資料說明</summary>
-        <p><i class="legend-dot history-dot"></i>歷史紀錄較多區域 <i class="legend-dot report-dot"></i>民眾通報</p>
-        <p class="legend-note">藍色數字＝原始紀錄筆數；紅色數字＝通報筆數。縮小時彙整，點擊可展開。</p>
+        <div class="severity-legend"><span><i class="legend-dot a1-dot"></i>含死亡紀錄 A1</span><span><i class="legend-dot history-dot"></i>受傷等紀錄 A2</span><span><i class="legend-dot report-dot"></i>民眾通報</span></div>
+        <p class="legend-note">橘色表示含 A1，藍色表示 A2；歷史數字包含所有類別的原始紀錄，紅色數字為通報筆數。縮小時彙整，點擊可展開。</p>
         <label for="historyView">歷史資料</label>
         <select id="historyView"><option value="priority">重點區域</option><option value="all">全部彙整區域</option></select>
         <p id="areaSummary">正在整理區域…</p>

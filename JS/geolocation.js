@@ -253,6 +253,13 @@ function checkAndPlayAlerts() {
     }
 }
 
+function setLocationAppearance(state, title) {
+    const card=document.getElementById('status');
+    if(card?.dataset)card.dataset.locationState=state;
+    const heading=document.getElementById('statusHeading');
+    if(heading)heading.textContent=title;
+}
+
 function startTracking() {
     const statusDiv = document.getElementById('statusText') || document.getElementById('status');
     const button = document.getElementById('enableLocationBtn');
@@ -272,17 +279,19 @@ function startTracking() {
             policy: ['此瀏覽環境限制定位 · 可瀏覽地圖', '請以 Chrome／Safari 開啟同一網址，再啟用定位。']
         };
         const reason = reasons[code] || reasons[2];
-        if(statusDiv) { statusDiv.textContent = reason[0]; statusDiv.style.backgroundColor = '#fff3cd'; }
+        setLocationAppearance('blocked',reason[0].split(' · ')[0]);
+        if(statusDiv) statusDiv.textContent = '可瀏覽地圖 · 語音預警暫停';
         if(hint) hint.textContent = reason[1];
-        if(button) button.textContent = '重新啟用定位';
+        if(button) { button.textContent = '重試'; button.setAttribute?.('aria-label','重新啟用定位'); }
     };
     if (!navigator.geolocation) { fail('unsupported'); return; }
     if (window.isSecureContext === false) { fail('insecure'); return; }
     const policy = document.permissionsPolicy || document.featurePolicy;
     if (policy?.allowsFeature && !policy.allowsFeature('geolocation')) { fail('policy'); return; }
-    if(button) button.textContent = '重新定位';
+    if(button) { button.textContent = '重新定位'; button.setAttribute?.('aria-label','重新定位'); }
     if(hint) hint.textContent = '請在瀏覽器允許此網站定位，並開啟系統定位服務。位置亦用於取得附近天氣。';
-    if(statusDiv) statusDiv.textContent = '等待 GPS 定位 · 可先瀏覽地圖';
+    setLocationAppearance('waiting','等待 GPS 定位');
+    if(statusDiv) statusDiv.textContent = '等待位置更新 · 可先瀏覽地圖';
 
     gpsWatchId = navigator.geolocation.watchPosition((pos) => { 
         if (current !== gpsGeneration) return;
@@ -332,17 +341,17 @@ function startTracking() {
         else if (currentWeatherCode >= 1 && currentWeatherCode <= 48) weatherText = "☁️ 陰天/多雲"; 
 
         if (deltaTime < 1.0) {
-            statusDiv.style.backgroundColor = (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) ? "rgba(232, 245, 233, 0.95)" : "rgba(232, 240, 254, 0.95)";
+            setLocationAppearance('active','定位已啟用');
             const directionUnknown=currentSpeed>1.38&&!Number.isFinite(latestPosition?.coords.heading);
             statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
         } 
         else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
-            statusDiv.style.backgroundColor = "#fff3cd";
+            setLocationAppearance('waiting','等待位置更新');
             statusDiv.innerHTML = `正在等待定位更新<br>${displaySpeed} km/h · 暫停位置推算`;
 
         } 
         else {
-            statusDiv.style.backgroundColor = "#f8d7da";
+            setLocationAppearance('blocked','定位訊號中斷');
             statusDiv.innerHTML = 'GPS 訊號已過期<br>語音預警暫停，等待定位更新';
         }
     }, 100); 

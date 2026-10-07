@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(options={}){
- const nodes={statusText:{style:{}},enableLocationBtn:{addEventListener(_,fn){this.click=fn;}},locationHint:{}};
+ const nodes={status:{dataset:{}},statusHeading:{},statusText:{style:{}},enableLocationBtn:{addEventListener(_,fn){this.click=fn;}},locationHint:{}};
  const watches=[],cleared=[],intervals=[];let now=100000;
  const marker={addTo(){return this;},setLatLng(){},setRotationAngle(){}};
  const context={console:{log(){},warn(){},error(){}},Date:{now:()=>now},Math,isNaN,
@@ -23,9 +23,9 @@ test('retry replaces the watch and timer stays single; stale callbacks are ignor
  app.advance(4000);app.intervals[0]();assert.match(app.nodes.statusText.innerHTML,/已過期/);
 });
 for(const [code,text] of [[1,'未獲允許'],[2,'無法取得'],[3,'逾時']])test('GPS error '+code+' clears stale position and explains recovery',()=>{
- const app=setup();app.context.startTracking();app.watches[0].success(fix);app.watches[0].error({code});assert.equal(app.run('latestPosition'),null);assert.equal(app.run('lastGpsTime'),0);assert.match(app.nodes.statusText.textContent,new RegExp(text));assert.equal(app.nodes.enableLocationBtn.textContent,'重新啟用定位');
+ const app=setup();app.context.startTracking();app.watches[0].success(fix);app.watches[0].error({code});assert.equal(app.run('latestPosition'),null);assert.equal(app.run('lastGpsTime'),0);assert.match(app.nodes.statusHeading.textContent,new RegExp(text));assert.match(app.nodes.statusText.textContent,/語音預警暫停/);assert.equal(app.nodes.enableLocationBtn.textContent,'重試');assert.equal(app.nodes.status.dataset.locationState,'blocked');
 });
 test('unsupported, insecure and policy-blocked contexts explain why without starting GPS',()=>{
- for(const context of [{navigator:{}},{isSecureContext:false}]){const app=setup({context});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusText.textContent,/不支援|無法啟用/);}
- const app=setup({document:{permissionsPolicy:{allowsFeature:()=>false}}});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusText.textContent,/環境限制/);
+ for(const context of [{navigator:{}},{isSecureContext:false}]){const app=setup({context});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusHeading.textContent,/不支援|無法啟用/);}
+ const app=setup({document:{permissionsPolicy:{allowsFeature:()=>false}}});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusHeading.textContent,/環境限制/);
 });
