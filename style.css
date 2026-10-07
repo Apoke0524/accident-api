@@ -878,16 +878,14 @@ textarea.modern-input {
 }
 /* Pilot map presentation: compact data layers and controls. */
 body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
-.history-pin,.area-cluster,.report-cluster,.report-pin { display:flex!important; align-items:center; justify-content:center; box-sizing:border-box; border:3px solid #fff; color:#fff; box-shadow:0 0 0 1px #15314970,0 3px 8px #15314935; }
-.history-pin,.area-cluster { background:#145bb0; border-radius:50%; }
+.history-pin,.report-pin,.data-cluster { display:flex!important; align-items:center; justify-content:center; box-sizing:border-box; border:3px solid #fff; color:#fff; box-shadow:0 0 0 1px #15314970,0 3px 8px #15314935; }
+.history-pin { background:#145bb0; border-radius:50%; }
 .history-pin.muted { background:#314f73; }
 .marker-number { font:800 17px/1 system-ui; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
-.area-cluster,.report-cluster { flex-direction:column; gap:2px; }
-.area-cluster .marker-number { font-size:18px; }
 .marker-unit { font:600 9px/1 system-ui; white-space:nowrap; }
-.report-pin,.report-cluster { background:#c4323c; border-radius:11px; }
+.report-pin { background:#c4323c; border-radius:11px; }
 .report-pin svg { width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
-.history-pin:focus-visible,.area-cluster:focus-visible,.report-pin:focus-visible,.report-cluster:focus-visible { outline:3px solid #102f50; outline-offset:4px; }
+.history-pin:focus-visible,.report-pin:focus-visible,.data-cluster:focus-visible { outline:3px solid #102f50; outline-offset:4px; }
 #map-legend { position:fixed; bottom:24px; left:24px; z-index:1000; width:265px; box-sizing:border-box; padding:14px 16px; border:1px solid #e0e7eb; border-radius:16px; background:#fffffff5; box-shadow:0 6px 25px #183d4f18; font-size:12px; }
 #map-legend summary { cursor:pointer; font-size:13px; font-weight:650; }
 #map-legend p { line-height:1.65; margin:10px 0; }
@@ -922,11 +920,9 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 /* 2026-10-07: quieter map, top-left reporting and shared marker clustering. */
 .report-pin { border-radius:50%; background:#c4323c; }
 .report-pin svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; width:22px; height:22px; }
-.mixed-cluster { display:flex; box-sizing:border-box; border:3px solid white; border-radius:17px; overflow:hidden; box-shadow:0 2px 7px #18334f55; }
-.cluster-badge { display:flex; flex:1; flex-direction:column; justify-content:center; align-items:center; color:white; font:700 17px/1.1 system-ui; }
-.history-badge { background:#145bb0; }.report-badge { background:#c4323c; }
-.cluster-badge+.cluster-badge { border-left:2px solid white; }
-.mixed-cluster:focus-visible { outline:3px solid #132e55; outline-offset:4px; }
+.data-cluster { background:#273d57; border-radius:50%; transition:none!important; }
+.data-cluster .marker-number { font:750 18px/1 system-ui; letter-spacing:-.7px; }
+.data-cluster-tooltip { max-width:230px; white-space:normal; padding:10px 12px; border-radius:10px; color:#304857; font:500 12px/1.65 system-ui; }
 #data-status { top:84px; right:24px; transform:none; pointer-events:none; }
 #data-status [hidden] { display:none; }
 .top-left-report-icon-btn { top:24px; left:24px; bottom:auto; right:auto; width:96px; height:46px; gap:8px; border-radius:12px; background:#c4323c; font:650 14px system-ui; box-shadow:0 3px 14px #3b293b20; }
@@ -983,17 +979,10 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 .history-pin { flex-direction:column; gap:1px; }
 .marker-type { font:700 10px/1 system-ui; letter-spacing:.2px; }
 .history-pin .marker-number { font:750 17px/1 system-ui; }
-.has-a1.history-pin,.has-a1.area-cluster,.history-badge.has-a1 { background:#a94f08; }
+.has-a1.history-pin { background:#a94f08; }
 .a2-only.history-pin { background:#145bb0; }
-.unclassified.history-pin,.unclassified.area-cluster,.history-badge.unclassified { background:#586779; }
+.unclassified.history-pin { background:#586779; }
 .history-pin.ordinary { box-shadow:0 0 0 1px #18314950,0 2px 5px #18314925; }
-.cluster-type { position:absolute; top:-7px; right:-6px; border:2px solid white; border-radius:7px; background:#17334e; color:white; padding:2px 4px; font:750 9px/1 system-ui; white-space:nowrap; }
-.has-a1>.cluster-type { background:#793803; }
-.area-cluster,.cluster-badge { position:relative; }
-.mixed-cluster { overflow:visible; border-radius:17px; }
-.mixed-cluster .history-badge { border-radius:13px 0 0 13px; }
-.mixed-cluster .report-badge { border-radius:0 13px 13px 0; }
-.mixed-cluster .cluster-type { right:2px; }
 .severity-legend { display:flex; flex-wrap:wrap; gap:8px 12px; margin:14px 0; font-size:12px; }
 .a1-dot { background:#a94f08; }
 .area-eyebrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }

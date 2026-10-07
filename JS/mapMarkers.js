@@ -36,21 +36,21 @@
             maxClusterRadius:64, spiderfyDistanceMultiplier:1.5,
             iconCreateFunction(cluster) {
                 const children = cluster.getAllChildMarkers();
-                const history = children.filter(isHistory).reduce((n,m)=>n+m.options.historyCount,0);
                 const historical=children.filter(isHistory);
-                const severity=root.historySeverity({
-                    a1:historical.reduce((n,m)=>n+(m.options.historyA1||0),0),
-                    a2:historical.reduce((n,m)=>n+(m.options.historyA2||0),0),
-                    unknown:historical.reduce((n,m)=>n+(m.options.historyUnknown||0),0)
-                });
+                const history=historical.reduce((n,m)=>n+m.options.historyCount,0);
+                const a1=historical.reduce((n,m)=>n+(m.options.historyA1||0),0);
+                const a2=historical.reduce((n,m)=>n+(m.options.historyA2||0),0);
+                const unknown=historical.reduce((n,m)=>n+(m.options.historyUnknown||0),0);
                 const reports = children.filter(m=>!isHistory(m)).length;
-                const mixed = history > 0 && reports > 0;
-                const badge = (count,unit,color,tag='') => `<span class="cluster-badge ${color}"><span class="marker-number">${count}</span><span class="marker-unit">${unit}</span>${tag?`<span class="cluster-type">${tag}</span>`:''}</span>`;
+                const total=history+reports;
+                // A display total, not deduplicated accidents. Detail stays available on hover and in the accessible label;
+                // the standard cluster click still zooms or expands individual coloured markers.
+                const label=`${total} 項資料；歷史紀錄 ${history} 筆（死亡事故 A1 ${a1}、受傷等事故 A2 ${a2}${unknown?`、未分類 ${unknown}`:''}）；民眾通報 ${reports} 筆。點擊展開，合計不是獨立事故數。`;
+                cluster.bindTooltip(label,{className:'data-cluster-tooltip',direction:'top',offset:[0,-22]});
                 return L.divIcon({
-                    className:mixed?'mixed-cluster':history?`area-cluster ${severity.className}`:'report-cluster',
-                    html:mixed?badge(history,'筆紀錄',`history-badge ${severity.className}`,severity.tag)+badge(reports,'筆通報','report-badge'):
-                        `<span class="marker-number">${history||reports}</span><span class="marker-unit">${history?'筆紀錄':'筆通報'}</span>${history?`<span class="cluster-type">${severity.tag}</span>`:''}`,
-                    iconSize:mixed?[96,48]:[48,48], iconAnchor:mixed?[48,24]:[24,24]
+                    className:'data-cluster',
+                    html:`<span class="marker-number" aria-label="${label}">${total}</span>`,
+                    iconSize:[48,48],iconAnchor:[24,24]
                 });
             }
         });
