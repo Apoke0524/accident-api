@@ -4,7 +4,7 @@
 
 ## 部署順序
 
-1. 在 `Accident / production / neondb` 執行增量移轉 `workers/api/migrations/002-auth.sql`，再執行 `003-owned-reports.sql`。先檢查原通報及照片備份數量，移轉後再次核對；不要刪表、重新匯入或替舊通報指定使用者。
+1. 在 `Accident / production / neondb` 執行增量移轉 `workers/api/migrations/002-auth.sql`，再執行 `003-owned-reports.sql`；私人設定另套用 `004-rider-profile.sql`。先檢查原通報及照片備份數量，移轉後再次核對；不要刪表、重新匯入或替舊通報指定使用者。
 2. 在 `accident-api-pilot` 的加密 Secret 設定 `AUTH_SECRET`（隨機產生至少 32 字元），保留已授權的 `DATABASE_URL`。值不得進 Git、前端、公開 vars、聊天或輸出日誌。
 3. 在自己的 Google Cloud `accident-api-auth` 設定 OAuth 品牌與 Web 用戶端；僅使用 `openid email profile`。Google 的使用者資料政策由帳號持有人確認。將 Client ID／Secret 分別存為 Worker 的 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 加密 Secret。
 4. 已授權回呼 URI 必須精確包含 `https://accident-api-pilot.xuanweilin805.workers.dev/api/auth/callback/google`。若發布 Vercel，另外加入該站精確的 `/api/auth/callback/google` URI，並同步 `ALLOWED_ORIGINS`；不使用萬用字元。Google 尚未設定時按鈕停用，不假装登入成功。
@@ -32,3 +32,7 @@
 ## 回復
 
 前端、Worker 及 API 來源必須一起回復，不能只換登入頁。保持新增的帳號與 `auth_reports` 資料，不刪表、Session、舊照片或備份；回到前版 Worker 不會讀到新表通報，不能宣稱新通報完整相容。先備份並安排相容性讀取／重新部署，再決定全面回復；不用 force push 或整庫還原。
+
+## 私人騎乘設定
+
+`GET/POST /api/profile` 僅以有效 Session 讀写本人資料；POST 要求允許 Origin 並限制 4 KiB。暱稱最長 30 字，機車品牌／車型 60 字，通勤時間為空白或 HH:mm，未知欄位（含 user_id）拒絕。`rider_profile` 與 auth_user.name 在同一 SQL 更新，回應 no-store；公開通報不輸出偏好。UI 晚到請求不覆蓋已切換帳號，失敗不假成功。此版沒有 Email／密碼變更或驗證信。

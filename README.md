@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `50d2127`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
+工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `4bb4d4f`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
 
 ## 看版本與進度
 
@@ -16,7 +16,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
-最新交付：[2026-10-07 Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)；前輪：[2026-10-07 單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)；前輪：[2026-10-07 事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)；前輪：[2026-10-07 底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)；前輪：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
+最新交付：[2026-10-07 私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)；前輪：[2026-10-07 Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)；前輪：[2026-10-07 單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)；前輪：[2026-10-07 事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)；前輪：[2026-10-07 底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)；前輪：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -43,6 +43,8 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 - 個別歷史區域：含 A1 為橘色、A2 為藍色，數字仍含全部紀錄；詳情分列死亡事故 A1 與受傷等事故 A2，說明 A2 也包含超過 24 小時死亡。定位卡改為白色簡潔樣式，原有權限與過期判斷保留。
 已部署：[Email／Google 登入版本紀錄](docs/releases/2026-10-07-account-login/README.md)。Email 註冊／登入／登出、Google 真正回呼、照片與本人解除已公開驗證；忘記密碼仍僅保留說明。Google 返回後按繼續開啟地圖啟用語音。
 
+- 本輪新增右上角首字頭像與私人騎乘設定；圖層資訊改響應式彈窗。群聚 56–72px、A1 46px、A2 34px，A1 只顯示「A1」。[設定與驗收紀錄](docs/releases/2026-10-07-profile-map-controls/README.md)。
+
 ## 技術與 API
 
 前端使用 HTML／CSS／原生 JavaScript、Leaflet、MapLibre GL、OpenFreeMap、Leaflet Routing Machine。
@@ -55,6 +57,8 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 |---|---|
 | GET /health、GET /health/ready | 設定狀態／實際 DB 連通性 |
 | GET /api/capabilities | 圖片上傳方式 |
+| GET /api/profile | 須登入，僅自己的暱稱、Email 與私人騎乘偏好，no-store |
+| POST /api/profile | 須登入與允許 Origin；暱稱、通勤時間及機車品牌／車型，拒絕 user_id |
 | GET /api/reports、GET /api/get-reports | 列表，不含整張照片 |
 | GET /api/reports?id=ID | 照片參照，保留舊格式讀取 |
 | POST /api/reports | 須登入與允許 Origin；multipart：JSON report、UUID requestKey、選填 JPEG photo；也接受舊 JSON／Base64 |
@@ -63,7 +67,7 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 
 ## 驗證與安全
 
-最新前端 48＋Worker 9＋Java 15 項（共 72）通過，型別、歷史稽核與 build 通過；遠端 CI 見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。公開 Email／Google 登入、本人權限、照片雜湊與合成通報清理已驗證，既有 6 筆通報保留。加入 CI 密鑰掃描；完整證據及實機限制見版本 README。
+最新本機前端 50＋Worker 10 項通過，遠端 CI 另執行原 Java 15 項（共 75），型別、歷史稽核與 build 通過；遠端 CI 見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。公開 Email／Google 登入、本人權限、照片雜湊與合成通報清理已驗證，既有 6 筆通報保留。加入 CI 密鑰掃描；完整證據及實機限制見版本 README。
 
 本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存 Cloudflare 加密 Secret，不放 Git、前端、README 或日誌；私人照片備份不提交。
 
@@ -73,6 +77,6 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 
 ## 下一步與推送紀錄
 
-資料品質稽核、官方候選與更新規則已補。本輪已按回饋調整底圖、通報介面與跨類型重疊，待共同視覺確認；接著核對官方候選問題列、確認資料切換與警示門檻，最後實機驗收；候選未直接上線。
+本輪完成私人騎乘設定、標記尺寸與圖層彈窗，登入及 Google 返回手勢已公開操作驗證。接著共同確定 Email 驗證／密碼重設與通報治理規則；官方歷史候選問題列、資料切換、警示門檻與實機驗收仍待完成。
 
 每次 push 同步進度表與對應版本 README，對話列「改了什麼／驗證結果／目前步驟與下一步／部署在哪裡」。未來 PRD 再共同討論替代路線、通報治理、出發前路線暴露風險與騎乘後行為／AI 評分；日間／夜間模式延後。
