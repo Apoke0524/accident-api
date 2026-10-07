@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `0da91e4`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
+工作分支 `fix/urgent-runtime-errors`，目前 Cloudflare 功能版本 `ec6850f`。通報表單、左上入口、簡潔底圖與跨類型群聚已驗證；尚未合併 main，底圖設計、騎乘可辨識度與警示門檻仍待共同驗收。
 
 ## 看版本與進度
 
@@ -16,7 +16,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
-最新交付：[2026-10-07 事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)；前輪：[2026-10-07 底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)；前輪：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
+最新交付：[2026-10-07 單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)；前輪：[2026-10-07 事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)；前輪：[2026-10-07 底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)；前輪：[2026-10-07 通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)；前版：[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。每次功能改版保留版本 README。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -34,13 +34,13 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 - 四張舊圖含 HEIC 已壓縮／轉 JPEG 搬移，原 Base64 與備份保留。
 - MapLibre GL＋OpenFreeMap 經橋接保留 Leaflet，有基本底圖備援。數字標記、群聚與圖層狀態已有原型。
 - 通報改為圓形訊息標記，入口回到左上角；不再浮出正常載入的總筆數，保留載入／失敗提示。表單分成位置、現場狀況、補充資訊，類型與通行情況須明確選擇。
-- 彩色 Liberty 底圖區分綠地、水域與道路，優先中文地名；基本／新版可來回切換與載入失敗重試。紅、藍共享群聚避免跨類型互蓋，混合群聚分別計算紀錄與通報。篩選／重載其中一類不清掉另一類，維持不慢移與近點新增詳情。
+- 彩色 Liberty 底圖區分綠地、水域與道路，優先中文地名；基本／新版可來回切換與載入失敗重試。歷史／通報共享群聚避免跨類型互蓋；群聚固定深藍灰色圓圈，只顯示歷史紀錄＋通報的資料項目合計，分類明細保留於提示／可及性描述，點擊可展開。篩選／重載其中一類不清掉另一類，維持不慢移與近點新增詳情。
 - 瀏覽頁面不自動要求定位，按「啟用定位」或定位入口開始；拒絕、無訊號、逾時與環境限制有說明及重試。位置亦用於 Open-Meteo 天氣；尚未完成實機 GPS 驗收。
 - GPS 過期、精度不足或移動方向缺失時暫停相關預警，不再推算斷訊位置；加入歷史區域停留抑制與鄰區冷卻。
 
 暫以 50 m 錨點彙整、至少 5 筆列重點，目前 27 重點；124 筆試行外框外座標不顯示，完整快照保留。規則尚未共同定案，不能辨識平行道路／車道。
 
-- 歷史區域／群聚：含 A1 為橘色、A2 為藍色，數字仍含全部紀錄；詳情分列死亡事故 A1 與受傷等事故 A2，說明 A2 也包含超過 24 小時死亡。定位卡改為白色簡潔樣式，原有權限與過期判斷保留。
+- 個別歷史區域：含 A1 為橘色、A2 為藍色，數字仍含全部紀錄；詳情分列死亡事故 A1 與受傷等事故 A2，說明 A2 也包含超過 24 小時死亡。定位卡改為白色簡潔樣式，原有權限與過期判斷保留。
 下一步開發：自助註冊與 Google 登入（尚未實作），先確認身份及通報權限／舊資料相容。
 
 ## 技術與 API
@@ -63,7 +63,7 @@ Java 17／JDK HttpServer／JDBC／Maven 舊服務保留作原版本及相容性�
 
 ## 驗證與安全
 
-最新本機前端 42＋Worker 6 項測試、品質稽核與 build 通過；CI 一併執行 Java 15 項，結果見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。雲端 CRUD、重試／衝突、圖片上傳與重載、同座標新增詳情及清理已驗證，本輪 API 測試前後均 6 筆，只清除自有測試；前版四張舊圖雜湊／方向檢查紀錄保留。完整證據與限制見進度表。
+最新本機前端 43＋Worker 6 項測試、品質稽核與 build 通過；CI 一併執行 Java 15 項，結果見 [PR 檢查](https://github.com/Apoke0524/accident-api/pull/1/checks)。雲端 CRUD、重試／衝突、圖片上傳與重載、同座標新增詳情及清理已驗證，先前 API 測試前後均 6 筆，只清除自有測試；這次群聚版雲端 API 僅讀取，仍 6 筆；前版四張舊圖雜湊／方向檢查紀錄保留。完整證據與限制見進度表。
 
 本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存 Cloudflare 加密 Secret，不放 Git、前端、README 或日誌；私人照片備份不提交。
 
