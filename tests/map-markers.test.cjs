@@ -36,8 +36,9 @@ test('individual severity stays visible while neutral clusters retain the A1 bre
     assert.match(icon.className,/has-a1/);assert.match(icon.html,/>8</);assert.match(icon.html,/>A1</);assert.doesNotMatch(icon.html,/含 A1/);
     const mixed=clustered(s,[history(8,1),history(5),report(1)]);
     assert.equal(mixed.icon.className,'data-cluster');assert.match(mixed.icon.html,/>14<\/span>/);
-    assert.match(mixed.tooltip,/歷史紀錄 13 筆（死亡事故 A1 1、受傷等事故 A2 12）/);
-    assert.match(mixed.tooltip,/民眾通報 1 筆/);assert.match(mixed.tooltip,/不是獨立事故數/);
+    assert.equal(mixed.tooltip,'A1：1 · A2：12 · 通報：1');
+    assert.match(mixed.icon.html,/歷史紀錄 13 筆（死亡事故 A1 1、受傷等事故 A2 12）/);
+    assert.match(mixed.icon.html,/民眾通報 1 筆/);assert.match(mixed.icon.html,/不是獨立事故數/);
     const onlyA2=s.root.historyMarkerIcon({count:8,a2:8});
     assert.match(onlyA2.className,/a2-only/);assert.doesNotMatch(onlyA2.html,/含 A1/);assert.match(onlyA2.html,/>A2</);
 });
@@ -46,14 +47,16 @@ test('unknown records cannot be presented as exclusively A2',()=>{
     const icon=s.root.historyMarkerIcon({count:3,a2:2,unknown:1});
     assert.match(icon.className,/unclassified/);assert.match(icon.html,/混合/);
     const cluster=clustered(s,[history(8,0,2)]);
-    assert.equal(cluster.icon.className,'data-cluster');assert.match(cluster.tooltip,/A2 6、未分類 2/);
+    assert.equal(cluster.icon.className,'data-cluster');assert.equal(cluster.tooltip,'A1：0 · A2：6 · 未分類：2');
+    assert.match(cluster.icon.html,/A2 6、未分類 2/);
 });
 test('priority areas remain identifiable after mixed clustering without changing the combined count or severity',()=>{
     const s=setup();s.root.createReportLayer();const priority=history(5,1);
     priority.options.historyArea={count:5,a1:1,a2:4,eligible:true};
     const {icon,tooltip}=clustered(s,[priority,history(1),report(1)]);
     assert.match(icon.className,/has-priority/);assert.match(icon.html,/>7<\/span>/);
-    assert.match(tooltip,/其中 1 個重點區域/);assert.match(tooltip,/死亡事故 A1 1/);
+    assert.equal(tooltip,'A1：1 · A2：5 · 通報：1');
+    assert.match(icon.html,/其中 1 個重點區域/);assert.match(icon.html,/死亡事故 A1 1/);
     assert.equal((icon.html.match(/<span /g)||[]).length,1);
     assert.match(s.root.historyMarkerIcon(priority.options.historyArea).className,/has-a1 priority/);
 });
@@ -71,7 +74,7 @@ test('clusters show one combined number and preserve the distinct counts in acce
     assert.match(icon.html,/>15<\/span>/);assert.equal((icon.html.match(/<span /g)||[]).length,1);
     assert.doesNotMatch(icon.html,/cluster-badge|marker-unit|cluster-type/);
     assert.match(icon.html,/aria-label="15 項資料；歷史紀錄 13 筆/);
-    assert.match(tooltip,/民眾通報 2 筆/);
+    assert.equal(tooltip,'A1：0 · A2：13 · 通報：2');
     assert.equal(s.options().animate,false);
 });
 test('neutral clusters grow with their count and remain larger than A1 and A2 pins',()=>{
@@ -80,6 +83,7 @@ test('neutral clusters grow with their count and remain larger than A1 and A2 pi
         const {icon}=clustered(s,markers);
         assert.equal(icon.className,'data-cluster');assert.deepEqual(Array.from(icon.iconSize),total<10?[40,40]:[44,44]);
         assert.match(icon.html,new RegExp(`>${total}</span>`));
+        if(total===2)assert.equal(clustered(s,markers).tooltip,'通報：2');
     }
     assert.equal(s.root.reportMarkerIcon().className,'report-pin');
     const large=clustered(s,[history(100)]).icon;
