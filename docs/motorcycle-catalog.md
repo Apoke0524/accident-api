@@ -70,3 +70,12 @@
 | KYMCO | [Genie 115 LED 星鑽特飾版](https://www.kymco.com.tw/motor/genie_led_star) | [官方素材](https://www.kymco.com.tw/storage/app/media/_mediathumbs/_covers-genie_led_star-a524428e7bce058420a1b07fd6226a2e.png) | `/assets/motorcycles/kymco-genie_led_star.png` |
 | KYMCO | [Genie星鑽特飾版](https://www.kymco.com.tw/motor/genie_star) | [官方素材](https://www.kymco.com.tw/storage/app/media/_mediathumbs/_covers-genie_star-6dd9e8cd472d0ba436464b7e0d67ed29.png) | `/assets/motorcycles/kymco-genie_star.png` |
 | KYMCO | [iMany](https://www.kymco.com.tw/motor/imany110-eco7) | [官方素材](https://www.kymco.com.tw/storage/app/media/_mediathumbs/_covers-imany110-eco7-138e6870c888a0b9035418e688f6b427.png) | `/assets/motorcycles/kymco-imany110-eco7.png` |
+
+## 車齡換圖、碳排與車色：2026-10-08 可行性研究
+
+本節是研究結果，尚未實作或決定完整 PRD。
+
+- 車齡可產生候選年款，但現有 age 欄位沒有說明是購入、領牌或出廠年齡，且保存數字不會每年自動增加；目前不能把 currentYear-age 當成固定製造年，更不能唯一認定世代。庫存、二手車、年度小改款與同年 ABS／UBS 也會重疊。Yamaha 官方 [2023 GRYPHUS 改款公告](https://www.yamaha-motor.com.tw/news/news_202303_CygnusGryphus.aspx) 及 [2025 召回型式／製造期](https://www.yamaha-motor.com.tw/recall/recall-202502) 可做年款資料起點，但召回範圍不是完整販售起訖。建議資料記 modelFamily、variant、有效年份與來源；不另外塞滿主要車型選單，候選圖可由本人確認，保存確定的 modelYear／variant，歧義時保留目前參考圖。先做少數車系，再擴充三品牌歷代。
+- 碳排可做免費的静態參考表；排氣量僅作車款識別／分類，計算需燃料種類、認證年款與平均油耗（km/L）、測試方法及燃料係數版本。Yamaha 2023 GRYPHUS 公告列 125cc、47.6km/L，提供一個可核對樣本；尚未等同現有 CYGNUS X／XR 條目的唯一型式。公式為 distanceKm / kmPerLitre * gasolineKgCO2PerLitre；[能源署油耗指南](https://www.moeaea.gov.tw/ECW/populace/news/News.aspx?kind=1&menu_id=41&news_id=34427) 說明有認證資料且實驗室油耗與實際騎乘會不同。[環境部綠色車輛指南](https://air.moenv.gov.tw/EnvTopics/MobilSource_3.aspx) 指向汽油 CO2 係數資料；須先確定只計燃烧 CO2 或完整生命週期 CO2e，不混用係數。導航規劃只能呈現預估路線排放，行程结束若要实际騎乘估計還需可靠的行程里程／斷訊處理。找不到對應年款／油耗時不顯示編造數字。
+- 車色可依確定年款／版本列官方車色與相對應圖片，優先真實原廠圖，不直接對整車套濾鏡；缺圖保留參考車圖。主要成本是收集並核對每個年款的顏色、图片使用條件及持續維護，不是資料庫空間；這次不新增選項。
+- 在現有免費額度容得下靜態表與圖片時，三項皆不必新增付費 API 或 AI。主要新增投入是資料整理與維護工時；少量車款原型可先行，完整三品牌歷代／配色資料不能保證自動完整抓取，工期須按實際可取得的官方資料核對。
