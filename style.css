@@ -1095,7 +1095,7 @@ dialog.map-dialog,#map-legend { position:fixed; inset:0; margin:auto; width:min(
 #profileForm input:focus,#profileForm select:focus { outline:3px solid #145bb020; border-color:#145bb0; }
 #profileForm fieldset { border:0; padding:0; margin:22px 0; min-width:0; }#profileForm legend { margin-bottom:12px; font-size:14px; font-weight:650; }#profileForm legend small { font-size:11px; font-weight:400; color:#758694; margin-left:6px; }
 .profile-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }.profile-grid>div { min-width:0; }
-.motorcycle-fields { grid-template-columns:.9fr 1.35fr .75fr; }
+.motorcycle-fields { grid-template-columns:.9fr .75fr 1.35fr; }
 .profile-header { display:flex; align-items:center; gap:12px; margin:10px 0 24px; min-height:72px; }
 .profile-person { display:flex; align-items:center; gap:12px; flex:1; min-width:0; }
 .profile-identity { min-width:0; }.profile-identity #accountName { font-size:17px; font-weight:750; }
@@ -1105,15 +1105,16 @@ dialog.map-dialog,#map-legend { position:fixed; inset:0; margin:auto; width:min(
 #accountAvatar { position:relative; }
 .avatar-edit { position:absolute; bottom:-2px; right:-2px; z-index:1; display:grid; place-items:center; width:22px; height:22px; border:2px solid white; border-radius:50%; background:#273d57; color:white; font:600 16px system-ui; }
 .avatar-remove { min-height:32px; padding:0; border:0; background:none; color:#607889; font:12px system-ui; cursor:pointer; }
-.profile-motorcycle { flex:0 0 116px; width:116px; margin:0; text-align:center; }
-.profile-motorcycle img,.profile-motorcycle svg { width:116px; height:80px; object-fit:contain; }.profile-motorcycle svg { color:#b6c4cf; }.profile-motorcycle figcaption { font-size:10px; line-height:1.2; }
-.profile-motorcycle a { color:#758694; text-decoration:none; }
+.profile-motorcycle { flex:0 0 144px; width:144px; margin:0; text-align:center; }
+.profile-motorcycle img,.profile-motorcycle svg { width:144px; height:104px; object-fit:contain; }.profile-motorcycle svg { color:#b6c4cf; }
 .profile-header [hidden],#accountAvatar [hidden] { display:none!important; }
+@media(max-width:768px) {
+ .motorcycle-fields { grid-template-columns:1fr 1fr; }.motorcycle-model-field { grid-column:1/-1; }
+}
 @media(max-width:420px) {
- .motorcycle-fields { grid-template-columns:1fr 1.4fr; }.motorcycle-fields>div:last-child { width:110px; }
  .profile-header { flex-wrap:wrap; margin-top:6px; }.profile-person { gap:10px; }.profile-avatar { width:52px; height:52px; }
- .profile-motorcycle { flex-basis:88px; width:88px; }.profile-motorcycle img,.profile-motorcycle svg { width:88px; height:64px; }
- .profile-header:has(.profile-motorcycle:not([hidden])) .profile-person { flex-basis:calc(100% - 100px); }
+ .profile-motorcycle { flex-basis:104px; width:104px; }.profile-motorcycle img,.profile-motorcycle svg { width:104px; height:82px; }
+ .profile-header:has(.profile-motorcycle:not([hidden])) .profile-person { flex-basis:calc(100% - 116px); }
  .profile-identity #accountName { font-size:16px; }.account-email { font-size:11px; }
 }
 .profile-privacy { color:#758694; font-size:11px; margin:18px 0 0; }

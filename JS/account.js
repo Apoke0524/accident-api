@@ -2,6 +2,7 @@
     const el=id=>document.getElementById(id),dialog=el('accountDialog'),form=el('profileForm');
     const fields={nickname:'profileNickname',commuteOut:'profileCommuteOut',commuteBack:'profileCommuteBack',motorcycleBrand:'profileBrand',motorcycleModel:'profileModel'};
     const catalog=root.MotorcycleCatalog||{brands:[],models:[]};
+    const modelOrder=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
     let revision=0,identityRevision=0,photoRevision=0,loading=false,saving=false,processing=false;
     let savedAvatar='',draftAvatar=null,draftUrl='',identityId='',profileEpoch=0,profileSnapshot=null,profilePromise=null;
     function controls(){
@@ -50,13 +51,13 @@
         if(value&&!choices.includes(value))option(select,value,value+'（原設定）');
         select.value=value||'';
     }
-    function models(value=''){setChoices(el('profileModel'),catalog.models.filter(m=>m.brand===el('profileBrand').value).map(m=>m.name),value,el('profileBrand').value?'選擇車型':'先選擇品牌');motorcycle();controls();}
+    function models(value=''){setChoices(el('profileModel'),catalog.models.filter(m=>m.brand===el('profileBrand').value).map(m=>m.name).sort(modelOrder.compare),value,el('profileBrand').value?'選擇車型':'先選擇品牌');motorcycle();controls();}
     function motorcycle(){
         const model=catalog.models.find(m=>m.brand===el('profileBrand').value&&m.name===el('profileModel').value);
-        el('profileMotorcyclePlaceholder').toggleAttribute('hidden',Boolean(model?.image));el('profileMotorcyclePhoto').hidden=!model?.image;el('profileMotorcycleSource').hidden=!model?.image;
-        if(model?.image){el('profileMotorcyclePhoto').src=model.image;el('profileMotorcyclePhoto').alt=model.brand+' '+model.name;el('profileMotorcycleSource').href=model.source;}
+        el('profileMotorcyclePlaceholder').toggleAttribute('hidden',Boolean(model?.image));el('profileMotorcyclePhoto').hidden=!model?.image;
+        if(model?.image){el('profileMotorcyclePhoto').src=model.image;el('profileMotorcyclePhoto').alt=model.brand+' '+model.name;}
     }
-    el('profileMotorcyclePhoto').addEventListener('error',()=>{el('profileMotorcyclePhoto').hidden=true;el('profileMotorcycleSource').hidden=true;el('profileMotorcyclePlaceholder').removeAttribute('hidden');});
+    el('profileMotorcyclePhoto').addEventListener('error',()=>{el('profileMotorcyclePhoto').hidden=true;el('profileMotorcyclePlaceholder').removeAttribute('hidden');});
     el('profileBrand').addEventListener('change',()=>models());el('profileModel').addEventListener('change',motorcycle);
     el('chooseAvatarBtn').addEventListener('click',()=>{if(!loading&&!saving&&!processing)el('profileAvatarFile').click();});
     el('removeAvatarBtn').addEventListener('click',()=>{clearDraft();draftAvatar=false;renderDraft();controls();el('profileMessage').textContent='儲存後將恢復文字頭貼。';});
