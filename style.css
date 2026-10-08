@@ -1200,8 +1200,8 @@ dialog#status:not([open]) { display:none; }
 .location-notice { position:absolute; z-index:1100; bottom:90px; right:16px; margin:0; max-width:min(320px,calc(100vw - 32px)); padding:10px 14px; border-radius:14px; background:#fff; color:#233b54; box-shadow:0 4px 20px #233b5420; font-size:13px; }
 .location-notice[hidden] { display:none; }
 
-/* Leave a reachable gap above phone browser chrome and the device safe area. */
+/* The dynamic map viewport already excludes browser chrome; keep controls compact. */
 @media (max-width:768px) {
- .leaflet-bottom.leaflet-right .location-control { margin-bottom:44px; }
- .location-notice { bottom:max(132px,calc(env(safe-area-inset-bottom) + 112px)); }
+ .leaflet-bottom.leaflet-right .location-control { margin-bottom:10px; }
+ .location-notice { bottom:max(98px,calc(env(safe-area-inset-bottom) + 78px)); }
 }
