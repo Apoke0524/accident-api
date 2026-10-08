@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-正式前端版本 **v0.1.0：無 AI 基礎版**，已將 `fix/urgent-runtime-errors` 合併至 `main`，並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端最新功能版本 `94bf480`；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
+正式前端已發布 **2026-10-08 無 AI 更新版**，`codex/mobile-map-search-routing`／PR #2 已合併至 `main`（功能來源 `b637553`），並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端最新功能版本 `94bf480`；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
 
 ## 看版本與進度
 
@@ -10,20 +10,22 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 |---|---|
 | [Cloudflare 公開預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) | Neon、KV 圖片、靜態歷史資料已接通並實測 |
 | [Vercel 分支預覽](https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app/) | 部署成功；需 Vercel 登入 |
-| [Vercel 正式站](https://accident-api.vercel.app/) | v0.1.0 已發布，main 正式部署與同源 Cloudflare API 已驗證 |
+| [Vercel 正式站](https://accident-api.vercel.app/) | 2026-10-08 更新版已發布，main／同源 API／Google 返回與手機畫面已驗證 |
 | [PR #1](https://github.com/Apoke0524/accident-api/pull/1) | 已合併，保留改版與驗證歷史 |
-| [PR #2](https://github.com/Apoke0524/accident-api/pull/2) | 手機地圖、搜尋／路線、登入文字、通報解除與重點規則；Cloudflare 預覽交付，待驗收 |
+| [PR #2](https://github.com/Apoke0524/accident-api/pull/2) | 已合併 main；手機地圖、搜尋／路線、登入文字、通報治理與重點規則已正式發布 |
 | [分步方案與進度表](docs/分步改版方案與進度表.md) | 原步驟編號、提交、驗證、部署、限制與下一步 |
 
 ## 版本 README
 
+最新正式交付：[2026-10-08 main／Vercel 發布與驗收](docs/releases/2026-10-08-main-vercel/README.md)。合併 CI 93 項通過，正式 Google 返回、手機彈窗、單行提示、既有通報與照片已驗證；下方預覽 README 保留當時狀態。
+
 最新視覺修正：[精簡群聚提示與移除標記黑圈](docs/releases/2026-10-08-compact-cluster-tooltip/README.md)。取消深色雙圈與描邊陰影；提示縮為 `A1：5 · A2：6`，有通報／未分類才追加。已發布 Cloudflare `94bf480`，1024px／390px 瀏覽器驗證通過，原門檻與配色保留。
 
-本輪修正預覽：[手機地圖、定位入口與搜尋／路線](docs/releases/2026-10-08-mobile-map-navigation/README.md)，分支 `codex/mobile-map-search-routing`；正式站仍為 v0.1.0。手機群聚縮小、定位改為狀態點，並改善中文搜尋、手選起點與路線錯誤處理。站內為汽車參考路線，機車可另開 Google Maps。
+已正式發布的改版：[手機地圖、定位入口與搜尋／路線](docs/releases/2026-10-08-mobile-map-navigation/README.md)，分支 `codex/mobile-map-search-routing`；已隨 PR #2 正式發布。手機群聚縮小、定位改為狀態點，並改善中文搜尋、手選起點與路線錯誤處理。站內為汽車參考路線，機車可另開 Google Maps。
 
-最新追加：[登入文字、三帳號解除與重點區域](docs/releases/2026-10-08-report-resolution-priority/README.md)。刪除登入小標，歡迎姓名放大加粗；同一通報達 3 個不同登入帳號確認後下架保留，另保留本人解除與授權管理恢復。重點改為 50 m 內至少 1 筆 A1 或 3 筆 A2，現行高雄快照為 1,168 區域；未分類不計入門檻。政府管理帳號尚未指定，沒有自動授權。正式前端尚未合併；**正式與預覽共用 Worker，因此新版保留紀錄規則亦適用正式 API**。
+最新追加：[登入文字、三帳號解除與重點區域](docs/releases/2026-10-08-report-resolution-priority/README.md)。刪除登入小標，歡迎姓名放大加粗；同一通報達 3 個不同登入帳號確認後下架保留，另保留本人解除與授權管理恢復。重點改為 50 m 內至少 1 筆 A1 或 3 筆 A2，現行高雄快照為 1,168 區域；未分類不計入門檻。政府管理帳號尚未指定，沒有自動授權。正式前端已隨 PR #2 合併發布；**正式與預覽共用 Worker，因此新版保留紀錄規則亦適用正式 API**。
 
-最新交付：[v0.1.0 正式發布與驗收](docs/releases/v0.1.0/README.md)；前輪：[Cloudflare 主線確認](docs/releases/2026-10-07-cloudflare-primary/README.md)、[Neon 帳號搬移](docs/releases/2026-10-07-neon-account-migration/README.md)、[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。各日期 README 保留當時狀態，現況以本頁與最新版本紀錄為準。
+前版基準：[v0.1.0 正式發布與驗收](docs/releases/v0.1.0/README.md)；前輪：[Cloudflare 主線確認](docs/releases/2026-10-07-cloudflare-primary/README.md)、[Neon 帳號搬移](docs/releases/2026-10-07-neon-account-migration/README.md)、[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。各日期 README 保留當時狀態，現況以本頁與最新版本紀錄為準。
 
 每個交付階段保留 README，未共同驗收項目明確列出：
 
@@ -45,7 +47,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 - 瀏覽頁面不自動要求定位，按「啟用定位」或定位入口開始；拒絕、無訊號、逾時與環境限制有說明及重試。位置亦用於 Open-Meteo 天氣；尚未完成實機 GPS 驗收。
 - GPS 過期、精度不足或移動方向缺失時暫停相關預警，不再推算斷訊位置；加入歷史區域停留抑制與鄰區冷卻。
 
-依 2026-10-08 使用者確認，以 50 m 錨點彙整、至少 1 筆 A1 或 3 筆 A2 列重點，預覽目前 1,168 重點；124 筆試行外框外座標不顯示，完整快照保留。規則套用全份高雄資料，但不是官方行政邊界篩選，也不能辨識平行道路／車道；筆數未去重，並非事故機率。正式 v0.1.0 前端尚沿用舊重點門檻。
+依 2026-10-08 使用者確認，以 50 m 錨點彙整、至少 1 筆 A1 或 3 筆 A2 列重點，正式與預覽目前 1,168 重點；124 筆試行外框外座標不顯示，完整快照保留。規則套用全份高雄資料，但不是官方行政邊界篩選，也不能辨識平行道路／車道；筆數未去重，並非事故機率。正式前端已使用相同新重點門檻。
 
 - 個別歷史區域：含 A1 為橘色、A2 為藍色，數字仍含全部紀錄；詳情分列死亡事故 A1 與受傷等事故 A2，說明 A2 也包含超過 24 小時死亡。定位卡改為白色簡潔樣式，原有權限與過期判斷保留。
 已部署：[Email／Google 登入版本紀錄](docs/releases/2026-10-07-account-login/README.md)。Email 註冊／登入／登出、Google 真正回呼、照片與本人解除已公開驗證；忘記密碼仍僅保留說明。Google 返回後按繼續開啟地圖啟用語音。
@@ -81,12 +83,12 @@ Java 17／JDK HttpServer／JDBC／Maven 保留作課程原始實作與相容性�
 
 本機／隔離測試見 [本機驗證說明](docs/local-verification.md)；Worker 在 workers/api 執行 npm ci、npm run check、npm test、npm run build。DB 憑證只存指定 Cloudflare Secret／Render 私密環境變數，不放 Git、前端、README 或日誌；資料庫備份在 Git 外，以 Windows CurrentUser DPAPI 加密，私人照片備份不提交。
 
-新版 Worker 公開讀取、登入後寫入、僅本人解除新通報。舊 Java 的公開寫入程式仍保留，但 Render 已停用；若恢復舊服務，必須重新處理身份與資料相容性。舊通報及完整治理仍待 PRD；CORS 不是身分認證。Neon 仍可能冷啟動；單次請求時間不是受控閒置對照或延遲保證。
+新版 Worker 公開讀取、登入後寫入、3 個不同登入帳號確認後下架保留，本人仍可解除自己的新通報。舊 Java 的公開寫入程式仍保留，但 Render 已停用；若恢復舊服務，必須重新處理身份與資料相容性。舊通報也可多人確認；治理防濫用與爭議規則仍待 PRD；CORS 不是身分認證。Neon 仍可能冷啟動；單次請求時間不是受控閒置對照或延遲保證。
 
 舊 Java 尚不能直接讀新 KV 圖，全面退回舊 API 前須補相容讀圖。Android／iPhone、實車、背景／鎖屏 GPS 尚未驗收。
 
 ## 下一步與推送紀錄
 
-本輪已合併 main、發布 Vercel 正式站，完成正式 Google 回呼、Cookie／通報／圖片／私人設定／歷史資料與手機尺寸驗證，並停用原 Render。合併提交 `33147c6` 的 CI 共 76 項通過；發布文件隨後更新。各平台帳號見 [v0.1.0 README](docs/releases/v0.1.0/README.md)。Email 驗證／密碼重設、通報治理、Cloudflare／Google OAuth 管理權移轉、官方歷史候選與警示門檻、Android／iPhone 實機騎乘驗收仍待完成。
+本輪 PR #2 已合併 main，提交 `b637553` 的 CI 93 項通過，並發布 Vercel 正式站；正式 Google 返回、手機 UI、通報入口與四張既有照片已驗證。詳見 [本輪正式紀錄](docs/releases/2026-10-08-main-vercel/README.md)。前版平台帳號見 [v0.1.0 README](docs/releases/v0.1.0/README.md)。Email 驗證／密碼重設、防濫用與政府管理帳號、Cloudflare／Google OAuth 管理權移轉、官方事故資料及 Android／iPhone 實機騎乘仍待完成。
 
 每次 push 同步進度表與對應版本 README，對話列「改了什麼／驗證結果／目前步驟與下一步／部署在哪裡」。未來 PRD 再共同討論替代路線、通報治理、出發前路線暴露風險與騎乘後行為／AI 評分；日間／夜間模式延後。
