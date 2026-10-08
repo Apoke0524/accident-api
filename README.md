@@ -17,6 +17,8 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
+開發中下一版：[帳號頭貼、機車選單與車齡](docs/releases/2026-10-08-account-avatar-motorcycles/README.md)，分支 `codex/account-avatar-motorcycles`。圓形可更換頭貼、三品牌連動選單、車齡、向左斜側面官方車圖與未選車型的虛線輪廓；圖片走靜態檔案，選擇存 DB 並在裝置分帳號快取。尚未合併 main；現行正式發布說明仍如下。
+
 最新正式交付：[2026-10-08 main／Vercel 發布與驗收](docs/releases/2026-10-08-main-vercel/README.md)。合併 CI 93 項通過，正式 Google 返回、手機彈窗、單行提示、既有通報與照片已驗證；下方預覽 README 保留當時狀態。
 
 最新視覺修正：[精簡群聚提示與移除標記黑圈](docs/releases/2026-10-08-compact-cluster-tooltip/README.md)。取消深色雙圈與描邊陰影；提示縮為 `A1：5 · A2：6`，有通報／未分類才追加。已發布 Cloudflare `94bf480`，1024px／390px 瀏覽器驗證通過，原門檻與配色保留。

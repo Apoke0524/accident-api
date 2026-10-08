@@ -69,7 +69,7 @@
         <a id="googleDirections" target="_blank" rel="noopener noreferrer">Google Maps 機車路線 ↗</a>
     </section>
     <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
-    <div id="map"></div><div id="accountBar"><button id="accountAvatar" type="button" aria-label="開啟帳號設定" aria-haspopup="dialog"><span id="accountInitial" aria-hidden="true">人</span></button></div>
+    <div id="map"></div><div id="accountBar"><button id="accountAvatar" type="button" aria-label="開啟帳號設定" aria-haspopup="dialog"><span id="accountInitial" aria-hidden="true">人</span><img id="accountPhoto" alt="" hidden></button></div>
     <button id="enableVoiceBtn" type="button" hidden>啟用語音</button>
     <button id="layersBtn" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 圖層與說明</button>
     <dialog id="map-legend" class="map-dialog" aria-labelledby="layersTitle">
@@ -87,12 +87,19 @@
         <p class="legend-note">試行外框為北緯 22.45–23.5、東經 120.15–121.05，並非行政邊界；相鄰 100 公尺區域共用冷卻，停留時不反覆提醒。</p>
         </details><div class="basemap-row"><span id="mapState">底圖載入中</span><button id="basicMapBtn" type="button">切換基本底圖</button></div>
     </dialog>
-    <dialog id="accountDialog" class="map-dialog" aria-labelledby="accountTitle">
-        <div class="dialog-heading"><div><p class="dialog-kicker">我的帳號</p><h2 id="accountTitle">騎乘偏好</h2></div><button type="button" class="dialog-close" data-close-dialog="accountDialog" aria-label="關閉帳號設定">×</button></div>
-        <p id="accountName" class="account-identity"></p><p id="accountEmail" class="account-email"></p>
+    <dialog id="accountDialog" class="map-dialog" aria-label="帳號設定">
+        <button type="button" class="dialog-close account-close" data-close-dialog="accountDialog" aria-label="關閉帳號設定">×</button>
+        <div class="profile-header">
+            <div class="profile-person">
+                <button id="chooseAvatarBtn" class="profile-avatar" type="button" aria-label="更換頭貼"><span id="profileInitial" aria-hidden="true">人</span><img id="profilePhoto" alt="" hidden><span class="avatar-edit" aria-hidden="true">＋</span></button>
+                <div class="profile-identity"><p id="accountName" class="account-identity"></p><p id="accountEmail" class="account-email"></p><button id="removeAvatarBtn" class="avatar-remove" type="button" hidden>移除頭貼</button></div>
+            </div>
+            <figure id="profileMotorcycle" class="profile-motorcycle"><svg id="profileMotorcyclePlaceholder" viewBox="0 0 160 100" role="img" aria-label="尚未選擇機車"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5"><circle cx="33" cy="75" r="16"/><circle cx="127" cy="75" r="16"/><path d="m33 75 14-46-12-9H23m19 20H30m16 5 13 9 8 20h30l8-24h23l16 10M67 74 51 42m48 33 13-22m-44 3 16-25h39l12 16H98L85 62H64"/><path d="M87 30V20h29"/></g></svg><img id="profileMotorcyclePhoto" alt="" hidden><figcaption><a id="profileMotorcycleSource" target="_blank" rel="noopener noreferrer" hidden>官方車款 ↗</a></figcaption></figure>
+        </div>
+        <input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
         <form id="profileForm"><label for="profileNickname">暱稱</label><input id="profileNickname" name="nickname" maxlength="30" required autocomplete="nickname">
             <fieldset><legend>平常通勤時間 <small>選填</small></legend><div class="profile-grid"><div><label for="profileCommuteOut">出發</label><input id="profileCommuteOut" name="commuteOut" type="time"></div><div><label for="profileCommuteBack">返程</label><input id="profileCommuteBack" name="commuteBack" type="time"></div></div></fieldset>
-            <fieldset><legend>我的機車 <small>選填</small></legend><div class="profile-grid"><div><label for="profileBrand">品牌</label><input id="profileBrand" name="motorcycleBrand" maxlength="60" placeholder="例如 Yamaha"></div><div><label for="profileModel">車型</label><input id="profileModel" name="motorcycleModel" maxlength="60" placeholder="例如 勁戰"></div></div></fieldset>
+            <fieldset><legend>我的機車 <small>選填</small></legend><div class="profile-grid motorcycle-fields"><div><label for="profileBrand">品牌</label><select id="profileBrand" name="motorcycleBrand"><option value="">選擇品牌</option></select></div><div><label for="profileModel">車型</label><select id="profileModel" name="motorcycleModel"><option value="">先選擇品牌</option></select></div><div><label for="profileAge">車齡（年）</label><input id="profileAge" name="motorcycleAge" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="例如 3"></div></div></fieldset>
             <p class="profile-privacy">只供你的帳號使用，不會顯示在公開通報上。</p><p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
         </form><button id="moderationBtn" type="button" hidden>管理通報</button><div class="account-footer"><span>Email 驗證與密碼重設尚未開放</span><button id="logoutBtn" type="button">登出</button></div>
     </dialog>
@@ -245,6 +252,9 @@
     <script src="JS/reportForm.js"></script>
     <script src="JS/splashScreen.js"></script>
     <script src="JS/auth.js"></script>
+    <script src="JS/motorcycleCatalog.js"></script>
+    <script src="JS/bikePreferences.js"></script>
+    <script src="JS/avatarProcessing.js"></script>
     <script src="JS/account.js"></script>
     <script src="JS/moderation.js"></script>
 </body>

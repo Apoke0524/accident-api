@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import {imageKey, saveMultipart, type ImageStore} from './photos';
 import {createAuth,type AuthFactory} from './auth';
 import {profileBody} from './profile';
+import {storeAvatar} from './avatar';
 import {resolutionThreshold,isModerator,voteResolved,changeReportState} from './moderation';
 
 export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string }
@@ -81,7 +82,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 // Session reads can update expiration dates; pause them during a database cutover too.
                 if(env.DATABASE_MAINTENANCE==='1'&&url.pathname.startsWith('/api/')&&(
                     (url.pathname.startsWith('/api/auth/')&&url.pathname!=='/api/auth/config')||
-                    url.pathname==='/api/profile'||url.pathname.startsWith('/api/moderation/')||!['GET','HEAD'].includes(request.method))) {
+                    url.pathname.startsWith('/api/profile')||url.pathname.startsWith('/api/moderation/')||!['GET','HEAD'].includes(request.method))) {
                     headers.set('Retry-After','60');
                     return json({error:'database_maintenance'},503);
                 }
@@ -116,6 +117,31 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     headers.set('Content-Type','image/jpeg');
                     return new Response(bytes,{headers});
                 }
+                if(url.pathname==='/api/profile/avatar') {
+                    if(!['GET','POST','DELETE'].includes(request.method)){headers.set('Allow','GET, POST, DELETE');return json({error:'method_not_allowed'},405);}
+                    if(request.method!=='GET'&&!origin)return json({error:'origin_required'},403);
+                    const store=connect(env);
+                    const identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    if(request.method==='POST') {
+                        if(!env.IMAGES)throw new HttpError(503,'images_not_configured');
+                        return json(await storeAvatar(request,store,env.IMAGES,identity.user.id));
+                    }
+                    if(request.method==='DELETE'){
+                        await limitedBody(request,1024);
+                        await store.query("UPDATE rider_profile SET avatar_key='',avatar_updated_at=now(),updated_at=now() WHERE user_id=$1",[identity.user.id]);
+                        return json({hasAvatar:false,avatarVersion:''});
+                    }
+                    const rows=await store.query('SELECT avatar_key FROM rider_profile WHERE user_id=$1',[identity.user.id]);
+                    const key=rows[0]?.avatar_key;
+                    if(typeof key!=='string'||!/^avatars\/[a-f0-9]{64}\/[a-f0-9]{64}\.jpg$/.test(key))return json({error:'not_found'},404);
+                    if(!env.IMAGES)throw new HttpError(503,'images_not_configured');
+                    let bytes:ArrayBuffer|null;
+                    try{bytes=await env.IMAGES.get(key,'arrayBuffer');}catch{throw new HttpError(503,'image_storage_unavailable');}
+                    if(!bytes){headers.set('Retry-After','5');return json({error:'avatar_pending_sync'},503);}
+                    headers.set('Content-Type','image/jpeg');headers.set('Content-Security-Policy',"default-src 'none'; sandbox");
+                    return new Response(bytes,{headers});
+                }
                 if(url.pathname==='/api/profile') {
                     if(!['GET','POST'].includes(request.method)){headers.set('Allow','GET, POST');return json({error:'method_not_allowed'},405);}
                     if(request.method==='POST'&&!origin)return json({error:'origin_required'},403);
@@ -128,17 +154,19 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                         catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_profile');}
                         const body=profileBody(value);
                         await store.query(`WITH saved AS (
-                            INSERT INTO rider_profile(user_id,commute_out,commute_back,motorcycle_brand,motorcycle_model)
-                            VALUES($1,$3,$4,$5,$6) ON CONFLICT(user_id) DO UPDATE SET
+                            INSERT INTO rider_profile(user_id,commute_out,commute_back,motorcycle_brand,motorcycle_model,motorcycle_age)
+                            VALUES($1,$3,$4,$5,$6,$7) ON CONFLICT(user_id) DO UPDATE SET
                             commute_out=EXCLUDED.commute_out,commute_back=EXCLUDED.commute_back,
-                            motorcycle_brand=EXCLUDED.motorcycle_brand,motorcycle_model=EXCLUDED.motorcycle_model,updated_at=now()
+                            motorcycle_brand=EXCLUDED.motorcycle_brand,motorcycle_model=EXCLUDED.motorcycle_model,
+                            motorcycle_age=CASE WHEN $8 THEN EXCLUDED.motorcycle_age ELSE rider_profile.motorcycle_age END,updated_at=now()
                             RETURNING user_id)
                             UPDATE auth_user SET name=$2,updated_at=now() WHERE id=$1 AND EXISTS(SELECT 1 FROM saved)`,
-                            [identity.user.id,body.nickname,body.commuteOut,body.commuteBack,body.motorcycleBrand,body.motorcycleModel]);
+                            [identity.user.id,body.nickname,body.commuteOut,body.commuteBack,body.motorcycleBrand,body.motorcycleModel,body.motorcycleAge??null,body.motorcycleAge!==undefined]);
                     }
                     const rows=await store.query(`SELECT u.name AS nickname,u.email,
                         COALESCE(p.commute_out,'') AS "commuteOut",COALESCE(p.commute_back,'') AS "commuteBack",
-                        COALESCE(p.motorcycle_brand,'') AS "motorcycleBrand",COALESCE(p.motorcycle_model,'') AS "motorcycleModel"
+                        COALESCE(p.motorcycle_brand,'') AS "motorcycleBrand",COALESCE(p.motorcycle_model,'') AS "motorcycleModel",
+                        p.motorcycle_age::float AS "motorcycleAge",COALESCE(p.avatar_key<>'',false) AS "hasAvatar",COALESCE(p.avatar_updated_at::text,'') AS "avatarVersion"
                         FROM auth_user u LEFT JOIN rider_profile p ON p.user_id=u.id WHERE u.id=$1`,[identity.user.id]);
                     if(!rows.length)return json({error:'sign_in_required'},401);
                     return json(rows[0]);

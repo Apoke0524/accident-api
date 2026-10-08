@@ -33,6 +33,11 @@ const server=createServer(async(req,res)=>{
             const headers=new Headers();for(const [key,value]of Object.entries(req.headers))if(value)headers.set(key,Array.isArray(value)?value.join(','):value);
             const body=Buffer.concat(chunks);
             const response=await app.fetch(new Request(url,{method:req.method,headers,...(body.length?{body}:{}),duplex:'half'} as RequestInit),env);
+            if(process.argv.includes('--avatar-diagnostics')&&url.pathname==='/api/profile/avatar'&&req.method==='POST'&&!response.ok){
+                const markers=[];let pos=2;
+                while(pos<body.length-2&&body[pos]===255){const marker=body[pos+1],length=body.readUInt16BE(pos+2);markers.push(marker.toString(16));if(marker===0xda||length<2)break;pos+=2+length;}
+                console.log('Isolated avatar validation',response.status,await response.clone().text(),'JPEG marker types:',markers.join(','));
+            }
             res.statusCode=response.status;response.headers.forEach((value,key)=>res.setHeader(key,value));res.end(Buffer.from(await response.arrayBuffer()));
         }else{
             const file=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
