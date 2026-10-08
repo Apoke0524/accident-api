@@ -1065,7 +1065,6 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 .has-a1.history-pin .marker-number { font-size:19px; }
 .a2-only.history-pin .marker-number,.unclassified.history-pin .marker-number { font-size:13px; }
 .a2-only.history-pin .marker-type,.unclassified.history-pin .marker-type { font-size:8px; }
-.data-cluster .marker-number { font-size:21px; }
 #accountBar { top:24px; right:24px; left:auto; padding:0; background:none; border:0; max-width:none; }
 #accountBar #accountAvatar { width:46px; height:46px; padding:0; display:grid; place-items:center; border:3px solid white; border-radius:50%; background:#e6edf4; color:#273d57; font:700 19px system-ui; box-shadow:0 2px 12px #213b4b25; }
 #status { right:84px; }
@@ -1101,4 +1100,65 @@ dialog.map-dialog,#map-legend { position:fixed; inset:0; margin:auto; width:min(
  #layersBtn { top:70px; bottom:auto; left:12px; padding:10px 12px; min-height:44px; }
  dialog.map-dialog,#map-legend { inset:auto 0 0; margin:0; width:100%; max-height:85dvh; padding:22px 20px max(22px,env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
  #data-status { top:122px; }
+}
+
+/* Mobile map revision: quiet clusters, deliberate search and on-demand location. */
+.data-cluster { background:#f8fbfff2; color:#30465c; border:2px solid #fff; box-shadow:0 0 0 1px #60758a65,0 2px 5px #29465b20; }
+.data-cluster .marker-number { font:700 15px/1 system-ui; letter-spacing:-.4px; }
+.history-pin,.report-pin { border-width:2px; box-shadow:0 0 0 1px #18314940,0 2px 4px #18314920; }
+.has-a1.history-pin .marker-number { font-size:15px; }
+.a2-only.history-pin .marker-number,.unclassified.history-pin .marker-number { font-size:11px; }
+.history-pin .marker-type { font-size:8px; }
+.report-pin svg { width:19px; height:19px; }
+dialog#status { inset:0; transform:none; margin:auto; min-width:0; width:min(380px,calc(100% - 32px)); max-height:calc(100dvh - 32px); box-sizing:border-box; padding:24px; text-align:left; transition:none; }
+dialog#status:not([open]) { display:none; }
+#statusHeading { font:700 22px/1.4 system-ui; }
+#statusText { margin:12px 0; }
+.location-buttons { display:flex; flex-wrap:wrap; gap:8px; }
+.location-buttons button { min-height:44px; padding:10px 14px; background:#edf3fa; border:0; border-radius:10px; color:#1b567f; font:600 13px system-ui; cursor:pointer; }
+.location-actions { margin:14px 0 0; }
+.location-actions summary { min-height:32px; }
+.location-control button { position:relative; display:grid; place-items:center; width:44px; height:44px; border:1px solid #dce4eb; border-radius:50%; background:white; color:#38556e; box-shadow:0 2px 8px #213b4b25; cursor:pointer; }
+.location-control svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; }
+.location-control .location-dot { position:absolute; right:0; top:0; width:10px; height:10px; border:2px solid white; background:#92a0ae; }
+#locationControl[data-location-state="active"] .location-dot { background:#22835d; }
+#locationControl[data-location-state="waiting"] .location-dot,#locationControl[data-location-state="blocked"] .location-dot { background:#ba741d; }
+#locationControl:focus-visible,#placeSearch button:focus-visible,.route-actions button:focus-visible { outline:3px solid #145bb0; outline-offset:2px; }
+#placeSearch { position:fixed; top:24px; left:132px; z-index:1001; width:min(370px,calc(100% - 220px)); height:46px; box-sizing:border-box; display:flex; align-items:center; border:1px solid #dce4e9; border-radius:14px; background:white; box-shadow:0 3px 12px #163d4c15; }
+#placeSearch>button { flex:0 0 44px; height:44px; border:0; background:transparent; color:#30485b; cursor:pointer; }
+#placeSearch svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; }
+#placeQuery { min-width:0; width:100%; border:0; outline:none; background:transparent; color:#233441; padding:10px 10px 10px 0; font:14px system-ui; }
+#placeSearch:focus-within { outline:2px solid #145bb0; }
+#searchResults { position:absolute; top:calc(100% + 8px); left:0; width:100%; max-height:min(440px,60dvh); overflow:auto; border:1px solid #dce4e9; border-radius:14px; background:white; box-shadow:0 8px 24px #163d4c20; }
+#searchResults[hidden],#routePanel[hidden] { display:none; }
+#searchResults button { width:100%; min-height:52px; display:block; text-align:left; padding:12px 14px; background:white; border:0; border-bottom:1px solid #edf1f5; color:#30485b; cursor:pointer; font:13px system-ui; }
+#searchResults button:hover { background:#f0f6fc; }
+#searchResults strong,#searchResults small { display:block; overflow-wrap:anywhere; }
+#searchResults small { color:#718191; margin-top:4px; }
+#searchResults p { margin:0; padding:14px; color:#617382; font:13px/1.6 system-ui; }
+#searchResults .search-credit { font-size:10px; padding:8px 14px; }
+.place-route-btn { display:block; width:100%; min-height:44px; border:0; border-radius:8px; background:#edf3fa; color:#175d9c; font:600 13px system-ui; margin-top:12px; cursor:pointer; }
+#routePanel { position:fixed; z-index:1000; top:84px; left:24px; width:330px; max-height:calc(100dvh - 180px); box-sizing:border-box; overflow:auto; padding:16px; background:white; border:1px solid #dce4e9; border-radius:16px; box-shadow:0 5px 20px #163d4c20; font:13px/1.5 system-ui; }
+.route-heading { display:flex; align-items:center; gap:8px; }.route-heading strong { flex:1; overflow-wrap:anywhere; }
+#routeCloseBtn { flex-shrink:0; width:44px; height:44px; border:0; background:#f1f5f8; border-radius:50%; color:#526779; font-size:24px; cursor:pointer; }
+#routeMessage { margin:10px 0; }
+.route-actions { display:flex; gap:8px; }.route-actions button { flex:1; min-height:44px; border:1px solid #d6e2ef; border-radius:8px; background:#edf3fa; color:#1b567f; font:600 12px system-ui; cursor:pointer; }
+.route-note { color:#718191; font-size:11px; }
+#googleDirections { display:block; color:#176cc2; min-height:32px; text-decoration:none; font-weight:600; }
+.pick-route-origin { cursor:crosshair; }
+@media(max-width:768px) {
+ .data-cluster .marker-number { font-size:13px; }
+ .has-a1.history-pin .marker-number { font-size:12px; }
+ .a2-only.history-pin .marker-number,.unclassified.history-pin .marker-number { font-size:10px; }
+ .history-pin .marker-type { font-size:7px; }
+ #placeSearch { top:max(12px,env(safe-area-inset-top)); left:64px; width:calc(100% - 132px); height:44px; }
+ #placeQuery { font-size:16px; }
+ .top-left-report-icon-btn { top:max(12px,env(safe-area-inset-top)); width:44px; border-radius:12px; }
+ .top-left-report-icon-btn>span { display:none; }
+ #accountBar { top:max(12px,env(safe-area-inset-top)); }
+ #layersBtn { top:auto; bottom:max(24px,env(safe-area-inset-bottom)); padding:10px 12px; }
+ #data-status { top:70px; }
+ #routePanel { top:auto; bottom:max(82px,calc(env(safe-area-inset-bottom) + 66px)); left:12px; width:calc(100% - 82px); max-height:45dvh; padding:12px; }
+ dialog#status { inset:auto 0 0; margin:0; width:100%; max-height:85dvh; padding:22px 20px max(22px,env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
+ .leaflet-bottom.leaflet-right { bottom:max(20px,env(safe-area-inset-bottom))!important; }
 }

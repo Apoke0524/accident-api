@@ -16,6 +16,8 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 版本 README
 
+本輪修正預覽：[手機地圖、定位入口與搜尋／路線](docs/releases/2026-10-08-mobile-map-navigation/README.md)，分支 `codex/mobile-map-search-routing`；正式站仍為 v0.1.0。手機群聚縮小、定位改為狀態點，並改善中文搜尋、手選起點與路線錯誤處理。站內為汽車參考路線，機車可另開 Google Maps。
+
 最新交付：[v0.1.0 正式發布與驗收](docs/releases/v0.1.0/README.md)；前輪：[Cloudflare 主線確認](docs/releases/2026-10-07-cloudflare-primary/README.md)、[Neon 帳號搬移](docs/releases/2026-10-07-neon-account-migration/README.md)、[私人設定與地圖彈窗](docs/releases/2026-10-07-profile-map-controls/README.md)、[Email／Google 登入](docs/releases/2026-10-07-account-login/README.md)、[單色圓形群聚](docs/releases/2026-10-07-simple-map-clusters/README.md)、[事故分類與定位卡](docs/releases/2026-10-07-accident-severity-ui/README.md)、[底圖來回切換與定位修正](docs/releases/2026-10-07-basemap-location/README.md)、[通報介面與底圖修正](docs/releases/2026-10-07-report-ui-refinement/README.md)、[歷史資料品質與標記修正](docs/releases/2026-10-07-history-quality-map/README.md)、[Cloudflare／Neon 串接](docs/releases/2026-10-06-cloudflare-neon/README.md)。各日期 README 保留當時狀態，現況以本頁與最新版本紀錄為準。
 
 每個交付階段保留 README，未共同驗收項目明確列出：

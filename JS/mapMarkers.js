@@ -1,5 +1,7 @@
 (function(root) {
     let group = null;
+    const mobile=root.matchMedia?.('(max-width:768px)');
+    const compact=()=>Boolean(mobile?.matches);
     const isHistory = marker => Number.isInteger(marker.options.historyCount);
     root.historySeverity = function({a1=0,a2=0,unknown=0}) {
         if(a1>0)return {className:'has-a1',tag:'A1',label:'含 A1 死亡事故紀錄'};
@@ -8,7 +10,7 @@
     };
     root.historyMarkerIcon = function(area) {
         const severity=root.historySeverity(area);
-        const size=area.a1>0?46:34;
+        const size=area.a1>0?(compact()?30:36):(compact()?24:28);
         return L.divIcon({className:`history-pin ${severity.className} ${area.eligible?'priority':'ordinary'}`,
             html:`<span class="marker-number">${area.count}</span><span class="marker-type">${severity.tag}</span>`,
             iconSize:[size,size],iconAnchor:[size/2,size/2]});
@@ -44,7 +46,7 @@
                 const unknown=historical.reduce((n,m)=>n+(m.options.historyUnknown||0),0);
                 const reports = children.filter(m=>!isHistory(m)).length;
                 const total=history+reports;
-                const size=total<10?56:total<100?64:72;
+                const size=(compact()?34:40)+(total<10?0:total<100?4:8);
                 // A display total, not deduplicated accidents. Detail stays available on hover and in the accessible label;
                 // the standard cluster click still zooms or expands individual coloured markers.
                 const label=`${total} 項資料；歷史紀錄 ${history} 筆（死亡事故 A1 ${a1}、受傷等事故 A2 ${a2}${unknown?`、未分類 ${unknown}`:''}）；民眾通報 ${reports} 筆。點擊展開，合計不是獨立事故數。`;
@@ -69,6 +71,14 @@
     root.reportMarkerIcon = () => L.divIcon({
         className:'report-pin',
         html:'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4V5Z"/><path d="M9 9h6M9 12h4"/></svg>',
-        iconSize:[36,36], iconAnchor:[18,18]
+        iconSize:compact()?[28,28]:[30,30], iconAnchor:compact()?[14,14]:[15,15]
+    });
+    mobile?.addEventListener?.('change',()=>{
+        if(!group)return;
+        for(const marker of group.getLayers()) {
+            const area=marker.options.historyArea;
+            marker.setIcon?.(isHistory(marker)?root.historyMarkerIcon(area||{count:marker.options.historyCount,a1:marker.options.historyA1,a2:marker.options.historyA2,unknown:marker.options.historyUnknown}):root.reportMarkerIcon());
+        }
+        group.refreshClusters?.();
     });
 })(window);

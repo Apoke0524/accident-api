@@ -39,7 +39,7 @@
     dialog.addEventListener('close',()=>{revision++;loading=false;saving=false;controls();});
     el('layersBtn').addEventListener('click',()=>el('map-legend').showModal());
     document.querySelectorAll('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>el(button.dataset.closeDialog).close()));
-    for(const id of ['accountDialog','map-legend'])el(id).addEventListener('click',event=>{
+    for(const id of ['accountDialog','map-legend','status'])el(id).addEventListener('click',event=>{
         if(event.target!==el(id))return;const rect=el(id).getBoundingClientRect();
         if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)el(id).close();
     });
