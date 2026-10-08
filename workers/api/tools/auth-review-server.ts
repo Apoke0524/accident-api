@@ -23,21 +23,33 @@ if(process.argv.includes('--moderation-fixtures')){
     await pg.exec("INSERT INTO report_moderators(user_id) SELECT id FROM auth_user WHERE email='review-admin@example.invalid'");
     await pg.exec("INSERT INTO user_reports(accident_type,description,latitude,longitude,image_url) VALUES('隔離測試障礙物','只存在本機記憶體，供三帳號解除與恢復驗證。',22.7333,120.2855,'')");
 }
+if(process.argv.includes('--riding-fixtures')){
+    const response=await app.fetch(new Request('http://127.0.0.1:8765/api/auth/sign-up/email',{method:'POST',headers:{Origin:'http://127.0.0.1:8765','Content-Type':'application/json'},body:JSON.stringify({email:'review-rider@example.invalid',password:'isolated-review-password',name:'定位測試'})}),env);
+    if(!response.ok)throw Error('Isolated riding fixture creation failed');
+}
 const root=resolve(fileURLToPath(new URL('../public-preview/',import.meta.url)));
 const types:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.mp3':'audio/mpeg','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 const server=createServer(async(req,res)=>{
     try{
         const url=new URL(req.url||'/','http://127.0.0.1:8765');
+        if(process.argv.includes('--riding-fixtures')&&url.pathname==='/__riding-fixture.js'){
+            res.setHeader('Content-Type','text/javascript; charset=utf-8');res.end(await readFile(new URL('./riding-review-fixture.js',import.meta.url)));return;
+        }
         if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/health')){
             const chunks:Buffer[]=[];for await(const chunk of req)chunks.push(Buffer.from(chunk));
             const headers=new Headers();for(const [key,value]of Object.entries(req.headers))if(value)headers.set(key,Array.isArray(value)?value.join(','):value);
             const body=Buffer.concat(chunks);
             const response=await app.fetch(new Request(url,{method:req.method,headers,...(body.length?{body}:{}),duplex:'half'} as RequestInit),env);
+            if(process.argv.includes('--avatar-diagnostics')&&url.pathname==='/api/profile/avatar'&&req.method==='POST'&&!response.ok){
+                const markers=[];let pos=2;
+                while(pos<body.length-2&&body[pos]===255){const marker=body[pos+1],length=body.readUInt16BE(pos+2);markers.push(marker.toString(16));if(marker===0xda||length<2)break;pos+=2+length;}
+                console.log('Isolated avatar validation',response.status,await response.clone().text(),'JPEG marker types:',markers.join(','));
+            }
             res.statusCode=response.status;response.headers.forEach((value,key)=>res.setHeader(key,value));res.end(Buffer.from(await response.arrayBuffer()));
         }else{
             const file=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
             if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
-            res.setHeader('Content-Type',types[extname(file)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');res.end(await readFile(file));
+            res.setHeader('Content-Type',types[extname(file)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');const data=await readFile(file);res.end(process.argv.includes('--riding-fixtures')&&extname(file)==='.html'?data.toString().replace('<head>','<head><script src="/__riding-fixture.js"></script>'):data);
         }
     }catch{res.writeHead(404).end('Unavailable');}
 });

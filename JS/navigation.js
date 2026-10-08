@@ -74,18 +74,15 @@
     el('routeCloseBtn').addEventListener('click',root.stopNavigation);
     map.on('click',event=>{el('searchResults').hidden=true;if(picking&&destination)plan(event.latlng);});
     map.on('dragstart',()=>root.isFollowMode=false);
+    map.on('zoomstart',()=>{if(!root.followCameraUpdating)root.isFollowMode=false;});
 
     L.Control.Locate=L.Control.extend({onAdd() {
         const container=L.DomUtil.create('div','leaflet-control location-control'),button=L.DomUtil.create('button','',container);
-        button.type='button';button.id='locationControl';button.dataset.locationState='idle';button.setAttribute('aria-label','定位未啟用，開啟定位設定');button.setAttribute('aria-haspopup','dialog');
+        button.type='button';button.id='locationControl';button.dataset.locationState='idle';button.setAttribute('aria-label','定位並回到目前位置');
         button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span class="location-dot" aria-hidden="true"></span>';
-        L.DomEvent.disableClickPropagation(container);L.DomEvent.on(button,'click',()=>el('status').showModal());return container;
+        L.DomEvent.disableClickPropagation(container);L.DomEvent.on(button,'click',()=>root.followCurrentLocation?.());return container;
     }});
     new L.Control.Locate({position:'bottomright'}).addTo(map);L.control.zoom({position:'bottomright'}).addTo(map);
-    el('followLocationBtn').addEventListener('click',()=>{
-        const point=services.routeOrigin(typeof latestPosition==='undefined'?null:latestPosition,typeof lastGpsTime==='undefined'?0:lastGpsTime);
-        if(!point){root.startTracking?.();return;}
-        root.isFollowMode=true;map.setView([point.lat,point.lng],17);el('status').close();
-    });
+    el('followLocationBtn').addEventListener('click',()=>root.followCurrentLocation?.());
     root.closeNavigationUI=()=>{root.stopNavigation();searchRevision++;searchRequest?.abort();searchMarker?.remove();searchMarker=null;el('searchResults').hidden=true;el('status').close();};
 })(window);

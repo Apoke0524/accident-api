@@ -1,43 +1,110 @@
 (function(root){
     const el=id=>document.getElementById(id),dialog=el('accountDialog'),form=el('profileForm');
     const fields={nickname:'profileNickname',commuteOut:'profileCommuteOut',commuteBack:'profileCommuteBack',motorcycleBrand:'profileBrand',motorcycleModel:'profileModel'};
-    let revision=0,loading=false,saving=false;
-    function controls(){el('saveProfileBtn').disabled=loading||saving;for(const id of Object.values(fields))el(id).disabled=loading||saving;}
+    const catalog=root.MotorcycleCatalog||{brands:[],models:[]};
+    const modelOrder=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+    let revision=0,identityRevision=0,photoRevision=0,loading=false,saving=false,processing=false;
+    let savedAvatar='',draftAvatar=null,draftUrl='',identityId='',profileEpoch=0,profileSnapshot=null,profilePromise=null;
+    function controls(){
+        const busy=loading||saving||processing;el('saveProfileBtn').disabled=busy;
+        for(const id of [...Object.values(fields),'profileAge','chooseAvatarBtn','removeAvatarBtn'])el(id).disabled=busy;
+        el('profileModel').disabled=busy||!el('profileBrand').value;
+    }
+    function showPhoto(id,url){
+        const image=el(id);image.hidden=true;image.onload=()=>{image.hidden=false;};image.onerror=()=>{image.hidden=true;};
+        if(url)image.src=url;else image.removeAttribute('src');
+    }
+    function avatarUrl(data){return data.hasAvatar?API_BASE_URL+'/api/profile/avatar?v='+encodeURIComponent(data.avatarVersion||''):'';}
+    function renderDraft(){showPhoto('profilePhoto',draftAvatar===false?'':draftUrl||savedAvatar);el('removeAvatarBtn').hidden=!(draftUrl||(savedAvatar&&draftAvatar!==false));}
+    function clearDraft(){photoRevision++;if(draftUrl)URL.revokeObjectURL(draftUrl);draftAvatar=null;draftUrl='';el('profileAvatarFile').value='';processing=false;}
+    function commitAvatar(data){identityRevision++;savedAvatar=avatarUrl(data);if(profileSnapshot)Object.assign(profileSnapshot.data,{hasAvatar:data.hasAvatar,avatarVersion:data.avatarVersion});showPhoto('accountPhoto',savedAvatar);renderDraft();}
     function identity(user){
         el('accountName').textContent=user?.name||'我的帳號';el('accountEmail').textContent=user?.email||'';
-        el('accountInitial').textContent=[...(user?.name||'人').trim()][0]?.toUpperCase()||'人';
+        const initial=[...(user?.name||'人').trim()][0]?.toUpperCase()||'人';
+        el('accountInitial').textContent=initial;el('profileInitial').textContent=initial;
         root.refreshModerationAccess?.(user);
     }
-    root.refreshAccount=identity;
-    root.closeAccount=()=>{revision++;dialog.close();form.reset();el('profileMessage').textContent='';identity(null);};
-    async function profile(body){
-        const response=await fetch(`${API_BASE_URL}/api/profile`,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',
-            headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
-        if(!response.ok)throw new Error(response.status===401?'登入已失效，請重新登入。':response.status===400?'請確認暱稱、時間與機車資料。':'設定暫時無法儲存或讀取，請稍後重試。');
+    async function request(path,options={}){
+        const response=await fetch(API_BASE_URL+path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000),...options});
+        if(!response.ok)throw Error(response.status===401?'登入已失效，請重新登入。':response.status===400?'請確認暱稱、時間、車齡與照片。':'設定暫時無法儲存或讀取，請稍後重試。');
         return response.json();
     }
+    const profile=body=>request('/api/profile',body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    function rememberProfile(account,data){profileSnapshot={account,data,at:Date.now()};root.BikePreferences?.write(account,data);}
+    function readProfile(account){
+        if(profileSnapshot?.account===account&&Date.now()-profileSnapshot.at<60000)return Promise.resolve(profileSnapshot.data);
+        if(profilePromise?.account===account)return profilePromise.promise;
+        const epoch=profileEpoch,promise=profile().then(data=>{if(epoch===profileEpoch&&root.currentAccount?.id===account)rememberProfile(account,data);return data;});
+        profilePromise={account,promise};promise.then(()=>{if(profilePromise?.promise===promise)profilePromise=null;},()=>{if(profilePromise?.promise===promise)profilePromise=null;});return promise;
+    }
+    root.refreshAccount=user=>{
+        identity(user);const id=user?.id||'';
+        if(id===identityId)return;
+        identityId=id;const token=++identityRevision;savedAvatar='';showPhoto('accountPhoto','');
+        if(id)readProfile(id).then(data=>{if(token===identityRevision&&root.currentAccount?.id===id){savedAvatar=avatarUrl(data);showPhoto('accountPhoto',savedAvatar);}}).catch(()=>{});
+    };
+    root.closeAccount=()=>{revision++;identityRevision++;profileEpoch++;profileSnapshot=null;profilePromise=null;identityId='';clearDraft();savedAvatar='';showPhoto('accountPhoto','');showPhoto('profilePhoto','');dialog.close();form.reset();el('profileMessage').textContent='';identity(null);};
+    function option(select,value,label){const item=document.createElement('option');item.value=value;item.textContent=label;select.append(item);}
+    function setChoices(select,choices,value,prompt){
+        select.replaceChildren();option(select,'',prompt);
+        for(const choice of choices)option(select,choice,choice);
+        if(value&&!choices.includes(value))option(select,value,value+'（原設定）');
+        select.value=value||'';
+    }
+    function models(value=''){setChoices(el('profileModel'),catalog.models.filter(m=>m.brand===el('profileBrand').value).map(m=>m.name).sort(modelOrder.compare),value,el('profileBrand').value?'選擇車型':'先選擇品牌');motorcycle();controls();}
+    function motorcycle(){
+        const model=catalog.models.find(m=>m.brand===el('profileBrand').value&&m.name===el('profileModel').value);
+        el('profileMotorcyclePlaceholder').toggleAttribute('hidden',Boolean(model?.image));el('profileMotorcyclePhoto').hidden=!model?.image;
+        if(model?.image){el('profileMotorcyclePhoto').src=model.image;el('profileMotorcyclePhoto').alt=model.brand+' '+model.name;}
+    }
+    el('profileMotorcyclePhoto').addEventListener('error',()=>{el('profileMotorcyclePhoto').hidden=true;el('profileMotorcyclePlaceholder').removeAttribute('hidden');});
+    el('profileBrand').addEventListener('change',()=>models());el('profileModel').addEventListener('change',motorcycle);
+    el('chooseAvatarBtn').addEventListener('click',()=>{if(!loading&&!saving&&!processing)el('profileAvatarFile').click();});
+    el('removeAvatarBtn').addEventListener('click',()=>{clearDraft();draftAvatar=false;renderDraft();controls();el('profileMessage').textContent='儲存後將恢復文字頭貼。';});
+    el('profileAvatarFile').addEventListener('change',async()=>{
+        const file=el('profileAvatarFile').files?.[0];if(!file||!root.currentAccount||loading||saving)return;
+        const token=revision,photo=++photoRevision,account=root.currentAccount.id;
+        processing=true;controls();el('profileMessage').textContent='正在準備頭貼…';
+        try{
+            const blob=await root.AvatarProcessing.prepare(file);
+            if(token!==revision||photo!==photoRevision||root.currentAccount?.id!==account)return;
+            if(draftUrl)URL.revokeObjectURL(draftUrl);draftAvatar=blob;draftUrl=URL.createObjectURL(blob);renderDraft();
+            el('profileMessage').textContent='頭貼將裁成正方形；按儲存設定後套用。';
+        }catch(error){if(token===revision&&photo===photoRevision)el('profileMessage').textContent=error.message;}
+        finally{if(token===revision&&photo===photoRevision){processing=false;el('profileAvatarFile').value='';controls();}}
+    });
     el('accountAvatar').addEventListener('click',async()=>{
-        if(!root.currentAccount)return;
-        identity(root.currentAccount);dialog.showModal();
-        const token=++revision,account=root.currentAccount.id;
-        loading=true;controls();el('profileMessage').textContent='正在讀取設定…';
-        try{const data=await profile();if(token!==revision||root.currentAccount?.id!==account)return;
-            for(const [key,id]of Object.entries(fields))el(id).value=data[key]||'';
-            root.currentAccount.name=data.nickname;identity(root.currentAccount);el('profileMessage').textContent='';
+        if(!root.currentAccount)return;clearDraft();form.reset();identity(root.currentAccount);
+        const cached=root.BikePreferences?.read(root.currentAccount.id);
+        setChoices(el('profileBrand'),catalog.brands,cached?.motorcycleBrand||'','選擇品牌');models(cached?.motorcycleModel||'');el('profileAge').value=cached?.motorcycleAge??'';renderDraft();dialog.showModal();
+        const token=++revision,account=root.currentAccount.id;loading=true;controls();el('profileMessage').textContent='正在讀取設定…';
+        try{
+            const data=await readProfile(account);if(token!==revision||root.currentAccount?.id!==account)return;
+            for(const [key,id]of Object.entries(fields))if(!['motorcycleBrand','motorcycleModel'].includes(key))el(id).value=data[key]??'';
+            setChoices(el('profileBrand'),catalog.brands,data.motorcycleBrand||'','選擇品牌');models(data.motorcycleModel||'');
+            el('profileAge').value=data.motorcycleAge??'';root.currentAccount.name=data.nickname;identity(root.currentAccount);commitAvatar(data);el('profileMessage').textContent='';
         }catch(error){if(token===revision)el('profileMessage').textContent=error.message;}
         finally{if(token===revision){loading=false;controls();}}
     });
     form.addEventListener('submit',async event=>{
-        event.preventDefault();if(loading||saving||!form.reportValidity()||!root.currentAccount)return;
+        event.preventDefault();if(loading||saving||processing||!form.reportValidity()||!root.currentAccount)return;
         const token=revision,account=root.currentAccount.id;
         const body=Object.fromEntries(Object.entries(fields).map(([key,id])=>[key,el(id).value.trim()]));
-        saving=true;controls();el('profileMessage').textContent='正在儲存…';
-        try{const data=await profile(body);if(token!==revision||root.currentAccount?.id!==account)return;
-            root.currentAccount.name=data.nickname;identity(root.currentAccount);el('profileMessage').textContent='已儲存設定。';
-        }catch(error){if(token===revision)el('profileMessage').textContent=error.message;}
+        body.motorcycleAge=el('profileAge').value===''?null:Number(el('profileAge').value);
+        saving=true;controls();el('profileMessage').textContent='正在儲存…';let textSaved=false;
+        try{
+            const data=await profile(body);if(token!==revision||root.currentAccount?.id!==account)return;
+            textSaved=true;profileEpoch++;profilePromise=null;rememberProfile(account,data);root.currentAccount.name=data.nickname;identity(root.currentAccount);commitAvatar(data);
+            if(draftAvatar!==null){
+                const photo=await request('/api/profile/avatar',draftAvatar===false?{method:'DELETE'}:{method:'POST',headers:{'Content-Type':'image/jpeg'},body:draftAvatar});
+                if(token!==revision||root.currentAccount?.id!==account)return;
+                clearDraft();commitAvatar(photo);
+            }
+            el('profileMessage').textContent='已儲存設定。';
+        }catch(error){if(token===revision)el('profileMessage').textContent=(textSaved?'文字設定已儲存；頭貼尚未儲存，可重試。 ':'')+error.message;}
         finally{if(token===revision){saving=false;controls();}}
     });
-    dialog.addEventListener('close',()=>{revision++;loading=false;saving=false;controls();});
+    dialog.addEventListener('close',()=>{revision++;clearDraft();loading=false;saving=false;controls();});
     el('layersBtn').addEventListener('click',()=>el('map-legend').showModal());
     document.querySelectorAll('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>el(button.dataset.closeDialog).close()));
     for(const id of ['accountDialog','map-legend','status'])el(id).addEventListener('click',event=>{

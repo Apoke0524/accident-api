@@ -2,15 +2,15 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(options={}){
  const nodes={locationControl:{dataset:{},setAttribute(key,value){this[key]=value;}},status:{dataset:{}},statusHeading:{},statusText:{style:{}},enableLocationBtn:{addEventListener(_,fn){this.click=fn;}},locationHint:{}};
- const watches=[],cleared=[],intervals=[];let now=100000;
- const marker={addTo(){return this;},setLatLng(){},setRotationAngle(){}};
+ const watches=[],cleared=[],intervals=[],views=[];let now=100000;
+ const marker={addTo(){return this;},setLatLng(){},setRotationAngle(angle){this.angle=angle;},setIcon(icon){this.icon=icon;},remove(){}};
  const context={console:{log(){},warn(){},error(){}},Date:{now:()=>now},Math,isNaN,
  document:{getElementById:id=>nodes[id],createElement:()=>({}),head:{appendChild(){}},...options.document},
  navigator:{geolocation:{watchPosition(success,error){watches.push({success,error});return watches.length;},clearWatch:id=>cleared.push(id)}},
- setInterval:fn=>{intervals.push(fn);return intervals.length;},setTimeout(){},clearTimeout(){},
- fetch:async()=>({json:async()=>({})}),L:{marker:()=>marker},motoIcon:{},map:{flyTo(){},panTo(){}},...options.context};
- context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/../JS/geolocation.js','utf8'),context);
- return {context,nodes,watches,cleared,intervals,run:code=>vm.runInContext(code,context),advance:ms=>now+=ms};
+ setInterval:fn=>{intervals.push(fn);return intervals.length;},setTimeout(){},clearTimeout(){},clearInterval(){},
+ fetch:async()=>({json:async()=>({})}),L:{marker:()=>marker},riderIcons:{arrow:{},dot:{}},map:{getZoom:()=>17,setView(point,zoom){views.push({point,zoom});},panTo(){}},...options.context};
+ context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/../JS/ridingCamera.js','utf8'),context);vm.runInContext(fs.readFileSync(__dirname+'/../JS/geolocation.js','utf8'),context);
+ return {context,nodes,views,marker,watches,cleared,intervals,run:code=>vm.runInContext(code,context),advance:ms=>now+=ms};
 }
 const fix={coords:{latitude:22.73,longitude:120.28,speed:0,heading:0,accuracy:5}};
 test('browsing does not request GPS until an explicit activation',()=>{
@@ -38,4 +38,33 @@ test('location dot is green only for a usable fix and loses green on stale/error
  app.advance(2000);app.intervals[0]();assert.equal(app.nodes.locationControl.dataset.locationState,'blocked');
  assert.match(app.nodes.locationControl['aria-label'],/訊號中斷/);
  app.watches[0].error({code:1});assert.equal(app.nodes.locationControl.dataset.locationState,'blocked');
+});
+
+test('authenticated map entry automatically starts exactly one watch; logout permits a new entry',()=>{
+ const app=setup();app.nodes['main-app']={style:{}};app.nodes['splash-screen']={style:{}};
+ app.context.playWarningVoice=async()=>true;
+ vm.runInContext(fs.readFileSync(__dirname+'/../JS/splashScreen.js','utf8'),app.context);
+ app.context.forceStartSystem();assert.equal(app.watches.length,0);
+ app.context.currentAccount={id:'review'};app.context.forceStartSystem();app.context.forceStartSystem();
+ assert.equal(app.watches.length,1);
+ app.context.stopTracking();app.context.systemStarted=false;app.context.forceStartSystem();assert.equal(app.watches.length,2);assert.deepEqual(app.cleared,[1]);
+});
+test('stationary north/creeping fixes retain west; stale and unknown direction change arrow to dot',()=>{
+ const app=setup();app.context.startTracking();const publish=(speed,heading)=>app.watches[0].success({coords:{...fix.coords,speed,heading}});
+ publish(10,270);assert.equal(app.run('currentHeading'),270);assert.equal(app.run('riderMode'),'arrow');
+ publish(0,0);assert.equal(app.run('currentHeading'),270);assert.equal(app.run('riderMode'),'dot');
+ publish(.6,0);assert.equal(app.run('currentHeading'),270);
+ publish(10,null);assert.equal(app.run('riderMode'),'dot');
+ publish(10,270);app.advance(4000);app.intervals[0]();assert.equal(app.run('riderMode'),'dot');assert.equal(app.run('currentHeading'),270);
+});
+test('manual browsing is respected on the first fix; one location click resumes camera without a new watch',()=>{
+ const app=setup();app.context.startTracking();app.context.isFollowMode=false;app.watches[0].success(fix);
+ assert.equal(app.views.length,0);app.context.followCurrentLocation();assert.equal(app.views.length,1);assert.equal(app.views[0].zoom,18);assert.equal(app.watches.length,1);assert.equal(app.context.isFollowMode,true);
+});
+test('missing speed freezes auto zoom; malformed/stale GPS cannot recenter or change remembered heading',()=>{
+ const app=setup();app.context.startTracking();const publish=coords=>app.watches[0].success({coords:{...fix.coords,...coords}});
+ publish({speed:10,heading:270});app.views.length=0;
+ publish({speed:null,heading:0});assert.equal(app.run('currentSpeed'),null);assert.equal(app.views.length,0);
+ publish({latitude:NaN,speed:10,heading:0});app.context.followCurrentLocation();assert.equal(app.views.length,0);assert.equal(app.run('currentHeading'),270);
+ app.watches.at(-1).success({coords:{...fix.coords,speed:10,heading:0},timestamp:1});assert.equal(app.run('currentHeading'),270);assert.equal(app.views.length,0);
 });

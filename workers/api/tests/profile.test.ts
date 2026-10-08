@@ -16,11 +16,19 @@ test('profiles persist privately, validate input, and cannot select or overwrite
         assert.equal((await call()).status,401);assert.equal((await call(undefined,body)).status,401);
         assert.equal((await call('test-user',body,'https://evil.test')).status,403);
         const saved=await call('test-user',body);assert.equal(saved.status,200);assert.equal(saved.headers.get('Cache-Control'),'no-store');
-        assert.deepEqual(await saved.json(),{...body,email:'fixture@example.invalid'});
-        const restored=await call('test-user',undefined,undefined,'?user_id=other');assert.deepEqual(await restored.json(),{...body,email:'fixture@example.invalid'});
+        const expected={...body,email:'fixture@example.invalid',motorcycleAge:null,hasAvatar:false,avatarVersion:''};
+        assert.deepEqual(await saved.json(),expected);
+        const restored=await call('test-user',undefined,undefined,'?user_id=other');assert.deepEqual(await restored.json(),expected);
         const other=await (await call('other')).json() as Record<string,unknown>;assert.equal(other.nickname,'Other');assert.equal(other.commuteOut,'');
         for(const invalid of [{...body,user_id:'other'},{...body,commuteOut:'25:00'},{...body,nickname:''},{...body,motorcycleModel:'x'.repeat(61)},{...body,nickname:'a\u0000b'}])assert.equal((await call('test-user',invalid)).status,400);
         assert.equal((await call('test-user',{...body,commuteOut:'',commuteBack:''})).status,200);
+        for(const motorcycleAge of [0,3.5,100,null]){
+            assert.equal((await call('test-user',{...body,motorcycleAge})).status,200);
+            assert.equal((await (await call('test-user')).json() as Record<string,unknown>).motorcycleAge,motorcycleAge);
+        }
+        for(const motorcycleAge of [-1,101,3.14,'3',{},true])assert.equal((await call('test-user',{...body,motorcycleAge})).status,400);
+        await call('test-user',{...body,motorcycleAge:5.5});await call('test-user',body);
+        assert.equal((await (await call('test-user')).json() as Record<string,unknown>).motorcycleAge,5.5);
         assert.equal((await pg.query<{name:string}>("SELECT name FROM auth_user WHERE id='test-user'")).rows[0].name,body.nickname);
         const reports=await app.fetch(new Request('https://worker.test/api/reports'),{});assert.deepEqual(await reports.json(),[]);
     }finally{await pg.close();}

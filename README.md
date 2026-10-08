@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-正式前端已發布 **2026-10-08 無 AI 更新版**，`codex/mobile-map-search-routing`／PR #2 已合併至 `main`（功能來源 `b637553`），並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端最新功能版本 `94bf480`；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
+正式前端已發布 **2026-10-08 無 AI 更新版**，`codex/mobile-map-search-routing`／PR #2 已合併至 `main`（功能來源 `b637553`），並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端持續維護，最新預覽版本見下方發布紀錄；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
 
 ## 看版本與進度
 
@@ -16,6 +16,10 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 | [分步方案與進度表](docs/分步改版方案與進度表.md) | 原步驟編號、提交、驗證、部署、限制與下一步 |
 
 ## 版本 README
+
+本輪追加：[騎乘位置與速度縮放](docs/releases/2026-10-08-riding-location/README.md)：登入進入地圖自動請求定位、定位鈕直接回到目前位置、藍色箭頭／圓點、停車保留方向與穩定速度縮放。仍在草稿 PR #3，實機試騎尚待驗收。
+
+開發中下一版：[帳號頭貼、機車選單與車齡](docs/releases/2026-10-08-account-avatar-motorcycles/README.md)，分支 `codex/account-avatar-motorcycles`。圓形可更換頭貼、三品牌連動選單、車齡、向左斜側面官方車圖與未選車型的虛線輪廓；圖片走靜態檔案，選擇存 DB 並在裝置分帳號快取。尚未合併 main；現行正式發布說明仍如下。
 
 最新正式交付：[2026-10-08 main／Vercel 發布與驗收](docs/releases/2026-10-08-main-vercel/README.md)。合併 CI 93 項通過，正式 Google 返回、手機彈窗、單行提示、既有通報與照片已驗證；下方預覽 README 保留當時狀態。
 

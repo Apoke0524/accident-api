@@ -1,0 +1,3 @@
+ALTER TABLE rider_profile ADD COLUMN IF NOT EXISTS motorcycle_age NUMERIC(4,1) CHECK (motorcycle_age BETWEEN 0 AND 100);
+ALTER TABLE rider_profile ADD COLUMN IF NOT EXISTS avatar_key TEXT NOT NULL DEFAULT '';
+ALTER TABLE rider_profile ADD COLUMN IF NOT EXISTS avatar_updated_at TIMESTAMPTZ;

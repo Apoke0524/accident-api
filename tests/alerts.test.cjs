@@ -43,6 +43,7 @@ function setup() {
     context.window = context;
     vm.createContext(context);
     vm.runInContext(source('voiceAlert.js'), context);
+    vm.runInContext(source('ridingCamera.js'),context);
     vm.runInContext(source('geolocation.js'), context);
     vm.runInContext('welcomeVoiceDone=true; lastGpsTime=Date.now(); currentSpeed=25; currentHeading=0; currentLat=22.7; currentLng=120.3; accidentPoints=[{lat:22.7002,lng:120.3}];', context);
     return { context, audio, plays, failures, timers, events, run: code => vm.runInContext(code, context), advance: ms => { now += ms; } };
@@ -180,4 +181,9 @@ test('voice priming runs synchronously, reuses the player, and a stalled prime c
     assert.equal(await app.context.playWarningVoice('hello'),true);assert.equal(app.audio.length,1);app.audio[0].emit('ended');
     app.failures.push('hang');const stalled=app.context.prepareVoiceFromGesture();[...app.timers.values()].find(timer=>timer.delay===1500).fn();assert.equal(await stalled,false);
     assert.equal(await app.context.playWarningVoice('user_report'),true);
+});
+
+test('a queued alert is discarded when a new GPS fix has unknown speed',async()=>{
+ const app=setup();await app.context.playWarningVoice('hello');app.run('checkAndPlayAlerts();latestPosition={coords:{accuracy:5,heading:0}};currentSpeed=null;latestUsable=true;');
+ app.audio[0].emit('ended');await flush();assert.equal(app.plays.length,1);assert.equal(app.run('Object.keys(hotspotCooldowns).length'),0);
 });

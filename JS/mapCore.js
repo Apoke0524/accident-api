@@ -8,6 +8,7 @@ const statusDiv = document.getElementById('status');
         const map = L.map('map', { zoomControl: false, attributionControl: true, minZoom:3, maxZoom:19, zoomAnimation:false, markerZoomAnimation:false, fadeAnimation:false }).setView([22.7333, 120.2855], 15);
         map.createPane('historyMarkers');
         map.getPane('historyMarkers').style.zIndex='590';
-        // The picture of Yellow Motor --- HAHA
+        // Mobile browser toolbars can resize the map without a navigation event.
+        if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>map.invalidateSize({pan:false})).observe(map.getContainer());
         window.installBasemap(map);
 
