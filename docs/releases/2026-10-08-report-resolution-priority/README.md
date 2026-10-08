@@ -1,12 +1,13 @@
 # 登入文字、通報解除與高雄重點區域
 
-2026-10-08；起點 `9aa9437`，功能提交 `0bd2d12`，分支 `codex/mobile-map-search-routing`，[PR #2](https://github.com/Apoke0524/accident-api/pull/2)。遠端 CI 與 Java 15 回歸結果見 [PR 當前 checks](https://github.com/Apoke0524/accident-api/pull/2/checks)；Java 15＋前端 63＋Worker 14＝92。
+2026-10-08；起點 `9aa9437`，治理／重點提交 `0bd2d12`，登入重試提交 `4912c96`，分支 `codex/mobile-map-search-routing`，[PR #2](https://github.com/Apoke0524/accident-api/pull/2)。遠端 CI 與 Java 15 回歸結果見 [PR 當前 checks](https://github.com/Apoke0524/accident-api/pull/2/checks)；Java 15＋前端 64＋Worker 14＝93。
 
-已發布 [Cloudflare 預覽](https://accident-api-pilot.xuanweilin805.workers.dev/)，部署 ID `cdfbcd90-d8cd-44c0-b87e-0c46a2be803a`，SOURCE_VERSION `0bd2d12`。Vercel 正式前端仍是 v0.1.0，正式 API 走同一 Worker，沒有恢復 Render。
+已發布 [Cloudflare 預覽](https://accident-api-pilot.xuanweilin805.workers.dev/)，部署 ID `ae028726-0e2e-42f9-a157-8bdc6e22db80`，SOURCE_VERSION `4912c96`。治理首次部署 `cdfbcd90-d8cd-44c0-b87e-0c46a2be803a` 另保留供比對。Vercel 正式前端仍是 v0.1.0，正式 API 走同一 Worker，沒有恢復 Render。
 
 ## 本輪行為
 
 - 刪除「開始你的下一趟旅程」，登入後歡迎姓名為 20px／700 粗體；Google 返回後的繼續按鈕與語音啟用手勢保留。
+- 網路失敗時保留已登入歡迎與繼續入口，提供中文重試；再次操作仍重新驗證 Session，不直接依前端記憶的使用者開圖。Session 明確失效時才要求重新登入。
 - 3 個不同登入帳號确认已解決時，下架通報，原資料與照片保留。每帳號每輪一票；票、票數、達標下架與事件紀錄在同一 SQL statement 提交。重試及重複操作不加票，不因資料庫失敗而回報成功。舊通報同樣可多人確認；不冒認原通報者。
 - 本人仍可下架自己的新通報。DELETE URL 保持相容，但回應改為 resolved，實際不再刪除資料。已下架的照片不再公開讀取，KV／DB 原內容保留。已下架上傳的同 requestKey 重試回 409，避免把已解除通報重新加回地圖。
 - 明確授權的管理員可在頭像設定內進入「管理通報」，填原因後下架或恢復。恢復重開投票輪次，保留先前投票及操作紀錄。授權來自資料庫 report_moderators，不能由前端或表單傳 role 取得；**正式管理員仍為 0，待使用者指定帳號**。這是治理最小功能，未宣稱已串接政府機關。
@@ -22,12 +23,12 @@
 
 ## 驗證
 
-- 本機前端 63、Worker 14 測試、TypeScript 與建置通過；CI 另驗證 Java 15，結果另補記。
+- 本機前端 64、Worker 14 測試、TypeScript 與建置通過；CI 另驗證 Java 15，結果以 PR checks 為準。
 - 隔離 PostgreSQL：重複及並行呼叫、3 帳號門檻、來源與身分檢查、舊通報、本人解除、資料／照片保留、無資格管理 403、授權下架／恢復、舊票保存與新輪次、資料庫錯誤及已下架上傳重試。隔離引擎不等同 Neon 真正多連線壓力測試。
 - 本機瀏覽器用真實 Email Session，3 帳號依序操作，第一／第二票保留，第三票移除；一般帳號無管理按鈕，授權管理員填原因與二次確認後恢復，票數重新為 0。390×844 卡片在 x56–330、y88–391 範圍，不溢出。
 - 正式 Neon 005 增量結構建立成功。六筆 user_reports 及四份 rider_profile 前後內容指紋相同；auth_reports 0，正式 votes／events／moderators 0。正式資料沒有被投票、下架或授權。
 - 公開唯讀驗證：新版 readiness／列表 200，6 筆通報票數皆 0；匿名投票／管理 401、錯誤 Origin 403。四張既有 JPEG 與保留的壓縮來源逐張 SHA-256 一致；5,238 筆歷史 SHA-256 不變。Vercel 正式 API 200／6 筆。沒有對真實通報提交任何票。
-- 公開瀏覽器：既有 Google Session 顯示「林軒緯，歡迎回來。」20px／700，刪除小標已確認；繼續開圖後無語音重試提示，未授予定位。首次 Continue 遇到一次網路 Failed to fetch，重載後操作成功；尚不宣稱根因已確認，也未重做本輪完整 Google 授權回呼。
+- 公開瀏覽器：既有 Google Session 顯示「林軒緯，歡迎回來。」20px／700，刪除小標已確認；繼續開圖後無語音重試提示，未授予定位。首次 Continue 遇到一次網路 Failed to fetch，已補不用重新輸入帳密的重試處理並回歸測試，最後部署再操作成功；尚不宣稱網路根因已確認，也未重做本輪完整 Google 授權回呼。
 - 390×844 公開圖層彈窗 x0–390、y291–844，顯示新門檻／1,168 重點；查看全部範圍會關閉彈窗並縮放，畫面內群聚最大 42px。截圖保留在工作目錄，未將私人畫面加入 Git。本輪不宣稱完成實機 GPS、鎖屏或騎乘驗收。
 
 ## 發布與回復

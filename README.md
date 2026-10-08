@@ -2,7 +2,7 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-正式前端版本 **v0.1.0：無 AI 基礎版**，已將 `fix/urgent-runtime-errors` 合併至 `main`，並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端最新功能版本 `0bd2d12`；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
+正式前端版本 **v0.1.0：無 AI 基礎版**，已將 `fix/urgent-runtime-errors` 合併至 `main`，並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端最新功能版本 `4912c96`；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
 
 ## 看版本與進度
 
