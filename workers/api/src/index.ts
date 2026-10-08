@@ -2,6 +2,7 @@ import { neon } from '@neondatabase/serverless';
 import {imageKey, saveMultipart, type ImageStore} from './photos';
 import {createAuth,type AuthFactory} from './auth';
 import {profileBody} from './profile';
+import {resolutionThreshold,isModerator,voteResolved,changeReportState} from './moderation';
 
 export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
@@ -80,7 +81,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 // Session reads can update expiration dates; pause them during a database cutover too.
                 if(env.DATABASE_MAINTENANCE==='1'&&url.pathname.startsWith('/api/')&&(
                     (url.pathname.startsWith('/api/auth/')&&url.pathname!=='/api/auth/config')||
-                    url.pathname==='/api/profile'||!['GET','HEAD'].includes(request.method))) {
+                    url.pathname==='/api/profile'||url.pathname.startsWith('/api/moderation/')||!['GET','HEAD'].includes(request.method))) {
                     headers.set('Retry-After','60');
                     return json({error:'database_maintenance'},503);
                 }
@@ -102,12 +103,12 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 }
                 if (url.pathname === '/health' && request.method === 'GET') return json({ service:'accident-api', version:env.SOURCE_VERSION || 'development',
                     status:env.DATABASE_URL ? 'configured' : 'unconfigured' }, env.DATABASE_URL ? 200 : 503);
-                if (url.pathname === '/api/capabilities' && request.method === 'GET') return json({ photoUpload:env.IMAGES ? 'multipart' : 'base64', legacyPhotoSupported:true });
+                if (url.pathname === '/api/capabilities' && request.method === 'GET') return json({ photoUpload:env.IMAGES ? 'multipart' : 'base64', legacyPhotoSupported:true, resolutionThreshold });
                 if (url.pathname.startsWith('/api/images/') && request.method === 'GET') {
                     const key = url.pathname.slice('/api/images/'.length);
                     if (!imageKey.test(key)) return json({error:'not_found'},404);
                     if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
-                    const rows = await connect(env).query('SELECT id FROM auth_reports WHERE photo_key = $1 UNION ALL SELECT id FROM user_reports WHERE photo_key = $1 LIMIT 1',['kv:'+key]);
+                    const rows = await connect(env).query("SELECT r.id FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id WHERE r.photo_key=$1 AND COALESCE(m.status,'active')='active' LIMIT 1",['kv:'+key]);
                     if (!rows.length) return json({error:'not_found'},404);
                     let bytes: ArrayBuffer | null;
                     try {bytes = await env.IMAGES.get(key,'arrayBuffer');} catch {throw new HttpError(503,'image_storage_unavailable');}
@@ -142,23 +143,56 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     if(!rows.length)return json({error:'sign_in_required'},401);
                     return json(rows[0]);
                 }
-                if (!/^\/api\/(reports(?:\/[^/]+)?|get-reports)$/.test(url.pathname)) return json({error:'not_found'}, 404);
+                if(url.pathname.startsWith('/api/moderation/')) {
+                    const store=connect(env);
+                    const identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    const authorized=await isModerator(store,identity.user.id);
+                    if(url.pathname==='/api/moderation/access'&&request.method==='GET')return json({canModerate:authorized});
+                    if(!authorized)return json({error:'moderator_required'},403);
+                    if(url.pathname==='/api/moderation/reports'&&request.method==='GET') {
+                        return json(await store.query(`SELECT r.id,r.type,r.description,COALESCE(m.status,'active') AS status,
+                            COALESCE(m.vote_count,0) AS "resolutionVotes",m.updated_at AS "updatedAt"
+                            FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id ORDER BY r.id DESC`));
+                    }
+                    const action=url.pathname.match(/^\/api\/moderation\/reports\/([^/]+)\/(resolve|restore)$/);
+                    if(action&&request.method==='POST') {
+                        if(!origin)return json({error:'origin_required'},403);
+                        let value:unknown;
+                        try{value=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));}
+                        catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_moderation_reason');}
+                        const reason=value&&typeof value==='object'&&!Array.isArray(value)?(value as Record<string,unknown>).reason:null;
+                        if(typeof reason!=='string'||!reason.trim()||reason.length>500)throw new HttpError(400,'invalid_moderation_reason');
+                        return json(await changeReportState(store,reportId(action[1]),identity.user.id,action[2]==='restore'?'moderator_restored':'moderator_resolved',reason.trim()));
+                    }
+                    return json({error:'not_found'},404);
+                }
+                if (!/^\/api\/(reports(?:\/[^/]+(?:\/resolution-votes)?)?|get-reports)$/.test(url.pathname)) return json({error:'not_found'}, 404);
                 const store = connect(env);
                 if (request.method === 'GET' && !url.pathname.startsWith('/api/reports/')) {
                     if (url.searchParams.has('id')) {
-                        const rows = await store.query('SELECT image_url, photo_key FROM auth_reports WHERE id = $1 UNION ALL SELECT image_url, photo_key FROM user_reports WHERE id = $1', [reportId(url.searchParams.get('id')!)]);
+                        const rows = await store.query("SELECT r.image_url,r.photo_key FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id WHERE r.id=$1 AND COALESCE(m.status,'active')='active'", [reportId(url.searchParams.get('id')!)]);
                         if (!rows.length) return json({error:'report_not_found'}, 404);
                         const reference = String(rows[0].photo_key || rows[0].image_url || '');
                         return json({imageUrl:reference.startsWith('kv:') ? '/api/images/'+reference.slice(3) : reference});
                     }
                     const identity=request.headers.has('Cookie')?await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}}):null;
-                    const rows = await store.query('SELECT id, accident_type AS type, description, latitude, longitude, user_id FROM auth_reports UNION ALL SELECT id, accident_type AS type, description, latitude, longitude, NULL::text AS user_id FROM user_reports ORDER BY id DESC');
-                    return json(rows.map(({user_id,...row})=>({...row,canResolve:Boolean(identity&&user_id===identity.user.id),latitude:Number(row.latitude),longitude:Number(row.longitude)})));
+                    const rows = await store.query(`SELECT r.id,r.type,r.description,r.latitude,r.longitude,r.user_id,
+                        COALESCE(m.vote_count,0) AS "resolutionVotes",
+                        EXISTS(SELECT 1 FROM report_resolution_votes v WHERE v.report_id=r.id AND v.round=m.round AND v.user_id=$1) AS "hasVoted"
+                        FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id
+                        WHERE COALESCE(m.status,'active')='active' ORDER BY r.id DESC`,[identity?.user.id||null]);
+                    return json(rows.map(({user_id,...row})=>({...row,canResolve:Boolean(identity&&user_id===identity.user.id),canVote:Boolean(identity),resolutionThreshold,latitude:Number(row.latitude),longitude:Number(row.longitude)})));
                 }
                 if(!['POST','DELETE'].includes(request.method)){headers.set('Allow','GET, POST, DELETE, OPTIONS');return json({error:'method_not_allowed'},405);}
                 if(!origin||!allowed.includes(origin))return json({error:'origin_required'},403);
                 const identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
                 if(!identity)return json({error:'sign_in_required'},401);
+                const vote=url.pathname.match(/^\/api\/reports\/([^/]+)\/resolution-votes$/);
+                if(vote&&request.method==='POST') {
+                    await limitedBody(request,1024);
+                    return json(await voteResolved(store,reportId(vote[1]),identity.user.id));
+                }
                 if (request.method === 'POST' && url.pathname === '/api/reports') {
                     if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
                         if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
@@ -173,12 +207,10 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     if (!rows.length || !Number.isInteger(rows[0].id) || (rows[0].id as number) <= 0) throw new HttpError(503, 'report_not_saved');
                     return json({status:'success', id:rows[0].id});
                 }
-                if (request.method === 'DELETE' && url.pathname.startsWith('/api/reports/')) {
+                if (request.method === 'DELETE' && /^\/api\/reports\/[^/]+$/.test(url.pathname)) {
                     const id=reportId(url.pathname.split('/').pop()!);
-                    const rows = await store.query('DELETE FROM auth_reports WHERE id = $1 AND user_id = $2 RETURNING id', [id,identity.user.id]);
-                    if(rows.length)return json({status:'deleted'});
-                    const exists=await store.query('SELECT id FROM auth_reports WHERE id=$1 UNION ALL SELECT id FROM user_reports WHERE id=$1',[id]);
-                    return json({error:exists.length?'report_not_owned':'report_not_found'},exists.length?403:404);
+                    const state=await changeReportState(store,id,identity.user.id,'owner_resolved');
+                    return json({...state,status:'resolved'});
                 }
                 headers.set('Allow', 'GET, POST, DELETE, OPTIONS');
                 return json({error:'method_not_allowed'}, 405);

@@ -1,5 +1,5 @@
 
-window.createBeautifulPopup = function(id, type, description, imageUrl, marker,canResolve=false) {
+window.createBeautifulPopup = function(id, type, description, imageUrl, marker,canResolve=false,moderation={}) {
     const popupContent = document.createElement('div');
     popupContent.className = 'report-card';
 
@@ -12,22 +12,32 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
     if (!imageHtml) imageHtml = '<div id="img-box-'+id+'" class="report-photo-placeholder">現場照片載入中…</div>';
     popupContent.innerHTML = '<small class="report-card-kicker">民眾通報</small><h3>'+escapeMapText(type)+'</h3>'+imageHtml+
         '<p>'+(typeof description==='string' && description.trim() ? escapeMapText(description) : '未補充說明')+'</p>'+
-        (canResolve?'<button type="button" class="resolve-btn">狀況已排除・解除通報</button><button type="button" class="resolve-cancel-btn" hidden>取消解除</button><p class="resolve-note" role="status" hidden></p>':'<small class="report-owner-note">此通報由通報者本人管理；舊通報暫不開放解除。</small>');
+        '<small class="report-resolution-count"></small>'+
+        (canResolve||moderation.canVote?'<button type="button" class="resolve-btn"></button><button type="button" class="resolve-cancel-btn" hidden>取消</button>':'<small class="report-owner-note">登入後可確認現場已解決。</small>')+
+        '<p class="resolve-note" role="status" hidden></p>';
 
-    // 綁定刪除事件
+    // The server counts distinct accounts and archives atomically; a failed request
+    // must never remove the marker or display a successful resolution.
     const resolveBtn = popupContent.querySelector('.resolve-btn');
     const cancelBtn=popupContent.querySelector('.resolve-cancel-btn'),resolveNote=popupContent.querySelector('.resolve-note');
-    let confirming=false;
-    cancelBtn?.addEventListener('click',()=>{confirming=false;cancelBtn.hidden=true;resolveNote.hidden=true;resolveBtn.innerText='狀況已排除・解除通報';});
+    let confirming=false,votes=Number(moderation.resolutionVotes)||0,hasVoted=moderation.hasVoted===true;
+    const threshold=Number(moderation.resolutionThreshold)||3;
+    function resetControls(){
+        popupContent.querySelector('.report-resolution-count').textContent=`已解決確認 ${votes} / ${threshold} 人・達標後下架並保留紀錄`;
+        if(resolveBtn){resolveBtn.disabled=!canResolve&&hasVoted;resolveBtn.innerText=canResolve?'我已確認・下架自己的通報':hasVoted?'你已回報已解決':'現場已解決・我來確認';}
+        if(cancelBtn){cancelBtn.hidden=true;cancelBtn.disabled=false;}confirming=false;
+    }
+    resetControls();
+    cancelBtn?.addEventListener('click',()=>{resetControls();resolveNote.hidden=true;});
     resolveBtn?.addEventListener('click', async () => {
         if (!id) {
-            alert("⚠️ 這筆是剛新增的通報！請先「重新整理網頁」同步資料庫後，才能進行刪除。");
+            resolveNote.hidden=false;resolveNote.textContent='請重新整理同步通報後再操作。';
             return; 
         }
 
         if(!confirming){
-            confirming=true;resolveBtn.innerText='確認解除這筆通報';cancelBtn.hidden=false;
-            resolveNote.textContent='確認現場狀況已排除後，再按一次解除。';resolveNote.hidden=false;return;
+            confirming=true;resolveBtn.innerText=canResolve?'確認下架・保留紀錄':'確認現場已解決';cancelBtn.hidden=false;
+            resolveNote.textContent=canResolve?'現場狀況已排除才下架；資料與照片會保留。':'請親自確認現場狀況已排除。每個帳號只能確認一次。';resolveNote.hidden=false;return;
         }
         {
             
@@ -36,24 +46,29 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
             resolveBtn.innerText = "處理中...";
 
             try {
-                const response = await fetch(`${API_BASE_URL}/api/reports/${id}`, {
-                    method: "DELETE"
+                const response = await fetch(`${API_BASE_URL}/api/reports/${id}${canResolve?'':'/resolution-votes'}`, {
+                    method:canResolve?'DELETE':'POST',credentials:'same-origin',signal:AbortSignal.timeout(25000)
                 });
                 
-                if(!response.ok)throw new Error(response.status===401?'登入已過期，請重新登入。':response.status===403?'這筆通報只能由通報者本人解除。':'解除失敗，請稍後重試。');
+                if(!response.ok)throw new Error(response.status===401?'登入已過期，請重新登入。':response.status===404?'通報狀態已變更，請重新整理。':'確認失敗，請稍後重試。');
+                const result=await response.json();
+                if(!['active','resolved'].includes(result.status)||!Number.isInteger(result.resolutionVotes)||typeof result.hasVoted!=='boolean')throw new Error('無法確認處理結果，請稍後重試。');
+                if(result.status==='active'){
+                    votes=result.resolutionVotes;hasVoted=result.hasVoted;resetControls();
+                    resolveNote.hidden=false;resolveNote.textContent=hasVoted?'已記錄你的確認，等待其他使用者。':'通報剛恢復顯示，請重新確認現場。';return;
+                }
 
                 map.closePopup();
                 window.userReportedData = window.userReportedData.filter(report => report.id !== id);
                 setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
                 if (window.userReportLayer) window.userReportLayer.removeLayer(marker);
                 marker.remove(); 
-                alert("✅ 狀況已排除！資料庫已同步清除。");
+                alert("通報已從地圖下架，紀錄與照片保留。");
                 
             } catch (error) {
-                console.error("刪除錯誤:", error);
                 resolveNote.hidden=false;resolveNote.textContent=error.message||'解除失敗，請稍後重試。';
                 resolveBtn.disabled = false;
-                cancelBtn.disabled=false;resolveBtn.innerText='重試解除';
+                cancelBtn.disabled=false;resolveBtn.innerText='重試確認';
             }
         }
     });

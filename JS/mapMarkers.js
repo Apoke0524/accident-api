@@ -45,14 +45,15 @@
                 const a2=historical.reduce((n,m)=>n+(m.options.historyA2||0),0);
                 const unknown=historical.reduce((n,m)=>n+(m.options.historyUnknown||0),0);
                 const reports = children.filter(m=>!isHistory(m)).length;
+                const priorities=historical.filter(m=>m.options.historyArea?.eligible).length;
                 const total=history+reports;
                 const size=(compact()?34:40)+(total<10?0:total<100?4:8);
                 // A display total, not deduplicated accidents. Detail stays available on hover and in the accessible label;
                 // the standard cluster click still zooms or expands individual coloured markers.
-                const label=`${total} 項資料；歷史紀錄 ${history} 筆（死亡事故 A1 ${a1}、受傷等事故 A2 ${a2}${unknown?`、未分類 ${unknown}`:''}）；民眾通報 ${reports} 筆。點擊展開，合計不是獨立事故數。`;
+                const label=`${total} 項資料；歷史紀錄 ${history} 筆（死亡事故 A1 ${a1}、受傷等事故 A2 ${a2}${unknown?`、未分類 ${unknown}`:''}）；民眾通報 ${reports} 筆。${priorities?`其中 ${priorities} 個重點區域。`:''}點擊展開，合計不是獨立事故數。`;
                 cluster.bindTooltip(label,{className:'data-cluster-tooltip',direction:'top',offset:[0,-22]});
                 return L.divIcon({
-                    className:'data-cluster',
+                    className:'data-cluster'+(priorities?' has-priority':''),
                     html:`<span class="marker-number" aria-label="${label}">${total}</span>`,
                     iconSize:[size,size],iconAnchor:[size/2,size/2]
                 });

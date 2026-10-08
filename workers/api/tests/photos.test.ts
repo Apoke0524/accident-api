@@ -48,6 +48,10 @@ test('binary photos commit once, survive ambiguous retries, and expose sync fail
         assert.deepEqual(new Uint8Array(await served.arrayBuffer()),new Uint8Array([255,216,255,0,255,217]));
         await app.fetch(new Request('https://worker.test/api/reports/1',{method:'DELETE',headers:writeHeaders}),env);
         assert.equal((await app.fetch(new Request('https://worker.test'+imageUrl),env)).status,404);
-        assert.equal((await send('施工',false)).status,200);
+        const archivedRetry=await send();assert.equal(archivedRetry.status,409);
+        assert.deepEqual(await archivedRetry.json(),{error:'report_already_resolved'});
+        assert.equal((await send('施工',false)).status,409);
+        assert.equal((await pg.query('SELECT id,photo_key FROM auth_reports')).rows.length,1);
+        assert.equal(values.size,1);
     } finally {await pg.close();}
 });

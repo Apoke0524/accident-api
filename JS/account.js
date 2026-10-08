@@ -6,6 +6,7 @@
     function identity(user){
         el('accountName').textContent=user?.name||'我的帳號';el('accountEmail').textContent=user?.email||'';
         el('accountInitial').textContent=[...(user?.name||'人').trim()][0]?.toUpperCase()||'人';
+        root.refreshModerationAccess?.(user);
     }
     root.refreshAccount=identity;
     root.closeAccount=()=>{revision++;dialog.close();form.reset();el('profileMessage').textContent='';identity(null);};

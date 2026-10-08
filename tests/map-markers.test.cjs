@@ -48,6 +48,15 @@ test('unknown records cannot be presented as exclusively A2',()=>{
     const cluster=clustered(s,[history(8,0,2)]);
     assert.equal(cluster.icon.className,'data-cluster');assert.match(cluster.tooltip,/A2 6、未分類 2/);
 });
+test('priority areas remain identifiable after mixed clustering without changing the combined count or severity',()=>{
+    const s=setup();s.root.createReportLayer();const priority=history(5,1);
+    priority.options.historyArea={count:5,a1:1,a2:4,eligible:true};
+    const {icon,tooltip}=clustered(s,[priority,history(1),report(1)]);
+    assert.match(icon.className,/has-priority/);assert.match(icon.html,/>7<\/span>/);
+    assert.match(tooltip,/其中 1 個重點區域/);assert.match(tooltip,/死亡事故 A1 1/);
+    assert.equal((icon.html.match(/<span /g)||[]).length,1);
+    assert.match(s.root.historyMarkerIcon(priority.options.historyArea).className,/has-a1 priority/);
+});
 test('expanding history help repositions the popup while retaining the live details node',()=>{
     const s=setup(),details={open:true};
     const article={querySelector:()=>details};let handler,content,updates=0;

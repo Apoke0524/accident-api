@@ -24,7 +24,8 @@ test('Worker preserves CRUD and legacy image contracts against isolated PostgreS
         assert.deepEqual(await (await call('/api/reports?id='+id)).json(),{imageUrl:payload.imageUrl});
         assert.equal((await call('/api/reports/'+id,{method:'DELETE',headers:writeHeaders})).status,200);
         assert.equal((await call('/api/reports?id='+id)).status,404);
-        assert.equal((await call('/api/reports/'+id,{method:'DELETE',headers:writeHeaders})).status,404);
+        assert.equal((await call('/api/reports/'+id,{method:'DELETE',headers:writeHeaders})).status,200);
+        assert.equal((await pg.query('SELECT id FROM auth_reports WHERE id=$1',[id])).rows.length,1);
         assert.equal((await call('/api/reports?id=1x')).status,400);
         assert.equal((await call('/api/reports',{method:'POST',headers:writeHeaders,body:JSON.stringify({...payload,latitude:'22'})})).status,400);
         assert.equal((await call('/api/reports',{method:'POST',headers:writeHeaders,body:'{bad'})).status,400);
