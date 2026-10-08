@@ -54,3 +54,13 @@ test('verified Google return requires a fresh gesture and rechecks session befor
     await app.el('logoutBtn').handlers.click();assert.equal(app.el('authTitle').textContent,'歡迎回來');assert.equal(app.el('authForm').hidden,false);
     const expired=await setup({returned:true,identity:{user:{id:'google-user'}}});expired.setIdentity(null);await expired.el('continueAccountBtn').handlers.click();assert.ok(!expired.calls.includes('enter'));assert.equal(expired.el('authForm').hidden,false);
 });
+test('a transient Continue request failure retains the signed-in welcome and permits retry without bypassing session verification',async()=>{
+    const app=await setup({identity:{user:{id:'google-user',name:'Rider'}}}),fetch=app.context.fetch;
+    app.context.fetch=async()=>{throw new TypeError('Failed to fetch');};
+    await app.el('continueAccountBtn').handlers.click();
+    assert.equal(app.el('authContinue').hidden,false);assert.equal(app.el('authForm').hidden,true);
+    assert.equal(app.el('continueAccountBtn').disabled,false);assert.ok(!app.calls.includes('enter'));
+    assert.match(app.el('authMessage').textContent,/再按一次繼續/);assert.doesNotMatch(app.el('authMessage').textContent,/Failed to fetch/);
+    app.context.fetch=fetch;app.calls.length=0;await app.el('continueAccountBtn').handlers.click();
+    assert.deepEqual(app.calls.slice(0,3),['voice','get-session','enter']);assert.equal(app.el('authMessage').textContent,'');
+});

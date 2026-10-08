@@ -75,7 +75,11 @@
     el('logoutBtn').addEventListener('click',logout);el('switchAccountBtn').addEventListener('click',logout);
     el('continueAccountBtn').addEventListener('click',async()=>{
         if(busy)return;const prepared=chooseVoice();setBusy(true);
-        try{await enter(await api('get-session'),prepared);}catch(error){notice(error.message);el('authContinue').hidden=true;form.hidden=false;}
+        try{
+            const identity=await api('get-session');
+            if(!identity?.user?.id){notice('登入已失效，請重新登入。');el('authContinue').hidden=true;form.hidden=false;return;}
+            await enter(identity,prepared);notice('');
+        }catch{notice('連線未完成，請再按一次繼續。');}
         finally{setBusy(false);}
     });
     el('enableVoiceBtn').addEventListener('click',()=>{
