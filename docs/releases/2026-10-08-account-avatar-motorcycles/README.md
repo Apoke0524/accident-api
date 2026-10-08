@@ -1,6 +1,8 @@
 # 帳號頭貼、機車選單與車齡
 
-2026-10-08；分支 `codex/account-avatar-motorcycles`。以已正式發布的 main `689903a` 為基準，尚未合併 main；正式前端維持前版，預覽部署狀態於交付時補記。
+2026-10-08；分支 `codex/account-avatar-motorcycles`，功能提交 `91294bd`，[草稿 PR #3](https://github.com/Apoke0524/accident-api/pull/3)。以已正式發布的 main `689903a` 為基準，尚未合併 main；Vercel 正式前端維持前版。
+
+[Cloudflare 預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) 已更新，部署 `254b0f61-bc9a-4fc3-a613-6b9c52d20da5`。同一 Worker 亦供正式站 API；新增端點與欄位對舊版前端相容。
 
 ## 使用者看得到的變更
 
@@ -20,10 +22,12 @@ DB 的 `rider_profile` 保存品牌、車型、車齡，一個 user_id 對應一
 
 ## 驗證與發布
 
-- 前端 70 項、Worker 15 項，型別檢查與 build 通過。既有 Java 未修改，遠端完整 CI 結果於提交後記錄。
+- 前端 70 項、Worker 15 項，型別檢查與 build 通過。[功能提交完整 CI](https://github.com/Apoke0524/accident-api/actions/runs/37766047209/job/113273859728) 通過，涵蓋既有 Java、前端、Worker、歷史資料稽核與憑證掃描。
 - 本機使用記憶體 PostgreSQL、真正 Email Session 與合成照片：實際上傳、儲存、重載後恢復、車齡 0、車型切換；320×740／390×844 手機、桌面版與虛線輪廓已檢查，沒有橫向溢出。
 - API 測試涵蓋匿名與來源拒絕、帳號隔離、照片格式與尺寸／Metadata、KV／DB 失敗不損原圖、舊前端缺少車齡時保留原值，以及登出／延遲回應不混帳號。
-- Neon production/neondb 已套用 006；4 筆原設定的新增欄位為空，原欄位、6 筆既有通報及治理資料的內容指紋／數量前後一致。Cloudflare 公開部署於交付時補記；DB／Google OAuth Secrets 沿用現有設定，Render 維持停用。
+- Neon production/neondb 已套用 006；4 筆原設定的新增欄位為空，原欄位、6 筆既有通報及治理資料的內容指紋／數量前後一致。DB／Google OAuth Secrets 沿用現有設定，Render 維持停用。
+- 公開 API readiness 200／來源 `91294bd`；既有 6 筆通報與 4 張照片雜湊前後一致，歷史資料 5,238 筆及 SHA-256 一致。HTML（預覽 API 來源注入後）、JS 與三家代表車圖均符合建置內容；車圖快取標頭生效。匿名頭貼／設定讀取 401、不符來源的頭貼寫入 403，公開設定／憑證檔案路徑 404。
+- 公開瀏覽器以原 Google 帳號返回並點繼續開圖成功，實際讀到原設定；390×844 編輯頁無橫向溢出，姓名首字頭貼與虛線輪廓正常，K1E 125 官方圖載入成功。選車僅預覽，沒有修改使用者設定或實際通報；私人頭貼寫入驗證使用本機合成資料，未在雲端上傳個人照片。
 
 ## 回復與下一步
 
