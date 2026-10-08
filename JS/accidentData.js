@@ -4,34 +4,10 @@ window.accidentPoints = [];
 window.userReportedData = [];
 window.userReportLayer = null; // Shared visual group; report data stays separate.
 
-const svgIconString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56">
-    <ellipse cx="32" cy="34" rx="14" ry="26" fill="rgba(0,0,0,0.3)" filter="blur(2px)"/>
-    <path d="M 22 14 Q 32 4 42 14 L 44 26 L 20 26 Z" fill="#222"/>
-    <path d="M 26 26 L 38 26 L 40 52 L 36 60 L 28 60 L 24 52 Z" fill="#FFD700"/>
-    <path d="M 30 58 L 34 58 L 32 61 Z" fill="#dc3545"/>
-    <rect x="12" y="18" width="40" height="4" rx="2" fill="#111"/>
-    <ellipse cx="14" cy="12" rx="3" ry="2" fill="#333" transform="rotate(-30 14 12)"/>
-    <ellipse cx="50" cy="12" rx="3" ry="2" fill="#333" transform="rotate(30 50 12)"/>
-    <path d="M 14 38 Q 32 20 50 38 L 44 48 Q 32 50 20 48 Z" fill="#2c3e50"/>
-    <path d="M 18 38 Q 32 26 46 38" stroke="#444" stroke-width="2" fill="none"/>
-    <circle cx="32" cy="32" r="9" fill="#FFD700" stroke="#ddd" stroke-width="1"/>
-    <path d="M 26 28 Q 32 24 38 28" stroke="#111" stroke-width="3" fill="none"/>
-</svg>`;
-
-const encodedSvg = encodeURIComponent(svgIconString);
-const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
-
-const motoIcon = L.divIcon({
-    html: `<div style="
-        width: 56px; height: 56px;
-        background-image: url('${svgDataUrl}');
-        background-size: contain; background-repeat: no-repeat;
-        background-position: center; isolation: isolate;
-    "></div>`,
-    className: '',
-    iconSize: [56, 56],
-    iconAnchor: [28, 28]
-});
+const riderIcons = {
+    arrow: L.divIcon({className:'rider-position',iconSize:[32,32],iconAnchor:[16,16],html:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 27L16 22L4 27Z" fill="#176cc2" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>'}),
+    dot: L.divIcon({className:'rider-position',iconSize:[32,32],iconAnchor:[16,16],html:'<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="8" fill="#176cc2" stroke="#fff" stroke-width="3"/></svg>'})
+};
 
 window.fetchReportImage = async function(element, reportId, event) {
     if (event) event.stopPropagation();

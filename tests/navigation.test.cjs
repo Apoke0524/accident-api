@@ -33,16 +33,16 @@ test('routing uses longitude first and converts GeoJSON without drawing false ro
  const external=new URL(api.googleDirections(end));assert.equal(external.searchParams.get('travelmode'),'two-wheeler');assert.equal(external.searchParams.has('origin'),false);
 });
 function ui() {
- const nodes={},events={},lines=[],pending=[];
- const node=()=>({dataset:{},children:[],hidden:true,addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},focus(){},close(){},classList:{add(){},remove(){}}});
+ const nodes={},events={},lines=[],pending=[],controls=[];
+ const node=()=>({dataset:{},children:[],hidden:true,setAttribute(key,value){this[key]=value;},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},focus(){},close(){},classList:{add(){},remove(){}}});
  for(const id of ['routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status'])nodes[id]=node();
  const root={NavigationServices:{pointValid:()=>true,routeOrigin:()=>null,googleDirections:()=>'',route:(_,__,signal)=>new Promise((resolve,reject)=>pending.push({resolve,reject,signal})),search:()=>new Promise(resolve=>pending.push({resolve}))}};
  const layer=()=>{const l={remove(){this.removed=true;},addTo(){return this;},getBounds(){return[];},bindTooltip(){return this;}};return l;};
  const context={window:root,document:{getElementById:id=>nodes[id],createElement:node},map:{on(key,fn){events[key]=fn;},getContainer:()=>node(),closePopup(){},setView(){},fitBounds(){}},
- L:{Control:{extend:()=>class{addTo(){}}},control:{zoom:()=>({addTo(){}})},polyline(){const l=layer();lines.push(l);return l;},circleMarker:layer},AbortController,setTimeout:()=>1,clearTimeout(){},Date};
+ L:{DomUtil:{create(tag,_,parent){const n=node();n.tag=tag;controls.push(n);parent?.append(n);return n;}},DomEvent:{disableClickPropagation(){},on(n,event,fn){n[event]=fn;}},Control:{extend:config=>class{addTo(){config.onAdd();}}},control:{zoom:()=>({addTo(){}})},polyline(){const l=layer();lines.push(l);return l;},circleMarker:layer},AbortController,setTimeout:()=>1,clearTimeout(){},Date};
  vm.runInNewContext(source('navigation.js'),context);
  const fire=async(id,event='click',extra={})=>nodes[id][event]({preventDefault(){},...extra});
- return {root,nodes,pending,lines,events,fire};
+ return {root,nodes,pending,lines,events,controls,fire};
 }
 const routeResult={points:[[22.73,120.3],[22.74,120.28]],distance:2000,duration:180};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -61,4 +61,15 @@ test('editing a search while a response is pending cannot show obsolete results'
  const app=ui();app.nodes.placeQuery.value='高雄大學';const request=app.fire('placeSearch','submit');
  app.nodes.placeQuery.input();app.pending[0].resolve([{...end,name:'舊查詢'}]);await request;
  assert.equal(app.nodes.searchResults.hidden,true);
+});
+
+test('manual zoom suspends following but camera-driven zoom preserves it; location shortcut delegates directly',async()=>{
+ const app=ui();app.root.isFollowMode=true;app.root.followCameraUpdating=true;app.events.zoomstart();assert.equal(app.root.isFollowMode,true);
+ app.root.followCameraUpdating=false;app.events.zoomstart();assert.equal(app.root.isFollowMode,false);
+ let calls=0;app.root.followCurrentLocation=()=>calls++;await app.fire('followLocationBtn');assert.equal(calls,1);
+});
+
+test('bottom-right location control calls recenter directly and never opens the old settings dialog',()=>{
+ const app=ui();let calls=0,dialogs=0;app.root.followCurrentLocation=()=>calls++;app.nodes.status.showModal=()=>dialogs++;
+ const button=app.controls.find(node=>node.id==='locationControl');button.click();assert.equal(calls,1);assert.equal(dialogs,0);assert.equal(button['aria-haspopup'],undefined);
 });

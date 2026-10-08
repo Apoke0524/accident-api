@@ -9,5 +9,7 @@ window.forceStartSystem=function(){
     app.style.visibility='visible';app.style.pointerEvents='auto';app.style.opacity='1';
     // A late animation timer must not hide the entrance after logout.
     entrance.style.display='none';
+    window.isFollowMode=true;
+    window.startTracking?.();
     setTimeout(()=>{if(typeof map!=='undefined')map.invalidateSize();},100);
 };

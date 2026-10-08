@@ -42,7 +42,7 @@
                 <button type="button" id="googleLoginBtn" class="auth-google" disabled><span aria-hidden="true">G</span> 使用 Google 登入</button>
                 <p id="googleHint" class="auth-hint">正在確認 Google 登入…</p>
                 <label class="auth-voice-label" for="splashVoiceSelect">語音提醒</label><select id="splashVoiceSelect"><option value="zh">國語</option><option value="tw">台語</option><option value="en">English</option></select>
-                <p class="auth-footnote">登入成功後開啟地圖；定位由你另外啟用。</p>
+                <p class="auth-footnote">進入地圖時會請求定位，用於附近提醒與天氣。</p>
                 <div id="forgotPasswordNote" class="auth-forgot-note" hidden role="status">忘記密碼功能尚未開放，目前不會寄送驗證信。若原本使用 Google，請選擇 Google 登入。</div>
             </div>
         </div>
@@ -54,7 +54,7 @@
         <div class="dialog-heading"><div><p class="dialog-kicker">位置與提醒</p><h2 id="statusHeading">定位未啟用</h2></div><button type="button" class="dialog-close" data-close-dialog="status" aria-label="關閉定位設定">×</button></div>
         <span id="statusText" aria-live="polite">瀏覽地圖 · 語音預警暫停</span>
         <div class="location-buttons"><button id="enableLocationBtn" type="button">啟用定位</button><button id="followLocationBtn" type="button">回到我的位置</button></div>
-        <div class="location-actions"><details><summary>定位說明</summary><p id="locationHint">點「啟用」後，請在瀏覽器允許此網站取得位置。需要系統定位服務與 GPS 訊號；未取得有效位置時仍可瀏覽與手動選點通報。定位亦用於向 Open-Meteo 取得附近天氣。</p></details></div>
+        <div class="location-actions"><details><summary>定位說明</summary><p id="locationHint">進入地圖時會請求定位，請在瀏覽器允許此網站取得位置。需要系統定位服務與 GPS 訊號；未取得有效位置時仍可瀏覽與手動選點通報。定位亦用於向 Open-Meteo 取得附近天氣。</p></details></div>
     </dialog>
     <form id="placeSearch" role="search" aria-label="搜尋台灣地點">
         <button type="submit" aria-label="搜尋"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
@@ -69,7 +69,8 @@
         <a id="googleDirections" target="_blank" rel="noopener noreferrer">Google Maps 機車路線 ↗</a>
     </section>
     <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
-    <div id="map"></div><div id="accountBar"><button id="accountAvatar" type="button" aria-label="開啟帳號設定" aria-haspopup="dialog"><span id="accountInitial" aria-hidden="true">人</span><img id="accountPhoto" alt="" hidden></button></div>
+    <p id="locationNotice" class="location-notice" role="status" hidden></p>
+        <div id="map"></div><div id="accountBar"><button id="accountAvatar" type="button" aria-label="開啟帳號設定" aria-haspopup="dialog"><span id="accountInitial" aria-hidden="true">人</span><img id="accountPhoto" alt="" hidden></button></div>
     <button id="enableVoiceBtn" type="button" hidden>啟用語音</button>
     <button id="layersBtn" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 圖層與說明</button>
     <dialog id="map-legend" class="map-dialog" aria-labelledby="layersTitle">
@@ -245,6 +246,7 @@
     <script src="JS/navigation.js"></script>
     <script src="JS/speedCameras.js"></script>  
     <script src="JS/voiceAlert.js"></script> 
+    <script src="JS/ridingCamera.js"></script>
     <script src="JS/geolocation.js"></script> 
     <script src="JS/mapDisplay.js"></script> 
     <script src="JS/photoProcessing.js"></script>

@@ -1,10 +1,10 @@
 /* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版)
-   包含：GPS追蹤、斷訊航位推算、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警、視覺呼吸燈警報
+   包含：GPS追蹤、速度縮放、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警、視覺呼吸燈警報
 */
 let lastGpsTime = 0;
 let currentLat = 0;
 let currentLng = 0;
-let currentSpeed = 0;   
+let currentSpeed = null;
 let currentHeading = 0; 
 let wakeLock = null;
 let updateCount = 0;    
@@ -13,7 +13,39 @@ let gpsGeneration = 0;
 let gpsStatusTimer = null;
 let userMarker = null;
 let latestPosition = null;
+let latestUsable=false;
 window.isFollowMode = true;
+const ridingCamera=window.RidingCamera.create();
+let riderMode=null,cameraZoom=null,noticeTimer=null;
+function showLocationNotice(text){
+    const notice=document.getElementById('locationNotice');if(!notice)return;
+    clearTimeout(noticeTimer);notice.textContent=text;notice.hidden=false;
+    noticeTimer=setTimeout(()=>{notice.hidden=true;},6000);
+}
+function displayRider(mode){
+    if(!userMarker)return;
+    if(mode!==riderMode){userMarker.setIcon(riderIcons[mode]);riderMode=mode;}
+    userMarker.setRotationAngle?.(currentHeading);
+}
+function followPosition(force=false){
+    if(!window.isFollowMode||!latestUsable||!latestPosition||Date.now()-lastGpsTime>3000)return;
+    const coords=latestPosition.coords;
+    if(!Number.isFinite(coords.accuracy)||coords.accuracy<0||coords.accuracy>50)return;
+    window.followCameraUpdating=true;
+    try{
+        const zoom=cameraZoom??map.getZoom();
+        if(force||map.getZoom()!==zoom)map.setView([currentLat,currentLng],zoom,{animate:false});
+        else map.panTo([currentLat,currentLng],{animate:false});
+    }finally{window.followCameraUpdating=false;}
+}
+window.followCurrentLocation=function(){
+    window.isFollowMode=true;
+    if(latestUsable&&latestPosition&&Date.now()-lastGpsTime<=3000&&Number.isFinite(latestPosition.coords.accuracy)&&latestPosition.coords.accuracy<=50){
+        followPosition(true);
+    }else if(gpsWatchId!==null&&!lastGpsTime&&document.getElementById('locationControl')?.dataset.locationState==='waiting'){
+        showLocationNotice('正在等待定位，請允許瀏覽器取得位置。');
+    }else startTracking();
+};
 
 // ==========================================
 // 💡 新增：自動注入紅色邊緣呼吸燈 CSS 與控制函數
@@ -86,15 +118,12 @@ function requestAlert(type, isRelevant, onStarted = () => {}) {
 }
 
 // 防止手機螢幕自動休眠
+document.addEventListener?.('visibilitychange',()=>{if(gpsWatchId!==null&&document.visibilityState==='visible')requestWakeLock();});
 async function requestWakeLock() {
     try {
         if ('wakeLock' in navigator) {
             wakeLock = await navigator.wakeLock.request('screen');
-            document.addEventListener('visibilitychange', async () => {
-                if (wakeLock !== null && document.visibilityState === 'visible') {
-                    wakeLock = await navigator.wakeLock.request('screen');
-                }
-            });
+
         }
     } catch (err) { console.warn('螢幕喚醒鎖失敗:', err); }
 }
@@ -172,8 +201,12 @@ function findCollisionRisk(lat, lng, heading) {
 
 window.checkCollisionRisk = (lat, lng, heading) => Boolean(findCollisionRisk(lat, lng, heading));
 
+function alertPositionReady(){
+    return !(Date.now()-lastGpsTime>3000 || (latestPosition && (!latestUsable || !Number.isFinite(currentSpeed) || !Number.isFinite(latestPosition.coords.accuracy) || latestPosition.coords.accuracy>50 || (currentSpeed>1.38 && (!Number.isFinite(latestPosition.coords.heading)||latestPosition.coords.heading<0||latestPosition.coords.heading>=360)))));
+}
+
 function checkAndPlayAlerts() {
-    if (Date.now()-lastGpsTime>3000 || (latestPosition && (latestPosition.coords.accuracy>50 || (currentSpeed>1.38 && !Number.isFinite(latestPosition.coords.heading))))) return;
+    if(!alertPositionReady())return;
     if (!window.welcomeVoiceDone) {
         if (updateCount % 50 === 0) console.warn("🔒 請點擊『開始導航』，並等待歡迎語音播放完畢。");
         return;
@@ -195,7 +228,7 @@ function checkAndPlayAlerts() {
     if (risk) {
         requestAlert('accident_hotspot', () => {
             const currentRisk = findCollisionRisk(currentLat, currentLng, currentHeading);
-            return currentRisk?.key === risk.key && Date.now() - lastGpsTime <= 3000;
+            return currentRisk?.key === risk.key && alertPositionReady();
         }, () => {
             for(const point of window.accidentPoints) {
                 if(map.distance([risk.point.lat,risk.point.lng],[point.lat,point.lng])<=100) {
@@ -230,7 +263,7 @@ function checkAndPlayAlerts() {
 
                 if (typeof window.playWarningVoice === 'function') {
                     requestAlert('user_report', () => {
-                        if (Date.now() - lastGpsTime > 3000) return false;
+                        if (!alertPositionReady()) return false;
                         if (!window.userReportedData.some(item => `${item.lat || item.latitude},${item.lng || item.longitude}` === reportKey)) return false;
                         const distance = map.distance([currentLat, currentLng], [rLat, rLng]);
                         const angle = getAngleDiff(currentHeading, getBearing(currentLat, currentLng, rLat, rLng));
@@ -247,7 +280,7 @@ function checkAndPlayAlerts() {
         if (updateCount % 50 === 0) console.warn("⚠️ 雷達未偵測到任何民眾通報資料 (陣列為空)");
     }
     if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
-        requestAlert('over_speed', () => Date.now() - lastGpsTime <= 3000
+        requestAlert('over_speed', () => alertPositionReady()
             && currentSpeed > (currentRoadSpeedLimit / 3.6) + 1);
     }
 }
@@ -260,21 +293,24 @@ function setLocationAppearance(state, title) {
     const control=document.getElementById('locationControl');
     if(control) {
         control.dataset.locationState=state;
-        control.setAttribute('aria-label',title+'，開啟定位設定');
-        control.title=title+' · 點擊查看定位與語音狀態';
+        control.setAttribute('aria-label',title+'，按一下定位並回到目前位置');
+        control.title=title+' · 點擊回到目前位置';
     }
 }
 
 function startTracking() {
+    requestWakeLock();
     const statusDiv = document.getElementById('statusText') || document.getElementById('status');
     const button = document.getElementById('enableLocationBtn');
     const hint = document.getElementById('locationHint');
     const current = ++gpsGeneration;
     if (gpsWatchId !== null) navigator.geolocation?.clearWatch(gpsWatchId);
-    gpsWatchId = null; lastGpsTime = 0; latestPosition = null;
+    gpsWatchId = null; lastGpsTime = 0; latestPosition = null;latestUsable=false;
+    ridingCamera.invalidate();displayRider('dot');
     const fail = (code) => {
         if (current !== gpsGeneration) return;
-        lastGpsTime = 0; latestPosition = null;
+        lastGpsTime = 0; latestPosition = null;latestUsable=false;
+        ridingCamera.invalidate();displayRider('dot');
         const reasons = {
             1: ['定位未獲允許 · 語音預警暫停', '請檢查此網站的定位權限與系統定位服務；瀏覽環境也可能限制定位。若在內嵌瀏覽器無法啟用，請以 Chrome／Safari 開啟同一網址，再試一次。'],
             2: ['定位暫時無法取得 · 語音預警暫停', '請確認系統定位已開啟、移至 GPS 訊號較好的位置，再重試。'],
@@ -285,6 +321,7 @@ function startTracking() {
         };
         const reason = reasons[code] || reasons[2];
         setLocationAppearance('blocked',reason[0].split(' · ')[0]);
+        showLocationNotice(reason[0]+'；按定位鈕可重試。');
         if(statusDiv) statusDiv.textContent = '可瀏覽地圖 · 語音預警暫停';
         if(hint) hint.textContent = reason[1];
         if(button) { button.textContent = '重試'; button.setAttribute?.('aria-label','重新啟用定位'); }
@@ -302,33 +339,33 @@ function startTracking() {
         if (current !== gpsGeneration) return;
         if(button) button.textContent = '重新定位';
         if(hint) hint.textContent = '已取得位置。位置過期、誤差過大或移動方向不明時會暫停相關預警；可重新定位。';
-        const coords = pos.coords;
-        latestPosition = pos; 
-        
-        currentLat = coords.latitude;
-        currentLng = coords.longitude;
-        currentSpeed = coords.speed || 0;       
-        
-        if (coords.heading !== null && !isNaN(coords.heading) && currentSpeed > 0.5) {
-            currentHeading = coords.heading;
-        } 
-        lastGpsTime = Date.now();               
-
-        checkWeather(currentLat, currentLng);
-        checkAndPlayAlerts();
-
-        if (typeof userMarker === 'undefined' || !userMarker) { 
-            userMarker = L.marker([currentLat, currentLng], { 
-                icon: motoIcon, rotationAngle: currentHeading, interactive:false, zIndexOffset:-1000
-            }).addTo(map); 
-            map.flyTo([currentLat, currentLng], 17); 
-        } else {
-            userMarker.setLatLng([currentLat, currentLng]);
-            if (typeof userMarker.setRotationAngle === 'function') userMarker.setRotationAngle(currentHeading);
+        const coords=pos.coords,now=Date.now();
+        const stale=Number.isFinite(pos.timestamp)&&(now-pos.timestamp>3000||pos.timestamp>now+1000);
+        const state=stale?{usable:false,mode:'dot',heading:null,zoom:null}:ridingCamera.update(coords,now);
+        latestPosition=pos;lastGpsTime=now;latestUsable=state.usable;
+        currentSpeed=Number.isFinite(coords.speed)&&coords.speed>=0?coords.speed:null;
+        if(!state.usable||stale){
+            ridingCamera.invalidate();displayRider('dot');
+            if(stale){lastGpsTime=0;latestPosition=null;setLocationAppearance('waiting','等待新的位置更新');}
+            else setLocationAppearance('waiting','定位誤差較大');
+            return;
         }
-        
-        if (typeof window.isFollowMode !== 'undefined' && window.isFollowMode) map.panTo([currentLat, currentLng]);
-        
+        currentLat=coords.latitude;currentLng=coords.longitude;
+        if(state.heading!==null)currentHeading=state.heading;
+        cameraZoom=state.zoom;
+        setLocationAppearance('active','定位已啟用');
+        const notice=document.getElementById('locationNotice');if(notice)notice.hidden=true;
+        checkWeather(currentLat,currentLng);checkAndPlayAlerts();
+        if(!userMarker){
+            riderMode=state.mode;
+            userMarker=L.marker([currentLat,currentLng],{
+                icon:riderIcons[state.mode],rotationAngle:currentHeading,interactive:false,zIndexOffset:2000
+            }).addTo(map);
+        }else{
+            userMarker.setLatLng([currentLat,currentLng]);displayRider(state.mode);
+        }
+        followPosition();
+
     }, (err) => { 
         fail(err.code);
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
@@ -339,9 +376,9 @@ function startTracking() {
 
         const now = Date.now();
         const deltaTime = (now - lastGpsTime) / 1000; 
-        const displaySpeed = Math.round(currentSpeed * 3.6); 
+        const displaySpeed = Number.isFinite(currentSpeed)?Math.round(currentSpeed * 3.6):'—';
         const accuracy=latestPosition?.coords.accuracy;
-        const usableAccuracy=Number.isFinite(accuracy)&&accuracy>=0&&accuracy<=50;
+        const usableAccuracy=latestUsable&&Number.isFinite(accuracy)&&accuracy>=0&&accuracy<=50;
 
         let weatherText = lastWeatherCheck ? '晴／陰天' : '天氣尚未取得';
         if (currentWeatherCode >= 50) weatherText = "🌧️ 雨天模式";
@@ -350,7 +387,7 @@ function startTracking() {
         if (deltaTime < 1.0) {
             setLocationAppearance(usableAccuracy?'active':'waiting',usableAccuracy?'定位已啟用':'定位誤差較大');
             const directionUnknown=currentSpeed>1.38&&!Number.isFinite(latestPosition?.coords.heading);
-            statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
+            statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : !Number.isFinite(currentSpeed) ? '速度尚未取得，預警與自動縮放暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
         } 
         else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
             setLocationAppearance(usableAccuracy?'active':'waiting','等待位置更新');
@@ -358,14 +395,14 @@ function startTracking() {
 
         } 
         else {
+            ridingCamera.invalidate();displayRider('dot');
             setLocationAppearance('blocked','定位訊號中斷');
             statusDiv.innerHTML = 'GPS 訊號已過期<br>語音預警暫停，等待定位更新';
         }
     }, 100); 
 }
 
-// 系統初始化啟動
-requestWakeLock();
+// 載入地圖資料；定位與螢幕喚醒在進入地圖後才啟動。
 if (typeof loadAccidentData === 'function') loadAccidentData();
 window.startTracking = startTracking;
 window.stopTracking=function(){
@@ -373,8 +410,10 @@ window.stopTracking=function(){
     gpsGeneration++;
     if(gpsWatchId!==null)navigator.geolocation?.clearWatch(gpsWatchId);
     if(gpsStatusTimer!==null)clearInterval(gpsStatusTimer);
-    gpsWatchId=null;gpsStatusTimer=null;lastGpsTime=0;latestPosition=null;
-    currentSpeed=0;currentLat=0;currentLng=0;
+    gpsWatchId=null;gpsStatusTimer=null;lastGpsTime=0;latestPosition=null;latestUsable=false;
+    currentSpeed=null;currentLat=0;currentLng=0;currentHeading=0;
+    ridingCamera.reset();cameraZoom=null;riderMode=null;
+    clearTimeout(noticeTimer);const notice=document.getElementById('locationNotice');if(notice)notice.hidden=true;
     if(typeof userMarker!=='undefined'&&userMarker){userMarker.remove();userMarker=null;}
     Promise.resolve(wakeLock?.release?.()).catch(()=>{});wakeLock=null;
     setLocationAppearance('idle','定位未啟用');
