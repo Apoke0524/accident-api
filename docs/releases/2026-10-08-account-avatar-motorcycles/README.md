@@ -1,8 +1,8 @@
 # 帳號頭貼、機車選單與車齡
 
-2026-10-08；分支 `codex/account-avatar-motorcycles`，功能提交 `91294bd`，[草稿 PR #3](https://github.com/Apoke0524/accident-api/pull/3)。以已正式發布的 main `689903a` 為基準，尚未合併 main；Vercel 正式前端維持前版。
+2026-10-08；分支 `codex/account-avatar-motorcycles`，初版功能提交 `91294bd`，追加 UI 提交 `e1be614`，[草稿 PR #3](https://github.com/Apoke0524/accident-api/pull/3)。以已正式發布的 main `689903a` 為基準，尚未合併 main；Vercel 正式前端維持前版。
 
-[Cloudflare 預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) 已更新，部署 `254b0f61-bc9a-4fc3-a613-6b9c52d20da5`。同一 Worker 亦供正式站 API；新增端點與欄位對舊版前端相容。
+[Cloudflare 預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) 已更新至 `e1be614`，部署 `d132c9cd-b188-4e87-b681-15e6577ce7cf`（初版部署為 `254b0f61-bc9a-4fc3-a613-6b9c52d20da5`）。同一 Worker 亦供正式站 API；新增端點與欄位對舊版前端相容。
 
 ## 使用者看得到的變更
 
@@ -38,4 +38,5 @@ DB 的 `rider_profile` 保存品牌、車型、車齡，一個 user_id 對應一
 - 各品牌車型按 A–Z 排序，不區分大小寫，名稱中的數字按數值順序；既有自填車型仍保留。
 - 帳號頁移除「官方車款」連結，圖片來源保留於車款文件。桌面車圖區域增至 144×104，窄手機增至 104×82，未選車型仍使用虛線輪廓。
 - 欄位順序改為品牌、車齡、車型；768px 以下品牌／車齡同排，車型佔下一整排。鍵盤瀏覽順序與視覺順序一致。
-- 前端 70 項測試與預覽 build 通過；實際檢查 Yamaha 排序、320／390px 車型滿寬與無橫向溢出，以及 1011px 桌面三欄／放大車圖。此追加僅修改前端，不調整 DB、Secrets 或使用者已儲存資料；公開部署與 CI 完成後補記。
+- 前端 70 項測試與預覽 build 通過；實際檢查 Yamaha 排序、320／390px 車型滿寬與無橫向溢出，以及 1011px 桌面三欄／放大車圖。此追加僅修改前端，DB、Secrets 與使用者已儲存資料沿用。
+- 追加已部署至 Cloudflare；[功能 CI](https://github.com/Apoke0524/accident-api/actions/runs/37767859876/job/113279795997) 通過。公開 HTML、CSS、帳號腳本與車图內容核對一致；6 筆通報、4 張照片、5,238 筆歷史快照與私人端點防護驗證通過。main／Vercel 正式前端仍待本版驗收後合併。
