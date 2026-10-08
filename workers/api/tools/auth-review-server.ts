@@ -15,6 +15,14 @@ const store:Database={query:async(text,values=[])=> (await pg.query<Record<strin
 const app=createApp(()=>store,(env,request,store)=>createAuthWithDatabase(env,request,store,db));
 const photos=new Map<string,ArrayBuffer>();
 const env={AUTH_SECRET:randomBytes(48).toString('base64url'),DATABASE_URL:'isolated',ALLOWED_ORIGINS:'http://127.0.0.1:8765',IMAGES:{put:async(key:string,value:ArrayBuffer|ArrayBufferView)=>{photos.set(key,new Uint8Array(value as ArrayBuffer).buffer);},get:async(key:string)=>photos.get(key)||null}};
+if(process.argv.includes('--moderation-fixtures')){
+    for(const name of ['review-1','review-2','review-3','review-admin']){
+        const response=await app.fetch(new Request('http://127.0.0.1:8765/api/auth/sign-up/email',{method:'POST',headers:{Origin:'http://127.0.0.1:8765','Content-Type':'application/json'},body:JSON.stringify({email:name+'@example.invalid',password:'isolated-review-password',name})}),env);
+        if(!response.ok)throw Error('Isolated fixture creation failed');
+    }
+    await pg.exec("INSERT INTO report_moderators(user_id) SELECT id FROM auth_user WHERE email='review-admin@example.invalid'");
+    await pg.exec("INSERT INTO user_reports(accident_type,description,latitude,longitude,image_url) VALUES('隔離測試障礙物','只存在本機記憶體，供三帳號解除與恢復驗證。',22.7333,120.2855,'')");
+}
 const root=resolve(fileURLToPath(new URL('../public-preview/',import.meta.url)));
 const types:Record<string,string>={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.mp3':'audio/mpeg','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
 const server=createServer(async(req,res)=>{

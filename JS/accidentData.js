@@ -81,9 +81,9 @@ window.fetchReportImage = async function(element, reportId, event) {
 
 window.deleteUserReport = async function(element, reportId, event) {
     if (event) event.stopPropagation();
-    if (!confirm("確定要解除並刪除這個通報點嗎？")) return;
+    if (!confirm("確定現場狀況已排除，要下架這個通報嗎？紀錄會保留。")) return;
 
-    element.innerHTML = "⏳ 刪除中...";
+    element.innerHTML = "下架中…";
     element.disabled = true;
 
     try {
@@ -93,7 +93,7 @@ window.deleteUserReport = async function(element, reportId, event) {
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
             setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
 
-            // 直接叫專屬圖層把這個點位化為灰燼！
+            // Remove only its public map marker; the server retains the report.
             if (window.userReportLayer) {
                 window.userReportLayer.eachLayer(function (layer) {
                     if (layer.reportId === reportId) {
@@ -103,9 +103,9 @@ window.deleteUserReport = async function(element, reportId, event) {
             }
 
             if (typeof map !== 'undefined') map.closePopup();
-            alert("✅ 通報已成功解除！");
+            alert("通報已下架，紀錄保留。");
         } else {
-            alert("❌ 刪除失敗，伺服器無回應。");
+            alert("下架失敗，請稍後重試。");
             element.innerHTML = '<span style="font-size: 16px;">🗑️</span> 解除此通報';
             element.disabled = false;
         }
@@ -151,15 +151,22 @@ function renderHistoricalAreas() {
     const visible=historicalAreas.filter(area=>showAll||area.eligible);
     window.replaceMapMarkers('history',visible.map(area=>{
         const severity=window.historySeverity(area);
-        const marker=L.marker([area.lat,area.lng],{pane:'historyMarkers',historyCount:area.count,historyA1:area.a1,historyA2:area.a2,historyUnknown:area.unknown,title:`歷史紀錄 ${area.count} 筆 · ${severity.label}`,icon:window.historyMarkerIcon(area)});
-        marker.bindPopup(`<article class="area-card ${severity.className}"><div class="area-eyebrow"><span class="severity-chip">${severity.label}</span><small>${area.eligible?'重點區域':'一般區域'}</small></div><h3>${area.count}<span> 筆原始紀錄</span></h3><p class="area-site">${escapeMapText(area.site)}</p><div class="area-breakdown"><div class="a1-stat"><span>死亡事故 <small>A1</small></span><strong>${area.a1}<small> 筆</small></strong></div><div class="a2-stat"><span>受傷等事故 <small>A2</small></span><strong>${area.a2}<small> 筆</small></strong></div>${area.unknown?`<div><span>未分類</span><strong>${area.unknown} 筆</strong></div>`:''}</div><details class="area-explanation"><summary>分類與資料說明</summary><p>A1：當場或 24 小時內死亡；A2：受傷或超過 24 小時死亡。筆數為原始紀錄，並非死傷人數或已去重事故數。</p><p>含 A1 的區域／群聚以橘色標記，數字包含其中所有類別。錨點周圍 50 公尺彙整，至少 5 筆列為重點；缺少日期與事件 ID，無法計算事故機率。</p></details></article>`,{maxWidth:300,autoPanPaddingTopLeft:[12,145],autoPanPaddingBottomRight:[12,140]});
+        const marker=L.marker([area.lat,area.lng],{pane:'historyMarkers',historyArea:area,historyCount:area.count,historyA1:area.a1,historyA2:area.a2,historyUnknown:area.unknown,title:`${area.eligible?'重點區域 · ':''}歷史紀錄 ${area.count} 筆 · ${severity.label}`,icon:window.historyMarkerIcon(area)});
+        marker.bindPopup(`<article class="area-card ${severity.className}"><div class="area-eyebrow"><span class="severity-chip">${severity.label}</span><small>${area.eligible?'重點區域':'一般區域'}</small></div><h3>${area.count}<span> 筆原始紀錄</span></h3><p class="area-site">${escapeMapText(area.site)}</p><div class="area-breakdown"><div class="a1-stat"><span>死亡事故 <small>A1</small></span><strong>${area.a1}<small> 筆</small></strong></div><div class="a2-stat"><span>受傷等事故 <small>A2</small></span><strong>${area.a2}<small> 筆</small></strong></div>${area.unknown?`<div><span>未分類</span><strong>${area.unknown} 筆</strong></div>`:''}</div><details class="area-explanation"><summary>分類與資料說明</summary><p>A1：當場或 24 小時內死亡；A2：受傷或超過 24 小時死亡。筆數為原始紀錄，並非死傷人數或已去重事故數。</p><p>橘色個別標記表示有 A1 紀錄；群聚使用淺色圓圈，數字包含其中所有類別。錨點周圍 50 公尺彙整，至少 1 筆 A1 或 3 筆 A2 列為重點；缺少日期與事件 ID，無法計算事故機率。</p></details></article>`,{maxWidth:300,autoPanPaddingTopLeft:[12,145],autoPanPaddingBottomRight:[12,140]});
         window.keepHistoryPopupVisible(marker);
         return marker;
     }));
     const summary=document.getElementById('areaSummary');
     if(summary)summary.textContent=`顯示 ${visible.length} 個區域 · 警示 ${window.accidentPoints.length} 個重點區域；${window.historyExcludedCount||0} 筆座標超出試行範圍，暫不顯示。`;
+    const focus=document.getElementById('focusPriorityBtn');
+    if(focus){focus.disabled=!window.accidentPoints.length;focus.textContent=`查看 ${window.accidentPoints.length} 個重點區域範圍`;}
 }
 document.getElementById('historyView')?.addEventListener('change',renderHistoricalAreas);
+document.getElementById('focusPriorityBtn')?.addEventListener('click',()=>{
+    if(!window.accidentPoints.length)return;
+    map.fitBounds(window.accidentPoints.map(area=>[area.lat,area.lng]),{padding:[45,90],maxZoom:14});
+    document.getElementById('map-legend')?.close();
+});
 
 function setDataState(id, text, state) {
     const element = document.getElementById(id);
@@ -207,7 +214,7 @@ async function loadUserReports() {
 
                 reportMarker.reportId = reportId;
 
-                const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker,report.canResolve===true);
+                const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker,report.canResolve===true,report);
                 reportMarker.bindPopup(popup, {maxWidth:280});
                 reportMarker.addTo(window.userReportLayer);
 

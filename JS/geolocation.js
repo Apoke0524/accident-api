@@ -13,7 +13,6 @@ let gpsGeneration = 0;
 let gpsStatusTimer = null;
 let userMarker = null;
 let latestPosition = null;
-let routingControl = null;
 window.isFollowMode = true;
 
 // ==========================================
@@ -258,6 +257,12 @@ function setLocationAppearance(state, title) {
     if(card?.dataset)card.dataset.locationState=state;
     const heading=document.getElementById('statusHeading');
     if(heading)heading.textContent=title;
+    const control=document.getElementById('locationControl');
+    if(control) {
+        control.dataset.locationState=state;
+        control.setAttribute('aria-label',title+'，開啟定位設定');
+        control.title=title+' · 點擊查看定位與語音狀態';
+    }
 }
 
 function startTracking() {
@@ -335,18 +340,20 @@ function startTracking() {
         const now = Date.now();
         const deltaTime = (now - lastGpsTime) / 1000; 
         const displaySpeed = Math.round(currentSpeed * 3.6); 
+        const accuracy=latestPosition?.coords.accuracy;
+        const usableAccuracy=Number.isFinite(accuracy)&&accuracy>=0&&accuracy<=50;
 
         let weatherText = lastWeatherCheck ? '晴／陰天' : '天氣尚未取得';
         if (currentWeatherCode >= 50) weatherText = "🌧️ 雨天模式";
         else if (currentWeatherCode >= 1 && currentWeatherCode <= 48) weatherText = "☁️ 陰天/多雲"; 
 
         if (deltaTime < 1.0) {
-            setLocationAppearance('active','定位已啟用');
+            setLocationAppearance(usableAccuracy?'active':'waiting',usableAccuracy?'定位已啟用':'定位誤差較大');
             const directionUnknown=currentSpeed>1.38&&!Number.isFinite(latestPosition?.coords.heading);
             statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
         } 
         else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
-            setLocationAppearance('waiting','等待位置更新');
+            setLocationAppearance(usableAccuracy?'active':'waiting','等待位置更新');
             statusDiv.innerHTML = `正在等待定位更新<br>${displaySpeed} km/h · 暫停位置推算`;
 
         } 
@@ -362,6 +369,7 @@ requestWakeLock();
 if (typeof loadAccidentData === 'function') loadAccidentData();
 window.startTracking = startTracking;
 window.stopTracking=function(){
+    window.closeNavigationUI?.();
     gpsGeneration++;
     if(gpsWatchId!==null)navigator.geolocation?.clearWatch(gpsWatchId);
     if(gpsStatusTimer!==null)clearInterval(gpsStatusTimer);

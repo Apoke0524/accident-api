@@ -1,5 +1,7 @@
 (function(root) {
-    const radius=50, minimum=5;
+    const radius=50;
+    const thresholds=Object.freeze({a1:1,a2:3});
+    const isPriority=area=>area.a1>=thresholds.a1||area.a2>=thresholds.a2;
     const inPilotBounds=row=>Number(row.lat)>=22.45&&Number(row.lat)<=23.5&&Number(row.lng)>=120.15&&Number(row.lng)<=121.05;
     function group(records) {
         const groups=[], grid=new Map();
@@ -24,9 +26,9 @@
             match.count++;
             if(p.row.type==='A1')match.a1++;else if(p.row.type==='A2')match.a2++;else match.unknown++;
         }
-        return groups.map(({x,y,...area})=>({...area,eligible:area.count>=minimum,type:'historical_records'}));
+        return groups.map(({x,y,...area})=>({...area,eligible:isPriority(area),type:'historical_records'}));
     }
-    const api={group,radius,minimum,inPilotBounds};
+    const api={group,radius,thresholds,isPriority,inPilotBounds};
     root.HistoryAreas=api;
     if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window==='object'?window:globalThis);

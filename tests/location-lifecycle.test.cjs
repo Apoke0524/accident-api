@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 function setup(options={}){
- const nodes={status:{dataset:{}},statusHeading:{},statusText:{style:{}},enableLocationBtn:{addEventListener(_,fn){this.click=fn;}},locationHint:{}};
+ const nodes={locationControl:{dataset:{},setAttribute(key,value){this[key]=value;}},status:{dataset:{}},statusHeading:{},statusText:{style:{}},enableLocationBtn:{addEventListener(_,fn){this.click=fn;}},locationHint:{}};
  const watches=[],cleared=[],intervals=[];let now=100000;
  const marker={addTo(){return this;},setLatLng(){},setRotationAngle(){}};
  const context={console:{log(){},warn(){},error(){}},Date:{now:()=>now},Math,isNaN,
@@ -28,4 +28,14 @@ for(const [code,text] of [[1,'未獲允許'],[2,'無法取得'],[3,'逾時']])te
 test('unsupported, insecure and policy-blocked contexts explain why without starting GPS',()=>{
  for(const context of [{navigator:{}},{isSecureContext:false}]){const app=setup({context});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusHeading.textContent,/不支援|無法啟用/);}
  const app=setup({document:{permissionsPolicy:{allowsFeature:()=>false}}});app.context.startTracking();assert.equal(app.watches.length,0);assert.match(app.nodes.statusHeading.textContent,/環境限制/);
+});
+test('location dot is green only for a usable fix and loses green on stale/error positions',()=>{
+ const app=setup();app.context.startTracking();
+ app.watches[0].success({...fix,coords:{...fix.coords,accuracy:100}});app.intervals[0]();
+ assert.equal(app.nodes.locationControl.dataset.locationState,'waiting');
+ app.watches[0].success(fix);app.advance(2000);app.intervals[0]();
+ assert.equal(app.nodes.locationControl.dataset.locationState,'active');
+ app.advance(2000);app.intervals[0]();assert.equal(app.nodes.locationControl.dataset.locationState,'blocked');
+ assert.match(app.nodes.locationControl['aria-label'],/訊號中斷/);
+ app.watches[0].error({code:1});assert.equal(app.nodes.locationControl.dataset.locationState,'blocked');
 });

@@ -33,6 +33,7 @@ export async function saveMultipart(request: Request, store: Database, images: I
     const existing = await store.query('SELECT id, request_hash, user_id FROM auth_reports WHERE request_key = $1', [key]);
     if (existing.length) {
         if (existing[0].request_hash !== digest||existing[0].user_id!==userId) throw new HttpError(409, 'request_key_conflict');
+        if((await store.query("SELECT report_id FROM report_moderation WHERE report_id=$1 AND status='resolved'",[existing[0].id])).length)throw new HttpError(409,'report_already_resolved');
         return {status:'success', id:existing[0].id, replayed:true};
     }
     const reference = photo ? `kv:${key}-${photoHash}.jpg` : '';
@@ -45,5 +46,6 @@ export async function saveMultipart(request: Request, store: Database, images: I
         [body.type,body.location,body.situation,body.description,reference,body.latitude,body.longitude,key,digest,userId]);
     if (!rows.length) throw new HttpError(409, 'request_key_conflict');
     if (!Number.isInteger(rows[0].id) || Number(rows[0].id) <= 0) throw new HttpError(503, 'report_not_saved');
+    if((await store.query("SELECT report_id FROM report_moderation WHERE report_id=$1 AND status='resolved'",[rows[0].id])).length)throw new HttpError(409,'report_already_resolved');
     return {status:'success', id:rows[0].id};
 }

@@ -6,10 +6,8 @@ import {PGlite} from '@electric-sql/pglite';
 import {createApp, type Database} from '../src/index';
 
 test('shadow photo migration preserves the legacy reader and can restore the original', async()=>{
-    const pg=new PGlite();
+    const pg=await prepareDatabase();
     try {
-        await pg.exec('CREATE TABLE user_reports (id SERIAL PRIMARY KEY, image_url TEXT)');
-        await pg.exec('CREATE TABLE auth_reports(id INTEGER, image_url TEXT, photo_key TEXT)');
         const original='data:image/jpeg;base64,/9j/AP/Z';
         await pg.query('INSERT INTO user_reports (image_url) VALUES ($1)',[original]);
         const migration=await readFile(new URL('../migrations/001-binary-photos.sql',import.meta.url),'utf8');

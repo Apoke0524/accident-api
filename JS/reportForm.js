@@ -206,7 +206,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const apiResponse = await window.ReportTransport.send(API_BASE_URL, payload, prepared);
 
-            if (!apiResponse.ok) throw new Error(apiResponse.status === 401 ? '登入已過期，請重新登入；目前表單已保留。' : apiResponse.status === 413 ? '照片過大，請使用較小的照片。' : '儲存失敗，通報尚未寫入。');
+            if (!apiResponse.ok) {
+                const failure=await apiResponse.json().catch(()=>({}));
+                if(failure.error==='report_already_resolved'){
+                    window.ReportTransport.reset();throw new Error('先前送出的通報已下架，沒有重新顯示；若是新的狀況，請確認表單後重新送出。');
+                }
+                throw new Error(apiResponse.status === 401 ? '登入已過期，請重新登入；目前表單已保留。' : apiResponse.status === 413 ? '照片過大，請使用較小的照片。' : '無法確認儲存結果，請稍後重試或重新整理確認。');
+            }
             const savedReport = await apiResponse.json();
             if (!Number.isInteger(savedReport.id) || savedReport.id <= 0) throw new Error('伺服器未回傳通報 ID，請重新整理確認結果。');
 
