@@ -12,6 +12,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 | [Vercel 分支預覽](https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app/) | 部署成功；需 Vercel 登入 |
 | [Vercel 正式站](https://accident-api.vercel.app/) | v0.1.0 已發布，main 正式部署與同源 Cloudflare API 已驗證 |
 | [PR #1](https://github.com/Apoke0524/accident-api/pull/1) | 已合併，保留改版與驗證歷史 |
+| [PR #2](https://github.com/Apoke0524/accident-api/pull/2) | 手機標記／定位入口／搜尋／路線修正，CI 通過；Cloudflare 預覽已更新，待驗收 |
 | [分步方案與進度表](docs/分步改版方案與進度表.md) | 原步驟編號、提交、驗證、部署、限制與下一步 |
 
 ## 版本 README
