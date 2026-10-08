@@ -1,5 +1,7 @@
 # 帳號頭貼、機車選單與車齡
 
+**同版正式發布完成**：PR #3 已合併 main（208686a），Vercel 正式站已發布並核對；含後續騎乘定位及手機底部修正。[正式完成紀錄](../2026-10-08-riding-location/README.md#同版正式發布手機底部定位按鈕)。以下保留初次預覽階段狀態。
+
 2026-10-08；分支 `codex/account-avatar-motorcycles`，初版功能提交 `91294bd`，追加 UI 提交 `e1be614`，[草稿 PR #3](https://github.com/Apoke0524/accident-api/pull/3)。以已正式發布的 main `689903a` 為基準，尚未合併 main；Vercel 正式前端維持前版。
 
 [Cloudflare 預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) 已更新至 `e1be614`，部署 `d132c9cd-b188-4e87-b681-15e6577ce7cf`（初版部署為 `254b0f61-bc9a-4fc3-a613-6b9c52d20da5`）。同一 Worker 亦供正式站 API；新增端點與欄位對舊版前端相容。

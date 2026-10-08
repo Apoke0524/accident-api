@@ -19,3 +19,11 @@
 本輪沒有新增 AI／評分、Email 驗證／重設寄信或政府帳號權限；實機 GPS、鎖屏、騎乘與實際聽音仍需驗收。站內路線是汽車參考，機車可另開 Google Maps。歷史數字為原始紀錄，缺日期／事件 ID，不能稱為去重事故起數或事故機率。
 
 Cloudflare 已在前輪部署本版 API（功能來源 `94bf480`），此次不重新切換資料庫或憑證。可回復前端部署；後端不可退回不認識治理狀態的舊 Worker，以免已下架通報重新出現或被硬刪除。保留投票／操作紀錄與 KV 圖片，不整庫還原。
+
+## 同版追加：帳號設定、騎乘定位與手機底部修正
+
+已完成正式發布：功能 `4b1cf46`，PR #3 合併 main `208686aa2c86befa53210a6f72e4b526bb8df9b4`。Cloudflare 部署 `df13376c-62f1-4b6f-81da-d6d4c120593c`；Vercel Production／Ready `GXuGHhVjhKnmfXwFt1GL4iumAUgk` 來源 main／208686a，正式網域 https://accident-api.vercel.app/。後續 Markdown 提交會自動產生內容相同的部署，不另編版本號。
+
+[main CI](https://github.com/Apoke0524/accident-api/actions/runs/37796251435/job/113376349513) 通過：Java 15＋前端 82＋Worker 15＝112，含歷史稽核、密鑰掃描、型別及 build。Cloudflare／Vercel 公開檔案均與來源一致，正式 API 的 6 筆通報／4 張照片及 5,238 筆歷史快照核對一致；未登入私人端點 401、外部 Origin 上傳 403、設定檔 404。無金鑰變更、無真實通報寫入，Render 維持停用。
+
+正式瀏覽器既有 Google session 按繼續可進地圖並啟動定位；390×660／320×568 定位鈕距可視底端約 75px，可完整點擊且不開彈窗，沒有橫向溢出。帳號頁成功讀取原頭貼與機車設定，品牌／車齡同排、車型滿寬及 A–Z 排序正確，沒有儲存使用者測試選項。內嵌瀏覽器沒有取得實際 GPS，本次驗證不代表已完成實機工具列、GPS 或騎乘舒適度驗收。沿用目前無 AI 版本，不建立 V2；下一次先討論 AI PRD。
