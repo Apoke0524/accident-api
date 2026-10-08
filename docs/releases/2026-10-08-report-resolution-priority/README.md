@@ -1,6 +1,8 @@
 # 登入文字、通報解除與高雄重點區域
 
-2026-10-08；起點 `9aa9437`，分支 `codex/mobile-map-search-routing`，[PR #2](https://github.com/Apoke0524/accident-api/pull/2)。發布提交與 CI 結果交付後補記。
+2026-10-08；起點 `9aa9437`，功能提交 `0bd2d12`，分支 `codex/mobile-map-search-routing`，[PR #2](https://github.com/Apoke0524/accident-api/pull/2)。遠端 CI 與 Java 15 回歸結果見 [PR 當前 checks](https://github.com/Apoke0524/accident-api/pull/2/checks)；Java 15＋前端 63＋Worker 14＝92。
+
+已發布 [Cloudflare 預覽](https://accident-api-pilot.xuanweilin805.workers.dev/)，部署 ID `cdfbcd90-d8cd-44c0-b87e-0c46a2be803a`，SOURCE_VERSION `0bd2d12`。Vercel 正式前端仍是 v0.1.0，正式 API 走同一 Worker，沒有恢復 Render。
 
 ## 本輪行為
 
@@ -24,7 +26,9 @@
 - 隔離 PostgreSQL：重複及並行呼叫、3 帳號門檻、來源與身分檢查、舊通報、本人解除、資料／照片保留、無資格管理 403、授權下架／恢復、舊票保存與新輪次、資料庫錯誤及已下架上傳重試。隔離引擎不等同 Neon 真正多連線壓力測試。
 - 本機瀏覽器用真實 Email Session，3 帳號依序操作，第一／第二票保留，第三票移除；一般帳號無管理按鈕，授權管理員填原因與二次確認後恢復，票數重新為 0。390×844 卡片在 x56–330、y88–391 範圍，不溢出。
 - 正式 Neon 005 增量結構建立成功。六筆 user_reports 及四份 rider_profile 前後內容指紋相同；auth_reports 0，正式 votes／events／moderators 0。正式資料沒有被投票、下架或授權。
-- 公開预览与 GitHub CI 結果發布後補記；本輪不宣稱完成實機 GPS、鎖屏或騎乘驗收。
+- 公開唯讀驗證：新版 readiness／列表 200，6 筆通報票數皆 0；匿名投票／管理 401、錯誤 Origin 403。四張既有 JPEG 與保留的壓縮來源逐張 SHA-256 一致；5,238 筆歷史 SHA-256 不變。Vercel 正式 API 200／6 筆。沒有對真實通報提交任何票。
+- 公開瀏覽器：既有 Google Session 顯示「林軒緯，歡迎回來。」20px／700，刪除小標已確認；繼續開圖後無語音重試提示，未授予定位。首次 Continue 遇到一次網路 Failed to fetch，重載後操作成功；尚不宣稱根因已確認，也未重做本輪完整 Google 授權回呼。
+- 390×844 公開圖層彈窗 x0–390、y291–844，顯示新門檻／1,168 重點；查看全部範圍會關閉彈窗並縮放，畫面內群聚最大 42px。截圖保留在工作目錄，未將私人畫面加入 Git。本輪不宣稱完成實機 GPS、鎖屏或騎乘驗收。
 
 ## 發布與回復
 
