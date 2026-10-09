@@ -4,7 +4,7 @@
 
 ## 路由候選與實測
 
-採 Valhalla 公開 demo 的 `motor_scooter` 做候選驗證，尚未選為正式供應服務。只傳三組公開地標附近座標，不傳騎士軌跡、登入或金鑰；6 次查詢順序執行且間隔至少 1.1 秒。輸出見 [route-probe-results.json](route-probe-results.json)，包含取得時間、座標、參數與限制。
+採 Valhalla 公開 demo 的 `motor_scooter` 做候選驗證，尚未選為正式供應服務。只傳三組公開地標附近座標，不傳騎士軌跡、登入或金鑰；每輪 6 次查詢順序執行且間隔至少 1.1 秒。輸出見 [route-probe-results.json](route-probe-results.json)，包含取得時間、公開地標與各候選的完整折線、參數與限制，可離線重算暴露；路網更新仍可能改變重新查詢的結果。
 
 測試使用 `top_speed:80`、`use_highways:0`、`alternates:2`，這是研究設定，不是台灣白牌法規設定；`use_highways:0` 只是偏好避開，不能作為完全排除禁行道路的保證。
 
@@ -20,7 +20,7 @@
 
 歷史等座標資料不直接去重；缺事件 ID 無法確認是同事故。有效通報依 ID 去重，座標衝突排除。單一資料點即使碰到多個相鄰折線段也只算一次。半徑法不能區分平行路、高架、對向車道；後續需要風險點對應可通行道路，才能進入正式路線功能。
 
-本次本機 Node 幾何計算區間約 23–64 ms（只含避讓候選檢查及排序，不含全部查詢）；這不是 Worker CPU 測量。Cloudflare Free 的 CPU 限制需另驗證，考慮空間索引、候選上限與快取。Workers 可做 API 協調；原生路由引擎與路網圖的託管／自架成本尚未證明可長期免費。
+本次本機 Node 幾何計算區間約 13–35 ms（只含避讓候選檢查及排序，不含全部查詢）；這不是 Worker CPU 測量。Cloudflare Free 的 CPU 限制需另驗證，考慮空間索引、候選上限與快取。Workers 可做 API 協調；原生路由引擎與路網圖的託管／自架成本尚未證明可長期免費。
 
 候選比較：Valhalla 有機車相關成本模型可實測；GraphHopper 區域 priority 可評估，但台灣機車 profile／託管額度未查核；Google TWO_WHEELER 的區域與計費仍待確認，本輪沒有啟用其 API。公開 demo 適合概念驗證，未保證正式容量或 SLA。
 

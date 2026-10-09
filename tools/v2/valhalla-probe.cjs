@@ -32,7 +32,7 @@ async function main(){
   const candidates=uniqueRoutes(rawCandidates);
   const selection=selectCandidates(candidates),compact=route=>route?{id:route.id,duration:route.duration,distance:route.distance,counts:route.counts,weightedExposure:route.weightedExposure}:null;
   results.push({id:test.id,name:test.name,from:test.from,to:test.to,status:'candidate_probe_complete',elapsedMs:original.elapsedMs,avoidElapsedMs:avoiding?.elapsedMs||null,excludedLocations:exclude.length,avoidRequestSucceeded:Boolean(avoiding),avoidAddedDistinctGeometry:candidates.some(c=>c.id.startsWith('avoid-')),rawCandidateCount:rawCandidates.length,uniqueCandidateCount:candidates.length,warnings:[...original.warnings,...(avoiding?.warnings||[])],geometryEvaluationMs:Math.round((performance.now()-start)*100)/100,
-   candidates:candidates.map(compact),selection:{...selection,fastest:compact(selection.fastest),safe:compact(selection.safe),balanced:compact(selection.balanced),overLimitOption:compact(selection.overLimitOption)},
+   candidates:candidates.map(route=>({...compact(route),coordinates:route.coordinates})),selection:{...selection,fastest:compact(selection.fastest),safe:compact(selection.safe),balanced:compact(selection.balanced),overLimitOption:compact(selection.overLimitOption)},
    legalNetworkVerified:false,softWeightsAppliedInsideEngine:false,reportAvoidanceTested:false});
   await new Promise(resolve=>setTimeout(resolve,1100));
  }
