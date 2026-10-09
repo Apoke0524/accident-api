@@ -94,6 +94,6 @@ test('deferred and confirmed generations restore without guessing and changing b
  const s=setup(true),opening=s.open();s.pending[0].resolve(Response.json({...data,motorcycleBrand:'Yamaha',motorcycleModel:'勁戰（世代待確認）'}));await opening;
  assert.equal(s.el('profileModel').value,'CYGNUS X');assert.equal(s.el('profileMotorcyclePlaceholder').hidden,false);
  const saving=s.save();assert.equal(s.picks.length,1);assert.equal(s.pending.length,1);s.picks[0].resolve({model:'勁戰（世代待確認）',label:'稍後設定'});await new Promise(resolve=>setImmediate(resolve));assert.equal(JSON.parse(s.pending[1].options.body).motorcycleModel,'勁戰（世代待確認）');s.pending[1].resolve(Response.json(data));await saving;
- s.el('profileBrand').value='SYM';s.el('profileBrand').handlers.change();s.el('profileModel').value='JET SL';s.el('profileModel').handlers.change();
- const next=s.save();assert.equal(JSON.parse(s.pending[2].options.body).motorcycleModel,'JET SL');s.pending[2].resolve(Response.json(data));await next;
+ s.el('profileBrand').value='SYM';s.el('profileBrand').handlers.change();s.el('profileModel').value='CLBCU';s.el('profileModel').handlers.change();
+ const next=s.save();assert.equal(JSON.parse(s.pending[2].options.body).motorcycleModel,'CLBCU');s.pending[2].resolve(Response.json(data));await next;
 });

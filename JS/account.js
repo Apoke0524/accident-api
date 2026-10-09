@@ -58,6 +58,7 @@
         const model=catalog.models.find(m=>m.brand===el('profileBrand').value&&m.name===el('profileModel').value);
         const bike=generations?.resolve(el('profileBrand').value,selectedMotorcycle),image=bike?.confirmed?bike.choice.image:bike?.deferred?'':model?.image;
         el('profileMotorcyclePlaceholder').toggleAttribute('hidden',Boolean(image));el('profileMotorcyclePhoto').hidden=!image;
+        el('profileMotorcyclePhoto').toggleAttribute('data-transparent',Boolean(bike?.confirmed?bike.choice.transparent:model?.transparent));
         if(image){el('profileMotorcyclePhoto').src=image;el('profileMotorcyclePhoto').alt=(bike?bike.group.name+' '+(bike.choice?.label||'參考車圖'):model.brand+' '+model.name);}
     }
     el('profileMotorcyclePhoto').addEventListener('error',()=>{el('profileMotorcyclePhoto').hidden=true;el('profileMotorcyclePlaceholder').removeAttribute('hidden');});
