@@ -12,9 +12,20 @@ test('canonical choices and deferral survive round trips and reopen confirmation
   const deferred=variants.value(group,null);assert.equal(variants.resolve(group.brand,deferred).deferred,true);assert.equal(variants.needsConfirmation(group.brand,deferred),true);assert.equal(variants.needsConfirmation(group.brand,group.model),true);
  }
  assert.equal(variants.resolve('SYM','勁戰（第6.5代）'),null);assert.equal(variants.resolve('Yamaha','勁戰（第100代）'),null);assert.equal(variants.resolve('Yamaha','CYGNUS XR'),null);
- assert.equal(variants.needsConfirmation('SYM','JET SL'),false);
+ assert.equal(variants.needsConfirmation('SYM','CLBCU'),false);
 });
 test('every preview variant uses a shipped photo or honestly leaves it empty',()=>{
  for(const group of variants.groups)for(const choice of group.choices)if(choice.image){assert.ok(fs.existsSync(path.join(__dirname,'..',choice.image.slice(1))));assert.match(choice.image,/^\/assets\/motorcycles\//);}
  assert.notEqual(variants.resolve('Yamaha','勁戰（第5代）').choice.image,variants.resolve('Yamaha','勁戰（第6代）').choice.image);
+});
+test('historical families use reference years without inventing release dates or mixing engines',()=>{
+ const drg=variants.resolve('SYM','New DRGBT').group;
+ assert.equal(variants.suggest(drg,3,2026).id,'drgbt-2019');
+ assert.equal(variants.suggest(drg,2,2026).id,'new-drgbt-2024');
+ const gp=variants.resolve('KYMCO','GP 125').group;
+ assert.equal(variants.suggest(gp,5,2026).id,'gp-125-2018');
+ assert.equal(gp.choices.find(c=>c.id==='gp-125-2018').since,null);
+ assert.notEqual(variants.resolve('KYMCO','iMany').group.id,variants.resolve('KYMCO','MANY LED 125').group.id);
+ assert.equal(variants.resolve('SYM','Woo 100'),null);
+ for(const group of variants.groups){const ids=new Set();for(const c of group.choices){assert.ok(!ids.has(c.id));ids.add(c.id);if(c.earlier)assert.ok(group.earlierLabel);}}
 });

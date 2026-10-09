@@ -13,3 +13,4 @@ node_modules/
 workers/api/dist/
 workers/api/.migration-private/
 workers/api/public-preview/
+work/

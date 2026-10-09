@@ -1,5 +1,7 @@
 # 台灣機車選單與車圖來源
 
+2026-10-09更新：在下方原60款快照之外加入Racing S 125與VJR125歷史車系，共62款。光陽8組、三陽10組年款已接到儲存後的確認選單，新增20張舊款照片；完整來源、SHA、年份與排量差異見 [本轮年款複核](motorcycle-year-reference.json) 與 [規格資料](../data/motorcycle-specifications.json)。下方「尚未全面接入」是前次研究歷程，現況以此及本輪README為準。
+
 核對日期：2026-10-08。現行官網型錄快照，共 60 個選項：Yamaha 14、KYMCO 27、SYM 19。按官方一般燃油車排氣量分類核對；排除超過 250cc、電動車與越野小車 PW50。不包含所有已停售舊車款；舊自填設定仍保留，選單更新使用新日期快照，不自行猜測同名舊代車型。
 
 清單來源：[Yamaha 全機種](https://www.yamaha-motor.com.tw/motor/pdtList)、[KYMCO 排氣量分類](https://www.kymco.com.tw/)、[SYM 排氣量分類](https://tw.sym-global.com/product?show_product_type=cc)。官網有不同年式／版本時維持各自選項；同一帳號僅記一台車，選定名稱與品牌對應圖片，不下載或搜尋使用者資料。

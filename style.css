@@ -70,9 +70,9 @@ body {
     display: none; 
 }
 
-/*強制淺色*/
+/* Keep browser auto-darkening from recolouring map/photo assets. Dialogs have their own dark palette. */
 :root {
-    color-scheme: light;
+    color-scheme: only light;
 }
 
 #data-status { position: fixed; top: 128px; right: 20px; z-index: 1000; display: flex; gap: 8px; font: 12px system-ui; }
@@ -1078,8 +1078,11 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 #status { right:84px; }
 #enableVoiceBtn { position:fixed; top:82px; right:24px; z-index:1000; padding:10px 14px; border:1px solid #dbe3e9; border-radius:12px; color:#273d57; background:white; cursor:pointer; }
 #layersBtn { position:fixed; bottom:24px; left:24px; z-index:1000; display:flex; align-items:center; gap:8px; padding:13px 16px; border:1px solid #e0e7eb; border-radius:14px; background:#fffffff5; color:#273d57; font:650 13px system-ui; cursor:pointer; box-shadow:0 3px 16px #213b4b18; }
-dialog.map-dialog,#map-legend { position:fixed; inset:0; margin:auto; width:min(460px,calc(100% - 32px)); max-width:none; max-height:calc(100dvh - 48px); height:fit-content; box-sizing:border-box; overflow:auto; padding:26px; border:1px solid #e0e7eb; border-radius:22px; background:white; color:#273d57; box-shadow:0 18px 70px #16273740; font:14px/1.6 system-ui; }
-.map-dialog::backdrop { background:#17263565; backdrop-filter:blur(3px); }
+dialog.map-dialog,#map-legend { --dialog-surface:#fff; --dialog-text:#273d57; --dialog-muted:#637a8b; --dialog-border:#d8e1e7; --dialog-field:#fff; --dialog-soft:#f1f5f8; --dialog-selected:#f0f6fb; --dialog-accent:#335b80; position:fixed; inset:0; margin:auto; width:min(460px,calc(100% - 32px)); max-width:none; max-height:calc(100dvh - 48px); height:fit-content; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; padding:26px; border:1px solid var(--dialog-border); border-radius:22px; background:var(--dialog-surface); color:var(--dialog-text); box-shadow:0 18px 70px #16273740; font:14px/1.6 system-ui; color-scheme:only light; }
+.map-dialog::backdrop { background:#17263565; backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
+/* Keep touch, wheel and keyboard scrolling while removing the visual rail. */
+.map-dialog,.generation-scroll,.modern-modal-content,.picker-modal-content,#searchResults,#routePanel,#splash-screen.auth-screen { scrollbar-width:none; }
+.map-dialog::-webkit-scrollbar,.generation-scroll::-webkit-scrollbar,.modern-modal-content::-webkit-scrollbar,.picker-modal-content::-webkit-scrollbar,#searchResults::-webkit-scrollbar,#routePanel::-webkit-scrollbar,#splash-screen.auth-screen::-webkit-scrollbar { display:none; width:0; height:0; }
 .dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
 .dialog-heading h2 { font-size:24px; margin:0; }.dialog-kicker { color:#758694; font-size:11px; margin:0 0 4px; }
 .dialog-close { width:44px; height:44px; flex:none; border:0; border-radius:50%; background:#f1f4f7; color:#617786; font-size:26px; cursor:pointer; }
@@ -1108,6 +1111,8 @@ dialog.map-dialog,#map-legend { position:fixed; inset:0; margin:auto; width:min(
 .avatar-remove { min-height:32px; padding:0; border:0; background:none; color:#607889; font:12px system-ui; cursor:pointer; }
 .profile-motorcycle { flex:0 0 144px; width:144px; margin:0; text-align:center; }
 .profile-motorcycle img,.profile-motorcycle svg { width:144px; height:104px; object-fit:contain; }.profile-motorcycle svg { color:#b6c4cf; }
+.profile-motorcycle img { box-sizing:border-box; padding:5px; border-radius:16px; background:#fff; color-scheme:only light; }
+.profile-motorcycle img[data-transparent] { background:transparent; padding:0; }
 .profile-header [hidden],#accountAvatar [hidden] { display:none!important; }
 @media(max-width:768px) {
  .motorcycle-fields { grid-template-columns:1fr 1fr; }.motorcycle-model-field { grid-column:1/-1; }
@@ -1128,7 +1133,8 @@ dialog.map-dialog,#map-legend { position:fixed; inset:0; margin:auto; width:min(
  .leaflet-control-geocoder { right:68px!important; width:calc(100% - 164px)!important; }
  #status { right:112px; }#enableVoiceBtn { top:70px; right:12px; }
  #layersBtn { top:70px; bottom:auto; left:12px; padding:10px 12px; min-height:44px; }
- dialog.map-dialog,#map-legend { inset:auto 0 0; margin:0; width:100%; max-height:85dvh; padding:22px 20px max(22px,env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
+ dialog.map-dialog,#map-legend { inset:0; margin:auto; width:min(460px,calc(100% - 32px)); max-height:calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding:22px 20px; border-radius:22px; }
+ #profileForm input,#profileForm select { font-size:16px; }
  #data-status { top:122px; }
 }
 
@@ -1189,7 +1195,7 @@ dialog#status:not([open]) { display:none; }
  #layersBtn { top:auto; bottom:max(24px,env(safe-area-inset-bottom)); padding:10px 12px; }
  #data-status { top:70px; }
  #routePanel { top:auto; bottom:max(82px,calc(env(safe-area-inset-bottom) + 66px)); left:12px; width:calc(100% - 82px); max-height:45dvh; padding:12px; }
- dialog#status { inset:auto 0 0; margin:0; width:100%; max-height:85dvh; padding:22px 20px max(22px,env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
+ dialog#status { inset:0; margin:auto; width:calc(100% - 32px); max-height:calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding:22px 20px; border-radius:22px; }
  .leaflet-bottom.leaflet-right { bottom:max(20px,env(safe-area-inset-bottom))!important; }
 }
 
@@ -1202,7 +1208,7 @@ dialog#status:not([open]) { display:none; }
 
 #generationDialog { width:min(540px,calc(100% - 24px)); padding:26px; }
 #generationDialog>.dialog-close { float:right; width:36px; height:36px; font-size:24px; }
-#generationDialog h2 { margin:8px 0 10px; font-size:24px; }
+#generationDialog h2 { margin:8px 0 10px; font-size:24px; text-wrap:balance; }
 #generationHint { color:#6a7d8c; font-size:14px; line-height:1.65; margin:0 0 18px; }
 #generationChoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; border:0; padding:0; margin:0; }
 .generation-card { position:relative; padding:12px; border:1px solid #dce5ed; border-radius:16px; cursor:pointer; display:flex; flex-direction:column; color:#29435c; }
@@ -1216,10 +1222,11 @@ dialog#status:not([open]) { display:none; }
 .generation-earlier-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .generation-card:has(input:focus-visible) { outline:3px solid #82b6e5; outline-offset:2px; }
 .generation-card input { position:absolute; top:12px; right:12px; accent-color:#335b80; margin:0; width:18px; height:18px; }
-.generation-picture { position:relative; height:110px; display:block; margin:10px 0 8px; }
+.generation-picture { position:relative; height:110px; display:block; margin:10px 0 8px; border-radius:10px; overflow:hidden; background:#fff; color-scheme:only light; }
+.generation-picture.transparent { background:transparent; }
 .generation-picture img,.generation-picture svg { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; color:#b3c3d0; }
 .generation-picture [hidden] { display:none; }
-.generation-card strong { font-size:16px; }.generation-card small { color:#75889b; font-size:11px; margin-top:4px; }
+.generation-card strong { font-size:16px; text-wrap:balance; }.generation-card small { color:#75889b; font-size:11px; margin-top:4px; text-wrap:balance; }
 .generation-footnote { font-size:11px; line-height:1.6; color:#7b8e9c; margin:16px 0; }
 .generation-later { display:block; min-height:44px; margin:6px auto 0; padding:8px 14px; background:none; border:0; color:#62798c; cursor:pointer; font:14px system-ui; }
 #generationDialog[open] { display:flex; flex-direction:column; overflow:hidden; max-height:calc(100dvh - 48px); }
@@ -1229,9 +1236,56 @@ dialog#status:not([open]) { display:none; }
 #generationCancel { position:absolute; right:20px; top:20px; }
 #generationConfirm,.generation-footnote,.generation-later { flex-shrink:0; }
 @media(max-width:480px) {
- #generationDialog { inset:auto 0 0; margin:0; width:100%; max-height:88dvh; padding:22px 20px max(20px,env(safe-area-inset-bottom)); border-radius:24px 24px 0 0; }
+ #generationDialog { inset:0; margin:auto; width:calc(100% - 32px); max-height:calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding:22px 18px; border-radius:24px; }
  .generation-picture { height:94px; }
- #generationDialog[open] { max-height:88dvh; }
+ #generationDialog[open] { max-height:calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+
+/* Explicit form colours stay legible in both native and browser dark modes. */
+.map-dialog .dialog-close { background:var(--dialog-soft); color:var(--dialog-muted); }
+.map-dialog .account-email,.map-dialog .dialog-kicker,.map-dialog .profile-privacy,.map-dialog .account-footer,.map-dialog .avatar-remove,
+.map-dialog #profileForm legend small,.map-dialog #generationHint,.map-dialog .generation-footnote,.map-dialog .generation-later,.map-dialog .generation-card small { color:var(--dialog-muted); }
+.map-dialog #profileForm input,.map-dialog #profileForm select,.map-dialog textarea,.map-dialog select { background:var(--dialog-field); color:var(--dialog-text); border-color:var(--dialog-border); }
+.map-dialog input[type="time"] { display:block; min-inline-size:0; }
+.map-dialog input[type="time"]::-webkit-date-and-time-value { text-align:left; min-height:1em; }
+.map-dialog #profileMessage { color:var(--dialog-text); }
+.map-dialog .account-footer,.map-dialog .data-details,.map-dialog .moderation-card { border-color:var(--dialog-border); }
+.map-dialog .generation-card { border-color:var(--dialog-border); color:var(--dialog-text); }
+.map-dialog .generation-card:has(input:checked) { border-color:var(--dialog-accent); background:var(--dialog-selected); box-shadow:inset 0 0 0 1px var(--dialog-accent); }
+.map-dialog .generation-card input { accent-color:var(--dialog-accent); }
+.map-dialog .generation-earlier { color:var(--dialog-muted); }
+@media (prefers-color-scheme:dark) {
+ :root { --night-surface:#1e2934; --night-text:#edf3f8; --night-muted:#b0c1ce; --night-border:#415567; --night-field:#263645; --night-soft:#34485b; }
+ #splash-screen.auth-screen { background:#16222d; color:var(--night-text); color-scheme:dark; }
+ .auth-card { background:var(--night-surface); border-color:var(--night-border); }
+ #authSubtitle { color:var(--night-muted); }
+ .auth-tabs,.auth-forgot-note { background:var(--night-field); }
+ .auth-tabs button[aria-pressed=true] { background:var(--night-soft); color:var(--night-text); }
+ .auth-card input,.auth-card select,.auth-password-field button,.auth-google { background:var(--night-field); color:var(--night-text); border-color:var(--night-border); color-scheme:dark; }
+ .auth-password-field { border-color:var(--night-border); }
+ .auth-primary { background:#b4d1eb; color:#182c3e; }
+ .auth-intro>p:not(.auth-eyebrow),.auth-intro>small,.auth-eyebrow,.auth-text-button,.auth-hint,.auth-footnote,.auth-voice-label,.auth-forgot-note,.auth-tabs button,.auth-password-label button { color:var(--night-muted); }
+ .auth-divider::before,.auth-divider::after { background:var(--night-border); }
+ #placeSearch,#searchResults,#routePanel,#layersBtn,#enableVoiceBtn,.location-notice,.leaflet-control-zoom a,.location-control button,.leaflet-popup-content-wrapper,.leaflet-popup-tip { background:var(--night-surface); color:var(--night-text); border-color:var(--night-border); color-scheme:dark; }
+ #placeSearch input,#placeSearch button,.search-result { background:transparent; color:var(--night-text); }
+ #placeSearch input::placeholder { color:var(--night-muted); }
+ .search-result:hover,.place-route-btn,#routeCloseBtn,.route-actions button { background:var(--night-soft); color:var(--night-text); border-color:var(--night-border); }
+ #accountBar #accountAvatar { background:var(--night-soft); color:var(--night-text); border-color:var(--night-surface); }
+ .area-card,.area-card h3,.area-card p,.area-breakdown,.area-explanation { color:var(--night-text); border-color:var(--night-border); }
+ .area-breakdown .a1-stat strong { color:#ffb577; }.area-breakdown .a2-stat strong { color:#91bcff; }
+ .modern-modal-content,.picker-modal-content { background:var(--night-surface); color:var(--night-text); color-scheme:dark; }
+ .modern-input { background:var(--night-field); color:var(--night-text); border-color:var(--night-border); }
+ .form-section-title,.section-label,.modal-header h3 { color:var(--night-text); }
+ .field-hint,.modal-header p,.picker-coords-text { color:var(--night-muted); }
+ .modern-btn-cancel { background:var(--night-soft); color:var(--night-text); }
+ dialog.map-dialog,#map-legend { --dialog-surface:#1e2934; --dialog-text:#edf3f8; --dialog-muted:#b0c1ce; --dialog-border:#415567; --dialog-field:#263645; --dialog-soft:#34485b; --dialog-selected:#30465a; --dialog-accent:#9bc5ec; color-scheme:dark; }
+ .map-dialog::backdrop { background:#0b15256b; }
+ dialog#status { background:var(--dialog-surface); color:var(--dialog-text); border-color:var(--dialog-border); }
+ #statusText,#locationHint,.location-actions summary,#map-legend p { color:var(--night-muted); }
+ .map-dialog .profile-avatar { background:#34485b; color:#edf3f8; }
+ .map-dialog .auth-primary { background:#b4d1eb; color:#182c3e; }
+ .map-dialog #logoutBtn { background:#492c37; color:#ffc4c9; }
+ .map-dialog #moderationBtn,.map-dialog #focusPriorityBtn,.map-dialog .moderation-card button,.map-dialog .location-buttons button { background:var(--dialog-soft); color:var(--dialog-text); border-color:var(--dialog-border); }
 }
 
 /* The dynamic map viewport already excludes browser chrome; keep controls compact. */

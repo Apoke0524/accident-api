@@ -1,4 +1,4 @@
-/* Taiwan official catalog snapshot: 2026-10-08. See docs/motorcycle-catalog.md. */
+/* Taiwan catalog and historical references; source details in docs/motorcycle-catalog.md. */
 (function(root){
  const models=[
   {
@@ -360,7 +360,22 @@
     "name": "iMany",
     "source": "https://www.kymco.com.tw/motor/imany110-eco7",
     "image": "/assets/motorcycles/kymco-imany110-eco7.png"
+  },
+  {
+    "brand": "KYMCO",
+    "name": "Racing S 125",
+    "source": "https://www.kymco.com.tw/storage/app/media/Motors/125/RacingS125-2017/racing-s.pdf",
+    "image": "/assets/motorcycles/kymco-racing-s-125-2018.png",
+    "legacy": true
+  },
+  {
+    "brand": "KYMCO",
+    "name": "VJR 125",
+    "source": "https://www.kymco.com.tw/storage/app/media/Motors/125/VJR125-2017-Noodoe/20170822.pdf",
+    "image": "/assets/motorcycles/kymco-vjr-125-2017.png",
+    "legacy": true
   }
 ];
+ for(const model of models)model.transparent={"/assets/motorcycles/kymco-dollar-125-2026.png":true,"/assets/motorcycles/kymco-dollar-125.png":true,"/assets/motorcycles/kymco-dollar-150.png":true,"/assets/motorcycles/kymco-dollar2026.png":true,"/assets/motorcycles/kymco-freeway.png":true,"/assets/motorcycles/kymco-g7.png":true,"/assets/motorcycles/kymco-genie_led_star.png":true,"/assets/motorcycles/kymco-genie_star.png":true,"/assets/motorcycles/kymco-goodway-125.png":true,"/assets/motorcycles/kymco-gp-125-2018.png":true,"/assets/motorcycles/kymco-gp-125-eco7.png":true,"/assets/motorcycles/kymco-imany110-eco7.png":true,"/assets/motorcycles/kymco-jockey-125-2019.png":true,"/assets/motorcycles/kymco-jockey125-eco7.png":true,"/assets/motorcycles/kymco-k1-125-sport.png":true,"/assets/motorcycles/kymco-k1-sport-150abs.png":true,"/assets/motorcycles/kymco-k1-sport.png":true,"/assets/motorcycles/kymco-k1e.png":true,"/assets/motorcycles/kymco-laddi.png":true,"/assets/motorcycles/kymco-like-125-2018.png":true,"/assets/motorcycles/kymco-like-125-2021.png":true,"/assets/motorcycles/kymco-like-euro-125.png":true,"/assets/motorcycles/kymco-many-110-2017.png":true,"/assets/motorcycles/kymco-many-125-2020.png":true,"/assets/motorcycles/kymco-many-led.png":true,"/assets/motorcycles/kymco-new-famous-125-2021.png":true,"/assets/motorcycles/kymco-racing-s-125-2018.png":true,"/assets/motorcycles/kymco-rcs-moto-150.png":true,"/assets/motorcycles/kymco-rts-r-125-2026.png":true,"/assets/motorcycles/kymco-rts-r-135-2026.png":true,"/assets/motorcycles/kymco-rts-r-165-2026.png":true,"/assets/motorcycles/kymco-superjockey-150-eco7.png":true,"/assets/motorcycles/kymco-vjr-125-2017.png":true,"/assets/motorcycles/kymco-vjr-125-2022.png":true,"/assets/motorcycles/kymco-x-town-st250-new.png":true,"/assets/motorcycles/kymco-x-town-st250.png":true,"/assets/motorcycles/kymco-yogurt-slim-125.png":true,"/assets/motorcycles/sym-2022duke125.webp":true,"/assets/motorcycles/sym-4mica125.webp":true,"/assets/motorcycles/sym-4mica150.webp":true,"/assets/motorcycles/sym-all-new-duke-2017.jpg":false,"/assets/motorcycles/sym-clbcu.webp":true,"/assets/motorcycles/sym-drgbt-2019.jpeg":false,"/assets/motorcycles/sym-drgbt2.webp":true,"/assets/motorcycles/sym-duke-cbs-2022-reference.jpeg":false,"/assets/motorcycles/sym-duke125.webp":true,"/assets/motorcycles/sym-fiddle-125-2020.jpeg":false,"/assets/motorcycles/sym-fiddle-dx-2021.jpeg":false,"/assets/motorcycles/sym-fiddle-dx.webp":true,"/assets/motorcycles/sym-fiddle-lt-2020.jpeg":false,"/assets/motorcycles/sym-fiddle-lt.webp":true,"/assets/motorcycles/sym-fiddle125.webp":true,"/assets/motorcycles/sym-jet-s-2015.jpg":false,"/assets/motorcycles/sym-jet-sl-plus-2024.png":false,"/assets/motorcycles/sym-jet-sr-2020.jpeg":false,"/assets/motorcycles/sym-jet-sr.webp":true,"/assets/motorcycles/sym-jetsl125.webp":true,"/assets/motorcycles/sym-jetsl158.webp":true,"/assets/motorcycles/sym-krnbt.webp":true,"/assets/motorcycles/sym-legend.webp":true,"/assets/motorcycles/sym-mmbcu.webp":false,"/assets/motorcycles/sym-vivo125.webp":true,"/assets/motorcycles/sym-wolf.webp":true,"/assets/motorcycles/sym-woo-115.webp":true,"/assets/motorcycles/sym-z1-attila-2017-reference.jpg":false,"/assets/motorcycles/sym-z1-attila.webp":true,"/assets/motorcycles/yamaha-axisz-2020.png":true,"/assets/motorcycles/yamaha-cygnus-2017-g4.jpg":false,"/assets/motorcycles/yamaha-cygnus-2018-g5-abs.jpeg":false,"/assets/motorcycles/yamaha-cygnus-2023.jpg":false,"/assets/motorcycles/yamaha-cygnus-wgp-2022.jpg":false,"/assets/motorcycles/yamaha-force-2021.png":true,"/assets/motorcycles/yamaha-limi-2020.png":true,"/assets/motorcycles/yamaha-motor_augur.png":true,"/assets/motorcycles/yamaha-motor_axisz.png":true,"/assets/motorcycles/yamaha-motor_bws.png":true,"/assets/motorcycles/yamaha-motor_cygnus_x.png":true,"/assets/motorcycles/yamaha-motor_cygnus_xr.png":true,"/assets/motorcycles/yamaha-motor_force20.png":true,"/assets/motorcycles/yamaha-motor_jog.png":true,"/assets/motorcycles/yamaha-motor_limi.png":true,"/assets/motorcycles/yamaha-motor_mt15.png":true,"/assets/motorcycles/yamaha-motor_nmax.png":true,"/assets/motorcycles/yamaha-motor_r15.png":true,"/assets/motorcycles/yamaha-motor_rsneo.png":true,"/assets/motorcycles/yamaha-motor_vinoora.png":true,"/assets/motorcycles/yamaha-motor_xsr155.png":true,"/assets/motorcycles/yamaha-nmax-2020.png":true,"/assets/motorcycles/yamaha-r15-2025-left.png":true,"/assets/motorcycles/yamaha-r15m-2026-left.png":true,"/assets/motorcycles/yamaha-rsneo-2021.png":true}[model.image]||false;
  root.MotorcycleCatalog=Object.freeze({brands:Object.freeze(['Yamaha','KYMCO','SYM']),models:Object.freeze(models.map(Object.freeze))});
 })(typeof window==='undefined'?globalThis:window);
