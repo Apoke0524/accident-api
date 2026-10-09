@@ -104,6 +104,13 @@
             <p class="profile-privacy">只供你的帳號使用，不會顯示在公開通報上。</p><p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
         </form><button id="moderationBtn" type="button" hidden>管理通報</button><div class="account-footer"><span>Email 驗證與密碼重設尚未開放</span><button id="logoutBtn" type="button">登出</button></div>
     </dialog>
+    <dialog id="generationDialog" class="map-dialog" aria-labelledby="generationTitle" aria-describedby="generationHint">
+        <button id="generationCancel" type="button" class="dialog-close" aria-label="返回帳號設定">×</button>
+        <p class="dialog-kicker">確認你的機車</p><h2 id="generationTitle"></h2>
+        <p id="generationHint"></p>
+        <form id="generationForm"><div class="generation-scroll"><fieldset id="generationChoices" aria-label="車款世代"></fieldset></div><p class="generation-footnote">年份與照片僅供辨認；車齡可能與出廠年份不同。</p><button id="generationConfirm" type="submit" class="auth-primary">確認並繼續儲存</button></form>
+        <button id="generationLater" type="button" class="generation-later">不確定，稍後設定</button>
+    </dialog>
     <dialog id="moderationDialog" class="map-dialog" aria-labelledby="moderationTitle">
         <div class="dialog-heading"><div><p class="dialog-kicker">授權管理</p><h2 id="moderationTitle">通報管理</h2></div><button type="button" class="dialog-close" data-close-dialog="moderationDialog" aria-label="關閉通報管理">×</button></div>
         <p class="legend-note">下架會保留紀錄與照片；恢復後重新計算已解決票數。</p>
@@ -255,6 +262,8 @@
     <script src="JS/splashScreen.js"></script>
     <script src="JS/auth.js"></script>
     <script src="JS/motorcycleCatalog.js"></script>
+    <script src="JS/motorcycleGenerations.js"></script>
+    <script src="JS/motorcycleGenerationPicker.js"></script>
     <script src="JS/bikePreferences.js"></script>
     <script src="JS/avatarProcessing.js"></script>
     <script src="JS/account.js"></script>

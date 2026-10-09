@@ -1,0 +1,531 @@
+{
+  "checkedAt": "2026-10-09",
+  "status": "local-review-not-published",
+  "records": [
+    {
+      "brand": "Yamaha",
+      "label": "第4代（2017年式／D68AC1）",
+      "sourcePage": "https://www.supermoto8.com/articles/1206",
+      "imageURL": "https://img.supermoto8.com/images/data/CygnusX-D68AC1-big.jpg",
+      "sha256": "39c961598a5ae335c77cd5656d4d5f4ba4973e29ab64d9a79928d2d005802312",
+      "previewSha256": "39c961598a5ae335c77cd5656d4d5f4ba4973e29ab64d9a79928d2d005802312",
+      "preview": "images/yamaha-g4-2017-yamaha-d68ac1.jpg",
+      "status": "角度／車款已複核；媒體或賣場來源",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Supermoto8 媒體頁標示資料來源為山葉機車；此處是媒體主機上的鏡像圖檔，版權/再利用許可未確認，非開放授權；不可稱已獲官方授權。",
+      "evidence": [
+        "https://www.supermoto8.com/articles/1206 — 2017-03-02 新色報導列出 CYGNUS-X 顏色，並明載資料來源為山葉機車；圖檔名含 D68AC1 車色碼。",
+        "https://forum.jorsindo.com/thread-2509894-1-1.html — 2015 New Cygnus (四代勁戰) 文獻，作者來源標示台灣山葉編輯部，內文記為2015推出第四代；該代後續於2017仍以 CYGNUS-X 名義推出新色。",
+        "https://forum.jorsindo.com/thread-2530091-1-3.html — 2018-07-04 報導 2018 NEW Cygnus-X ABS 改款；第四代2015車型到2018改款間的2017新色圖可歸入第四代。"
+      ],
+      "notes": "在地色碼為 D68AC1（運動風深藍深灰）；完整原廠廣告車圖，右上角含 CYGNUS-X 品牌字樣。原檔已用 view_image 確認；未裁切、去背、翻轉、改色或生成。"
+    },
+    {
+      "brand": "Yamaha",
+      "label": "第5代（2018 ABS版）",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/yamaha-cygnus-x%28new%29-2018-125-fi-abs%E7%89%88/photo",
+      "imageURL": "https://autos.yahoo.com.tw//p/r/w880/bike-trim/July2018/6702d537278d0928d574dbeb145d7a98.jpeg",
+      "sha256": "5561e4816cd76a18f02ae3435524074b2c3c09be2d11e4fe58459099dc28af1b",
+      "previewSha256": "5561e4816cd76a18f02ae3435524074b2c3c09be2d11e4fe58459099dc28af1b",
+      "preview": "images/yamaha-g5-2018-yahoo-auto-abs-1.jpeg",
+      "status": "角度／車款已複核；媒體或賣場來源",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Yahoo Autos hosted photo; no explicit photographer/license notice found. Rights status unconfirmed, no open license; do not present as Yamaha-authorized reuse.",
+      "evidence": [
+        "https://autos.yahoo.com.tw/new-bikes/trim/yamaha-cygnus-x%28new%29-2018-125-fi-abs%E7%89%88/photo — 圖庫頁標示車型為2018 Yamaha Cygnus-X(NEW) 125 FI ABS版；這是頁面第1/10張完整車圖。",
+        "https://www.yamaha-motor.com.tw/accerssie/product/B2J-QF782-00 — Yamaha Taiwan 原廠配件頁明確列 CYGNUS-X 2018–2019年式與 B2J 生產形式。",
+        "https://forum.jorsindo.com/thread-2530091-1-3.html — 2018-07-04 發表報導標題及內文稱為五代勁戰 ABS版。"
+      ],
+      "notes": "Yahoo 汽車機車的2018 ABS車款圖庫首張；完整一車、車身完整可辨，880x495。以2018 ABS車型及2018改款報導確認世代，不用六代代替。原檔已用 view_image 確認；未裁切、去背、翻轉、改色或生成。"
+    },
+    {
+      "brand": "Yamaha",
+      "label": "第5代（2018雙碟版，紅色備選）",
+      "sourcePage": "https://tw.buy.yahoo.com/gdsale/YAMAHA-%E5%B1%B1%E8%91%89%E6%A9%9F%E8%BB%8A-5%E4%BB%A3%E6%96%B0%E5%8B%81%E6%88%B0CygnusX-7842144.html",
+      "imageURL": "https://img.yec.tw/zp/MerchandiseImages/8A8627CDBA-SP-5940047.jpg",
+      "sha256": "0d54418bf6c381662f3c7da3c8a98d8b7234f700224b19a0cf42a714c8149bbf",
+      "previewSha256": "0d54418bf6c381662f3c7da3c8a98d8b7234f700224b19a0cf42a714c8149bbf",
+      "preview": "images/yamaha-g5-yahoo-2018-red.jpg",
+      "status": "角度／車款已複核；媒體或賣場來源",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Marketplace listing image; copyright/reuse permission unconfirmed, no open license. The page labels the model but does not establish photo licensing.",
+      "evidence": [
+        "https://tw.buy.yahoo.com/gdsale/YAMAHA-%E5%B1%B1%E8%91%89%E6%A9%9F%E8%BB%8A-5%E4%BB%A3%E6%96%B0%E5%8B%81%E6%88%B0CygnusX-7842144.html — 商品頁標題明載5代、2018與雙碟版；商品圖片即此完整紅色車圖。",
+        "https://www.yamaha-motor.com.tw/accerssie/product/B2J-QF782-00 — 原廠配件頁列 2018–2019年式 CYGNUS-X。",
+        "https://forum.jorsindo.com/thread-2530091-1-3.html — 2018-07-04 發表報導辨識為五代勁戰 ABS改款。"
+      ],
+      "notes": "Yahoo購物中心商品圖，右上帶 CYGNUS X 字樣；視覺角度與白底合格，但頁面由賣場標籤證明代數，作為備選候選，優先考慮Yahoo Autos 2018 ABS圖庫原圖。原檔已用 view_image 確認；未裁切、去背、翻轉、改色或生成。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "Racing S 125（2018 型錄，六期版本）",
+      "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/125/RacingS125-2017/racing-s.pdf",
+      "imageURL": "https://www.kymco.com.tw/storage/app/media/Motors/125/RacingS125-2017/racing-s.pdf",
+      "sha256": "b78c4dc66bb8587a5dd46e17ad37df895b3ff17e3f3cf6f0cd483342381b4619",
+      "previewSha256": "f16a9829b25cde0fb880837a245966a7ff176a5b41dc28b76ecd1f2f07e2557c",
+      "preview": "images/kymco-racing-s-125-2018-catalogue_p1_img16_b78c4dc6.png",
+      "status": "角度／車款已複核；官方型錄",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方型錄頁尾標示 2018 年 1 月印製；型錄展示 Racing S 125 六期版本。",
+      "notes": "光陽官方型錄 p.1，有完整單車版本，頁尾標示 2018 年 1 月印製；六期是排放版本標示，不代表第六代。此 p1_img16 車頭朝畫面左，完整；JP2 原始內嵌圖串流，未轉碼。先前朝右的 p1_img12 和裁切 p1_img13 排除。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "VJR 125 4V TCS（2022 型錄）",
+      "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/125/VJR125-2022/20220517.pdf",
+      "imageURL": "https://www.kymco.com.tw/storage/app/media/Motors/125/VJR125-2022/20220517.pdf",
+      "sha256": "b3864e9c1263c9c671074adab4176882934f057575870b1df144c7901007c7b9",
+      "previewSha256": "9f7354ae7b4ee2f99062611fc336c1eec143da590f0673188621948d0ddc24b2",
+      "preview": "images/kymco-vjr-125-2022_p1_img10_b3864e9c.png",
+      "status": "次選：車尾貼邊，暫不套用",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方產品型錄標示 VJR 125 4V TCS／2022 產品版本。",
+      "notes": "光陽官方 2022 型錄 p.1；p1_img10 藍色版本車頭朝畫面左，車尾及後輪均在圖框內。JP2 原始內嵌圖串流，未轉碼；先前 p1_img12 朝左但尾端過界，排除。 Sol複核：車尾牌架靠近右邊界、車鏡靠近上緣，列次選；圖中車輛主體完整。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "Many 125（2020 型錄版本）",
+      "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/125/Many125-LED/20200305.pdf",
+      "imageURL": "https://www.kymco.com.tw/storage/app/media/Motors/125/Many125-LED/20200305.pdf",
+      "sha256": "a8333d00d6c0df626bddccc622d385a34513099a4de1a06aec55d216529b8b69",
+      "previewSha256": "5b651a4c011f7289868a60a05b235cbb4f12814682d8bf58a91cbf06be49a2be",
+      "preview": "images/kymco-many-125-2020_p2_img2_a8333d00.png",
+      "status": "角度／車款已複核；官方型錄",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方型錄封面/頁尾標示 New Many 125，2020 年 3 月印製。",
+      "notes": "官方型錄 2020-03；沒有足夠證據標代數。 圖片為官方型錄內嵌影像串流抽取，JP2 原始 bytes 保持不變；imageURL 指向含該影像的官方 PDF，並非獨立圖片 URL。顏色款式以型錄可見版本為準。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "GP 125（2018 型錄版本）",
+      "sourcePage": "https://kymco.com.tw/storage/app/media/Motors/125/GP125-2017/gp125_2018_dm.pdf",
+      "imageURL": "https://kymco.com.tw/storage/app/media/Motors/125/GP125-2017/gp125_2018_dm.pdf",
+      "sha256": "53953488c613b1aedf6f4f4619b62fb97bcb53121c0e990c5a062defb00f55a0",
+      "previewSha256": "c5d57e54313490f81dfe729e311f02281d66bb2312e80d79925f6eb45b6f2f47",
+      "preview": "images/kymco-gp-125-2018_p1_img20_53953488.png",
+      "status": "角度／車款已複核；官方型錄",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方型錄標示 PDBR2018 APR-GP125，2018 年 4 月印製。",
+      "notes": "官方型錄 2018-04；沒有足夠證據標代數。 圖片為官方型錄內嵌影像串流抽取，JP2 原始 bytes 保持不變；imageURL 指向含該影像的官方 PDF，並非獨立圖片 URL。顏色款式以型錄可見版本為準。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "LIKE 125（2021 型錄版本）",
+      "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/7th/125/LIKE125/20211001.pdf",
+      "imageURL": "https://www.kymco.com.tw/storage/app/media/Motors/7th/125/LIKE125/20211001.pdf",
+      "sha256": "fb3bfe389db0a4662eb0e318d4d2259c3e4a46aaf1a4a75dd5bab7b39bd29d90",
+      "previewSha256": "53e4e3cb75df10aacc040da0b44f31db9009ada0f6b74f9881db6c79e18487a2",
+      "preview": "images/kymco-like-125-2021_p1_img17_fb3bfe38.png",
+      "status": "次選：車尾貼邊，暫不套用",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方 LIKE 125 型錄，封底標示 PDBR2021 OCT / 2021年10月印製；同型錄列六期、七期與 ABS 版本。",
+      "notes": "官方型錄列 LIKE 125；封底標示 2021-10。型錄內嵌圖為棕色版本，未將其硬對應至未核實的排放版本。 原始 JP2 內嵌影像串流逐 byte 保存，未轉碼/翻轉/裁切/改色。imageURL 是包含該影像的官方 PDF，不是獨立素材 URL。 Sol複核：可辨識完整，但尾端貼近畫布右邊，列次選。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "新名流 125（2021 型錄版本）",
+      "sourcePage": "https://kymco.com.tw/storage/app/media/Motors/7th/125/FAMOUS-125/20210610.pdf",
+      "imageURL": "https://kymco.com.tw/storage/app/media/Motors/7th/125/FAMOUS-125/20210610.pdf",
+      "sha256": "d2ce196aac39506f20a69f0639c8794d309c30c7004b8e386d691102d9c5a949",
+      "previewSha256": "7d8cc9966258b8a59c11fc61f07be839b8cc371224ab570aff3aaade052ddcee",
+      "preview": "images/kymco-new-famous-125-2021_p1_img11_d2ce196a.png",
+      "status": "角度／車款已複核；官方型錄",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方型錄標示新名流125，PDBR2021 JUN；型錄頁面分列六期、七期、ABS版。",
+      "notes": "官方型錄 p.1 明列新名流125 六期/七期/ABS版本；抽出的藍色cutout未硬對應特定排放子版。 原始 JP2 內嵌影像串流逐 byte 保存，未轉碼/翻轉/裁切/改色。imageURL 是包含該影像的官方 PDF，不是獨立素材 URL。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "金牌 125（2019 六期型錄版本）",
+      "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/125/JOCKEY-125-2018/1025.pdf",
+      "imageURL": "https://www.kymco.com.tw/storage/app/media/Motors/125/JOCKEY-125-2018/1025.pdf",
+      "sha256": "870e68fdc24adbdac1b0b8c83036d1e86a0500a8836378ca737f52aef2a15783",
+      "previewSha256": "f7c93732f316c68a18f03f863f07bc3e797e61c019e2f5129484d93227a01628",
+      "preview": "images/kymco-jockey-125-2019_p1_img19_870e68fd.png",
+      "status": "角度／車款已複核；官方型錄",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方型錄 p.1 明列金牌125 (SJ25QD)／超級金牌150 (SJ30GC)，頁尾標示 2019 年 10 月印製、六期。",
+      "notes": "該 p.1 內嵌紅色單車cutout來自金牌125組；完整左前向，圖中有金牌125車尾標識。 原始 JP2 內嵌影像串流逐 byte 保存，未轉碼/翻轉/裁切/改色。imageURL 是包含該影像的官方 PDF，不是獨立素材 URL。"
+    },
+    {
+      "brand": "KYMCO",
+      "label": "NEW Many 110（2017 型錄版本）",
+      "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/110/Many110%202017/20170719_NEW-Many.pdf",
+      "imageURL": "https://www.kymco.com.tw/storage/app/media/Motors/110/Many110%202017/20170719_NEW-Many.pdf",
+      "sha256": "7d14da7bba5a73361e3192388f6010ea6d96f8e7663e0faff067116b9952bb91",
+      "previewSha256": "b34ba59335a1a6e9022ec410beb9800cf100a13dcb9d74a882d3011d3583dfc5",
+      "preview": "images/kymco-many-110-2017_p1_img21_7d14da7b.png",
+      "status": "角度／車款已複核；官方型錄",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "官方來源；著作權及再利用授權未確認，供研究候選，不能推定可發布。",
+      "evidence": "光陽官方型錄頁尾為 PDBR2017 JUL-NEW MANY110，2017年7月印製。",
+      "notes": "官方 2017 NEW Many 110 型錄的綠色單車cutout；車頭/尾、兩輪與後架完整留在畫布內。原始 JP2 嵌入串流逐 byte 保存，未轉碼、翻轉、裁切或改色。imageURL 指向包含影像的官方 PDF。"
+    },
+    {
+      "brand": "SYM",
+      "label": "MMBCU · Mamba Green V963 current official color image",
+      "sourcePage": "https://tw.sym-global.com/mmbcu",
+      "imageURL": "https://tw.sym-global.com/storage/system/product/150cc-250cc/MMBCU/2026Data/color/0804-color/V963.webp",
+      "sha256": "cc576e9fa3534ad9dc316a160d537d68a7fa3dabafa540971e2d8dde9ad199ea",
+      "previewSha256": "cc576e9fa3534ad9dc316a160d537d68a7fa3dabafa540971e2d8dde9ad199ea",
+      "preview": "images/sym-mmbcu-official-V963.webp",
+      "status": "現售官方圖；2026 配色",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Official current 2026 image only; do not relabel it as a 2022 image. SYM copyright; public availability is not an open license.",
+      "evidence": "2026 current page image; official history lists MMBCU launch in 2022 and catalog printed 2022-08; no numbered generation",
+      "notes": "完整單車；原生方向；左前約45度；白底；1280x1280"
+    },
+    {
+      "brand": "SYM",
+      "label": "DRG BT · 2019 DRG BT 158 ABS black",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-drg-2019-160-abs/photo",
+      "imageURL": "https://autos.yahoo.com.tw//p/r/w880/bike-trim/October2019/50942fb8cae54a17efba66d190df9826.jpeg",
+      "sha256": "80902e334566ef33635fd3ce117e57445788909fa8c1da7048f62624897c4557",
+      "previewSha256": "80902e334566ef33635fd3ce117e57445788909fa8c1da7048f62624897c4557",
+      "preview": "images/sym-drgbt-2019-yahoo-candidate.jpeg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only, not approved for reuse.",
+      "evidence": "Yahoo Motors page title identifies 2019 trim; SYM history lists DRG BT launched in 2019",
+      "notes": "完整單車；原生方向；左前約45度；白底；880x495"
+    },
+    {
+      "brand": "SYM",
+      "label": "JET S · 2015 JET S 125",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-jet-2015-s-125/photo",
+      "imageURL": "https://autos.yahoo.com.tw//y/r/w880/iw/MMT/bike/1d3aff23a44b469c7e4d56d612e54b67_1200.jpg",
+      "sha256": "436b41e5c37af87d81ec8aa015195960d25b5c6511b8b5a7336042199fa82bdc",
+      "previewSha256": "436b41e5c37af87d81ec8aa015195960d25b5c6511b8b5a7336042199fa82bdc",
+      "preview": "images/sym-jets-2015-yahoo-candidate.jpg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only, not approved for reuse.",
+      "evidence": "Yahoo Motors page title identifies 2015 trim; Sanyang official English news says introduced July 12, 2015; no numbered generation claimed",
+      "notes": "完整單車；原生方向；左前約45度；白底"
+    },
+    {
+      "brand": "SYM",
+      "label": "JET SR · 2020 JET SR 125 ABS",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-jet-2020-sr-125-abs/video",
+      "imageURL": "https://autos.yahoo.com.tw/p/r/w1200/bike-trim/March2020/3ccc18a2d833a8d5c9f771a56b2c531d.jpeg",
+      "sha256": "d60ee6cf132bf4569fc854f2c1bcf45c4043b4402603c3f1f14c06d5e21f8741",
+      "previewSha256": "d60ee6cf132bf4569fc854f2c1bcf45c4043b4402603c3f1f14c06d5e21f8741",
+      "preview": "images/sym-jetsr-2020-yahoo-candidate.jpeg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only. Official 2021 catalog is a composite spread, not an isolated raw photo.",
+      "evidence": "Yahoo Motors trim page identifies 2020; official 2020 JET event confirms JET SR existed but does not establish first-launch year; no generation count claimed",
+      "notes": "完整單車；原生方向；左前約45度；白底；1200x675"
+    },
+    {
+      "brand": "SYM",
+      "label": "JET SL+ 158 · 2024 JET SL+ 158 TCS",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-jet-2024-sl%EF%BC%8B158-abs",
+      "imageURL": "https://autos.yahoo.com.tw/p/r/w1200/bike-trim/January2024/47988985251be52be7ccb075b04d6bcb.png",
+      "sha256": "a7b058ef0f8fe075065bc8eeec11613d49ce7bcc95af7d904b9e3ef5bd65bc9c",
+      "previewSha256": "a7b058ef0f8fe075065bc8eeec11613d49ce7bcc95af7d904b9e3ef5bd65bc9c",
+      "preview": "images/sym-jetslplus-2024-yahoo-candidate.png",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only, not approved for reuse.",
+      "evidence": "Yahoo Motors page title identifies 2024 trim; SYM official history lists JET SL+ 158 launch in 2024; no numbered generation",
+      "notes": "完整單車；原生方向；左前約45度；白底"
+    },
+    {
+      "brand": "SYM",
+      "label": "Fiddle 125 · 2020 Fiddle 125 ABS original exterior",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-fiddle-2020-125-abs/photo",
+      "imageURL": "https://autos.yahoo.com.tw//p/r/w880/bike-trim/August2020/ba80276e4d5f9fb4b3f6a0c17fb6684c.jpeg",
+      "sha256": "c6a6b1fd9d040dd23fa55221219c540ed2c3814e41e05bb320af98df3ce7fc40",
+      "previewSha256": "c6a6b1fd9d040dd23fa55221219c540ed2c3814e41e05bb320af98df3ce7fc40",
+      "preview": "images/sym-fiddle125-2020-yahoo-model-candidate.jpeg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only. Distinct from current 2026 page image.",
+      "evidence": "Yahoo Motors page title identifies 2020 trim; SYM official history lists Fiddle 125 launch in 2020",
+      "notes": "完整單車；原生方向；左前約45度；白底；880x495"
+    },
+    {
+      "brand": "SYM",
+      "label": "Fiddle LT · 2020 Fiddle LT ABS",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-fiddle-2020-lt-abs",
+      "imageURL": "https://autos.yahoo.com.tw//p/r/w1200/bike-trim/May2020/7f55fcb21454f2c275bf027c824c0217.jpeg",
+      "sha256": "fb87cb6f749c56614d360c58a55f522ae6de4ca71358ad0e2777960ad715ae14",
+      "previewSha256": "fb87cb6f749c56614d360c58a55f522ae6de4ca71358ad0e2777960ad715ae14",
+      "preview": "images/sym-fiddle-lt-2020-yahoo-candidate.jpeg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only.",
+      "evidence": "Yahoo Motors page title identifies 2020 trim; SYM official history lists Fiddle LT launch in 2020",
+      "notes": "完整單車；原生方向；左前約45度；白底；1200x675"
+    },
+    {
+      "brand": "SYM",
+      "label": "Fiddle DX · 2021 Fiddle DX CBS",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-fiddle-2021-dx-cbs",
+      "imageURL": "https://autos.yahoo.com.tw//p/r/w1200/bike-trim/January2021/45303adbdc271edc3aaefd440089db31.jpeg",
+      "sha256": "1aa792154ce911aa511d79ac17e7e6605de74268ce6cf447bab1a74e3e1d8f98",
+      "previewSha256": "1aa792154ce911aa511d79ac17e7e6605de74268ce6cf447bab1a74e3e1d8f98",
+      "preview": "images/sym-fiddle-dx-2021-yahoo-candidate.jpeg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only.",
+      "evidence": "Yahoo Motors page title identifies 2021 CBS trim; SYM official history lists Fiddle DX launch in 2021",
+      "notes": "完整單車；原生方向；左前約45度；白底；1200x675"
+    },
+    {
+      "brand": "SYM",
+      "label": "迪爵 125 · 2017 Duke 125 drum-brake trim",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-%E8%BF%AA%E7%88%B5duke-2017-125%E9%BC%93%E7%85%9E%E7%89%88",
+      "imageURL": "https://autos.yahoo.com.tw//y/r/w1200/iw/MMT/bike/5d67c222c163481237da68bbaa201e9f_1200.jpg",
+      "sha256": "3733bd73fd9f8b19e1a3b8e5d5d09ea5dee88338307a03c75971d070fee2a500",
+      "previewSha256": "3733bd73fd9f8b19e1a3b8e5d5d09ea5dee88338307a03c75971d070fee2a500",
+      "preview": "images/sym-duke-2017-yahoo-candidate.jpg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only.",
+      "evidence": "Yahoo Motors trim page title identifies 2017; SYM history lists 全新迪爵125 launch in 2017; this is a page-year/variant label, not a numbered generation claim",
+      "notes": "完整單車；原生方向；左前約45度；白底"
+    },
+    {
+      "brand": "SYM",
+      "label": "迪爵 125 · 2022 CBS 年款（Yahoo 標示）",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-%E8%BF%AA%E7%88%B5duke-2022-125-cbs/photo",
+      "imageURL": "https://autos.yahoo.com.tw//p/r/w880/bike-trim/May2021/433d00a0ffea5242aaed5ca3b67df1fc.jpeg",
+      "sha256": "01e078bec579caa9c203910e667bc8ae57c07fca4a6ad90d28aeb3d59bd2a6ca",
+      "previewSha256": "01e078bec579caa9c203910e667bc8ae57c07fca4a6ad90d28aeb3d59bd2a6ca",
+      "preview": "images/sym-duke-2022-yahoo-candidate.jpeg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only. Visual identity matches older 迪爵 exterior; do not use as evidence for the 2022 全新迪爵 new design or generation mapping. Do not use May2021 image URL path as model-year evidence.",
+      "evidence": "Yahoo Motors page title identifies 2022 CBS year/version. This candidate visually matches the older 迪爵 family exterior; official history is background only and no mapping to 2022 全新迪爵/new-design lineage is established. Raw URL path contains May2021 and is not used as year evidence.",
+      "notes": "完整單車；原生方向；左前約45度；白底；880x495"
+    },
+    {
+      "brand": "SYM",
+      "label": "Z1 attila · 2017 Z1 attila listing",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/model/sym-z1-attila-2017",
+      "imageURL": "https://autos.yahoo.com.tw//y/r/w880/iw/MMT/bike/d6084df235b175f3ed930486faea5517_1200.jpg",
+      "sha256": "02087c28aa4359fb3f281c821895dbbf52668b7c4b4899a75cc4727bbb76499d",
+      "previewSha256": "02087c28aa4359fb3f281c821895dbbf52668b7c4b4899a75cc4727bbb76499d",
+      "preview": "images/sym-z1-attila-2017-yahoo-candidate.jpg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only. Year is the Yahoo listing label, not a verified launch year.",
+      "evidence": "Yahoo Motors model page title identifies 2017; official SYM history records sixth-stage emissions compliance in 2017 only, not first-launch year or generation count",
+      "notes": "完整單車；原生方向；左前約45度；白底"
+    },
+    {
+      "brand": "SYM",
+      "label": "Woo 100 · 2016 Woo 100 white",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-woo-2016-100/photo",
+      "imageURL": "https://autos.yahoo.com.tw//y/r/w880/iw/MMT/bike/9aec21b305ece67d6e560e6c259a565a_1200.jpg",
+      "sha256": "8267dd28dbdcb5f793b49aa6bfe0d02ac6f7c2b402e3c3a10695de4539db7c80",
+      "previewSha256": "8267dd28dbdcb5f793b49aa6bfe0d02ac6f7c2b402e3c3a10695de4539db7c80",
+      "preview": "images/sym-woo100-2016-yahoo-candidate-1.jpg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only.",
+      "evidence": "Yahoo Motors trim title identifies 2016; SYM official history lists Woo 100 in 2016",
+      "notes": "完整單車；原生方向；左前約45度；白底"
+    },
+    {
+      "brand": "SYM",
+      "label": "Woo 100 · 2016 Woo 100 black",
+      "sourcePage": "https://autos.yahoo.com.tw/new-bikes/trim/sym-woo-2016-100/photo",
+      "imageURL": "https://autos.yahoo.com.tw//y/r/w880/iw/MMT/bike/f50914e56ea8a2aab102b9f3c762f522_1200.jpg",
+      "sha256": "06637313010bd0e705714174323c3108299fca46d20ca02728fd5c7f94583384",
+      "previewSha256": "06637313010bd0e705714174323c3108299fca46d20ca02728fd5c7f94583384",
+      "preview": "images/sym-woo100-2016-yahoo-candidate-3.jpg",
+      "status": "角度／車款已複核；Yahoo 年款候選",
+      "reviewer": "Sol",
+      "reviewedAt": "2026-10-09",
+      "rights": "Third-party Yahoo Motors image; rights unconfirmed; candidate only.",
+      "evidence": "Yahoo Motors trim title identifies 2016; SYM official history lists Woo 100 in 2016",
+      "notes": "完整單車；原生方向；左前約45度；白底"
+    }
+  ],
+  "coverage": {
+    "KYMCO": {
+      "accepted": 6,
+      "secondary": 2,
+      "existingCatalogImages": 27
+    },
+    "SYM": {
+      "newCandidates": 13,
+      "existingCatalogImages": 18,
+      "existingLeftFront": 16
+    },
+    "Yamaha": {
+      "generation4And5Candidates": 3
+    }
+  },
+  "limitations": [
+    "原圖保留、未翻轉／裁切／生成。KYMCO JP2 原件仍在 research，圖庫展示白底 PNG 檢視副本。",
+    "年份是型錄印製年或來源頁年款；六期／七期是排放期別，不當作世代。",
+    "官方公開圖片不等於開源授權；Yahoo／媒體來源另有權利待確認，不能宣稱已获官方再利用許可。",
+    "勁戰第4／5代為台灣市場俗稱，照片可辨認；不將車齡推估當作已證實的製造年份。"
+  ],
+  "missing": {
+    "KYMCO": [
+      {
+        "brand": "KYMCO",
+        "family": "G6",
+        "label": "G6 150 Brembo（2016–2017 型錄版本）",
+        "yearGeneration": {
+          "year": "2016–2017",
+          "generation": null
+        },
+        "sourceEvidence": "已檢視官方 2016-08、2016-11、2017-12 型錄。",
+        "sourcePage": [
+          "https://www.kymco.com.tw/storage/app/media/Motors/150/G6150/20160830.pdf",
+          "https://www.kymco.com.tw/storage/app/media/Motors/150/G6150/2016111802.pdf",
+          "https://kymco.com.tw/storage/app/media/Motors/150/G6-150-2017/g6-150.pdf"
+        ],
+        "reason": "型錄內可分離單車 cutout 均朝畫面右；存在的側面圖亦朝右。依要求不鏡像，無合格左前圖。",
+        "usableLeftFront": false
+      },
+      {
+        "brand": "KYMCO",
+        "family": "Racing King",
+        "label": "Racing King 180（2018 型錄）",
+        "yearGeneration": {
+          "year": 2018,
+          "generation": null
+        },
+        "sourceEvidence": "光陽官方 Racing King 180 型錄；官方手冊辨識 Racing King 150/180 版本。",
+        "sourcePage": [
+          "https://www.kymco.com.tw/storage/app/media/Motors/180/Racing%20King-180-2018/racing-king180.pdf",
+          "https://www.kymco.com.tw/storage/app/media/_manuals/20170901_40_173CDBEE.pdf"
+        ],
+        "reason": "2018 型錄分離 cutout 為朝畫面右的方向；未作鏡像。手冊頁面僅作型式證據，未納入複合頁面影像。",
+        "usableLeftFront": false
+      },
+      {
+        "brand": "KYMCO",
+        "family": "Racing",
+        "label": "舊款 Racing 150（Racing S 前身）",
+        "yearGeneration": {
+          "year": "不確定",
+          "generation": null
+        },
+        "sourceEvidence": "官方光陽頁面/型錄搜尋中未找到可核實且符合左前完整角度的舊 Racing 150 圖片；不以 Racing S 代替。",
+        "sourcePage": "https://www.kymco.com.tw/"
+      },
+      {
+        "brand": "KYMCO",
+        "family": "豪邁",
+        "label": "舊款豪邁／豪邁奔騰（2025 新豪邁之前）",
+        "yearGeneration": {
+          "year": "不確定",
+          "generation": null
+        },
+        "sourceEvidence": "找到官方 2025 新豪邁 125 型錄，但未找到符合條件的舊款獨立影像；不以 2025 新款冒充舊款。",
+        "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/7th/125/freeway-mmc/freeway20251009.pdf"
+      },
+      {
+        "brand": "KYMCO",
+        "family": "LIKE",
+        "label": "LIKE 125（2017 型錄版）",
+        "yearGeneration": {
+          "year": 2017,
+          "generation": null
+        },
+        "sourceEvidence": "官方 2017 LIKE 125 型錄已檢視。",
+        "sourcePage": "https://www.kymco.com.tw/storage/app/media/Motors/125/Like125/20171012.pdf",
+        "reason": "該型錄主要是整頁版面圖，沒有可獨立使用且角度合格的完整單車原始 cutout；2021 版本另有合格候選。",
+        "usableLeftFront": false
+      },
+      {
+        "brand": "KYMCO",
+        "family": "名流",
+        "label": "2021 年以前舊款名流／大地名流",
+        "yearGeneration": {
+          "year": "不確定",
+          "generation": null
+        },
+        "sourceEvidence": "本次找到可核實的新名流 125 2021 型錄；未找到可獨立使用的更舊左前向圖片。不將其當作舊款替代。",
+        "sourcePage": "https://kymco.com.tw/storage/app/media/Motors/7th/125/FAMOUS-125/20210610.pdf",
+        "usableLeftFront": false
+      }
+    ],
+    "SYM": [
+      {
+        "family": "MMBCU",
+        "missing": "Original 2022-era official single-bike left-front image; current official V963 image is 2026 and must not be relabeled as 2022."
+      },
+      {
+        "family": "DRG BT first appearance",
+        "missing": "Official single-bike 2019 image in required angle; SYM 2019 news images reviewed were multi-bike exhibition scenes. Yahoo 2019 candidate exists, rights unconfirmed."
+      },
+      {
+        "family": "JET S / JET SR / JET SL",
+        "missing": "A qualifying official standalone historic photo for JET S 2015, JET SR 2020, and JET SL 2021. Yahoo candidates exist for JET S and SR with rights unconfirmed; reviewed 2021 SL image faces right. Official JET S and JET SR catalogs are composite spreads."
+      },
+      {
+        "family": "Fiddle 125 / LT / DX",
+        "missing": "Official standalone images of 2020 Fiddle 125, 2020 Fiddle LT and 2021 Fiddle DX in left-front angle; Yahoo candidates exist, rights unconfirmed. Current images must not stand in for old exterior."
+      },
+      {
+        "family": "迪爵 / 全新迪爵",
+        "missing": "Official standalone historical 2017/2022 image candidates in left-front angle; Yahoo listings exist, rights unconfirmed. The 2022 page-year must not be treated as first all-new Duke launch, and the May2021 image URL path is not a year source."
+      },
+      {
+        "family": "Z1 attila",
+        "missing": "Official standalone 2017 appearance image; Yahoo 2017 listing candidate exists, rights unconfirmed. Official history statement is emissions compliance only, not model launch or generation."
+      },
+      {
+        "family": "Woo 100",
+        "missing": "Official standalone Woo 100 image; two 2016 Yahoo candidates exist, rights unconfirmed. Woo 115 current asset does not represent Woo 100."
+      },
+      {
+        "family": "野狼 / 野狼傳奇",
+        "missing": "Qualifying left-front full-bike image. Official 2022 catalogs and Yahoo 2022 Wolf / 2014 Legend galleries checked; the reviewed Yahoo gallery shots are side profiles facing right, crops, or closeups."
+      }
+    ],
+    "Yamaha": [
+      {
+        "generation": "4",
+        "label": "第4代（2015初期原廠圖）",
+        "scope": "可直接由Yamaha Taiwan官方主機取得的完整白底左前單車圖",
+        "reason": "舊官網圖片路徑由2017 Mobile01來源頁引用為 https://www.yamaha-motor.com.tw/motor/CygnusX/color/CygnusX-D68AE1-big.jpg；目前直接取回時得到HTML頁而非原圖。找到並保留了山葉來源標註的Supermoto8媒體鏡像候選（上方記錄），權利仍未確認。"
+      },
+      {
+        "generation": "5",
+        "label": "第5代（官方直連白底宣傳圖）",
+        "scope": "Yamaha Taiwan / YMRT 2018–2019官方主機上的完整左前白底圖",
+        "reason": "搜尋到的Yamaha Taiwan 2019新色頁及YMRT資料未提供所需單車白底角度；可用候選目前來自Yahoo Autos圖庫與Yahoo購物商品圖，均未確認再利用授權。"
+      }
+    ]
+  }
+}

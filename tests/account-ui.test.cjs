@@ -1,14 +1,20 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-function setup(){
+function setup(withGenerations=false){
     const elements=new Map(),pending=[];
     const element=()=>({value:'',children:[],handlers:{},append(item){this.children.push(item);},replaceChildren(){this.children=[];},toggleAttribute(name,value){this[name]=value;},removeAttribute(name){delete this[name];},addEventListener(name,fn){this.handlers[name]=fn;},showModal(){this.open=true;},close(){this.open=false;this.handlers.close?.();},reset(){},reportValidity(){return true;}});
     const el=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);};
     const root={document:{getElementById:el,querySelectorAll:()=>[],createElement:element},API_BASE_URL:'https://worker.test',AbortSignal,Blob,URL,
         currentAccount:{id:'first',name:'First',email:'first@example.invalid'},fetch(url,options){return new Promise(resolve=>pending.push({resolve,options,url}));}};
-    root.window=root;vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../JS/motorcycleCatalog.js'),'utf8'),root);vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../JS/account.js'),'utf8'),root);
-    return {root,el,pending,open:()=>el('accountAvatar').handlers.click(),save:()=>el('profileForm').handlers.submit({preventDefault(){}})};
+    root.window=root;vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../JS/motorcycleCatalog.js'),'utf8'),root);
+    const picks=[];
+    if(withGenerations){
+        vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../JS/motorcycleGenerations.js'),'utf8'),root);
+        root.GenerationPicker={choose(options){return new Promise(resolve=>picks.push({options,resolve}));},cancel(){picks.at(-1)?.resolve(null);}};
+    }
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../JS/account.js'),'utf8'),root);
+    return {root,el,pending,picks,open:()=>el('accountAvatar').handlers.click(),save:()=>el('profileForm').handlers.submit({preventDefault(){}})};
 }
 const data={nickname:'Rider',commuteOut:'08:30',commuteBack:'',motorcycleBrand:'Test',motorcycleModel:'Model'};
 test('late profile responses cannot replace the next account or refill a closed dialog',async()=>{
@@ -66,4 +72,28 @@ test('reopening a freshly loaded profile avoids a second read while a saved upda
     s.el('accountDialog').close();await s.open();assert.equal(s.pending.length,1);assert.equal(s.el('profileNickname').value,'Rider');
     s.el('profileNickname').value='Updated';const saving=s.save();s.pending[1].resolve(Response.json({...data,nickname:'Updated'}));await saving;
     s.el('accountDialog').close();await s.open();assert.equal(s.pending.length,2);assert.equal(s.el('profileNickname').value,'Updated');
+});
+
+test('generation confirmation sends no profile until confirmed, then preserves the variant across later saves',async()=>{
+ const s=setup(true),opening=s.open();s.pending[0].resolve(Response.json({...data,motorcycleBrand:'Yamaha',motorcycleModel:'CYGNUS X',motorcycleAge:3}));await opening;
+ const saving=s.save();assert.equal(s.pending.length,1);assert.equal(s.el('saveProfileBtn').disabled,true);assert.equal(s.picks[0].options.age,3);
+ s.picks[0].resolve({model:'勁戰（第6.5代）',label:'第6.5代'});await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(JSON.parse(s.pending[1].options.body).motorcycleModel,'勁戰（第6.5代）');
+ s.pending[1].resolve(Response.json({...data,motorcycleBrand:'Yamaha',motorcycleModel:'勁戰（第6.5代）'}));await saving;
+ assert.equal(s.el('profileModel').value,'CYGNUS X');assert.match(s.el('profileMotorcyclePhoto').src,/cygnus-2023/);
+ s.el('profileNickname').value='Next';const next=s.save();assert.equal(s.picks.length,2);assert.equal(s.picks[1].options.model,'勁戰（第6.5代）');assert.equal(s.pending.length,2);
+ s.picks[1].resolve({model:'勁戰（第6.5代）',label:'第6.5代'});await new Promise(resolve=>setImmediate(resolve));assert.equal(JSON.parse(s.pending[2].options.body).motorcycleModel,'勁戰（第6.5代）');s.pending[2].resolve(Response.json(data));await next;
+});
+test('cancelled generation keeps the draft and sends no writes; closing the account also aborts selection',async()=>{
+ const s=setup(true),opening=s.open();s.pending[0].resolve(Response.json({...data,motorcycleBrand:'Yamaha',motorcycleModel:'CYGNUS X'}));await opening;
+ s.el('profileNickname').value='Draft';const saving=s.save();s.picks[0].resolve(null);await saving;
+ assert.equal(s.pending.length,1);assert.equal(s.el('profileNickname').value,'Draft');assert.equal(s.el('saveProfileBtn').disabled,false);assert.match(s.el('profileMessage').textContent,/尚未儲存/);
+ const stale=s.save();s.root.closeAccount();await stale;assert.equal(s.pending.length,1);assert.equal(s.el('accountDialog').open,false);
+});
+test('deferred and confirmed generations restore without guessing and changing brand clears the variant',async()=>{
+ const s=setup(true),opening=s.open();s.pending[0].resolve(Response.json({...data,motorcycleBrand:'Yamaha',motorcycleModel:'勁戰（世代待確認）'}));await opening;
+ assert.equal(s.el('profileModel').value,'CYGNUS X');assert.equal(s.el('profileMotorcyclePlaceholder').hidden,false);
+ const saving=s.save();assert.equal(s.picks.length,1);assert.equal(s.pending.length,1);s.picks[0].resolve({model:'勁戰（世代待確認）',label:'稍後設定'});await new Promise(resolve=>setImmediate(resolve));assert.equal(JSON.parse(s.pending[1].options.body).motorcycleModel,'勁戰（世代待確認）');s.pending[1].resolve(Response.json(data));await saving;
+ s.el('profileBrand').value='SYM';s.el('profileBrand').handlers.change();s.el('profileModel').value='JET SL';s.el('profileModel').handlers.change();
+ const next=s.save();assert.equal(JSON.parse(s.pending[2].options.body).motorcycleModel,'JET SL');s.pending[2].resolve(Response.json(data));await next;
 });

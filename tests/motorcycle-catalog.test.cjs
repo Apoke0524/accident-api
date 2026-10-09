@@ -9,6 +9,6 @@ test('official catalog points each selected model to an existing asset and keeps
         assert.equal(new URL(model.source).hostname,expected);assert.ok(model.name.length<=60);
         if(model.image){assert.match(model.image,/^\/assets\/motorcycles\/[a-z0-9_-]+\.(png|webp)$/);assert.ok(fs.existsSync(path.join(__dirname,'..',model.image.slice(1))));}
     }
-    assert.equal(models.filter(m=>m.image).length,59);assert.equal(models.find(m=>m.name==='MMBCU').image,'');
+    assert.equal(models.filter(m=>m.image).length,60);assert.equal(models.find(m=>m.name==='MMBCU').image,'/assets/motorcycles/sym-mmbcu.webp');
     assert.ok(!models.some(m=>['PW50','YZF-R3','CUXiE','MAXSYM TL'].includes(m.name)));
 });
