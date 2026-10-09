@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "retrievedAt": "2026-10-09T12:01:31.615Z",
+  "phase": 1,
+  "engineCandidate": "Valhalla demo, not selected for production",
+  "endpoint": "https://valhalla1.openstreetmap.de/route",
+  "costing": "motor_scooter",
+  "engineOptions": {"top_speed":80,"use_highways":0,"alternates":2,"format":"osrm","shape_format":"geojson"},
+  "configStatus": "provisional-not-calibrated",
+  "config": {
+    "radiusM": 30,
+    "weights": {
+      "A1": 8,
+      "A2": 1,
+      "report": 8
+    },
+    "safeTimeRatio": 1.5
+  },
+  "historyVersion": "20261006-79c083e50a0f",
+  "quality": {
+    "invalid": 0,
+    "unknown": 0,
+    "duplicateReports": 0,
+    "conflictingReports": 0,
+    "missingDates": 5238,
+    "missingEventIds": 5238
+  },
+  "results": [
+    {
+      "id": "nuk-nanzi",
+      "name": "高雄大學周邊至楠梓車站周邊",
+      "from": [
+        120.2855,
+        22.7333
+      ],
+      "to": [
+        120.324,
+        22.727
+      ],
+      "status": "candidate_probe_complete",
+      "elapsedMs": 2255,
+      "avoidElapsedMs": 1150,
+      "excludedLocations": 4,
+      "avoidRequestSucceeded": true,
+      "avoidAddedDistinctGeometry": false,
+      "rawCandidateCount": 6,
+      "uniqueCandidateCount": 3,
+      "warnings": [],
+      "geometryEvaluationMs": 22.94,
+      "candidates": [
+        {
+          "id": "baseline-0",
+          "duration": 1023.727,
+          "distance": 6340.464,
+          "counts": {
+            "A1": 4,
+            "A2": 4,
+            "report": 0
+          },
+          "weightedExposure": 36
+        },
+        {
+          "id": "baseline-1",
+          "duration": 1112.534,
+          "distance": 7780.464,
+          "counts": {
+            "A1": 9,
+            "A2": 12,
+            "report": 0
+          },
+          "weightedExposure": 84
+        },
+        {
+          "id": "baseline-2",
+          "duration": 1259.11,
+          "distance": 8988.464,
+          "counts": {
+            "A1": 10,
+            "A2": 18,
+            "report": 0
+          },
+          "weightedExposure": 98
+        }
+      ],
+      "selection": {
+        "status": "within_limit",
+        "fastest": {
+          "id": "baseline-0",
+          "duration": 1023.727,
+          "distance": 6340.464,
+          "counts": {
+            "A1": 4,
+            "A2": 4,
+            "report": 0
+          },
+          "weightedExposure": 36
+        },
+        "safe": {
+          "id": "baseline-0",
+          "duration": 1023.727,
+          "distance": 6340.464,
+          "counts": {
+            "A1": 4,
+            "A2": 4,
+            "report": 0
+          },
+          "weightedExposure": 36
+        },
+        "balanced": {
+          "id": "baseline-0",
+          "duration": 1023.727,
+          "distance": 6340.464,
+          "counts": {
+            "A1": 4,
+            "A2": 4,
+            "report": 0
+          },
+          "weightedExposure": 36
+        },
+        "timeLimitSeconds": 1535.5905,
+        "overLimitOption": null,
+        "requiresUserChoice": false,
+        "candidateCount": 3,
+        "searchCoverage": "sampled-candidates-only",
+        "globallyOptimal": false
+      },
+      "legalNetworkVerified": false,
+      "softWeightsAppliedInsideEngine": false,
+      "reportAvoidanceTested": false
+    },
+    {
+      "id": "zuoying-kaohsiung",
+      "name": "左營車站周邊至高雄車站周邊",
+      "from": [
+        120.3093,
+        22.6889
+      ],
+      "to": [
+        120.3028,
+        22.639
+      ],
+      "status": "candidate_probe_complete",
+      "elapsedMs": 1615,
+      "avoidElapsedMs": 1665,
+      "excludedLocations": 8,
+      "avoidRequestSucceeded": true,
+      "avoidAddedDistinctGeometry": false,
+      "rawCandidateCount": 6,
+      "uniqueCandidateCount": 3,
+      "warnings": [],
+      "geometryEvaluationMs": 63.52,
+      "candidates": [
+        {
+          "id": "baseline-0",
+          "duration": 1308.781,
+          "distance": 9083.678,
+          "counts": {
+            "A1": 18,
+            "A2": 41,
+            "report": 0
+          },
+          "weightedExposure": 185
+        },
+        {
+          "id": "baseline-1",
+          "duration": 1271.187,
+          "distance": 8059.678,
+          "counts": {
+            "A1": 7,
+            "A2": 61,
+            "report": 0
+          },
+          "weightedExposure": 117
+        },
+        {
+          "id": "baseline-2",
+          "duration": 1306.328,
+          "distance": 8713.677,
+          "counts": {
+            "A1": 9,
+            "A2": 55,
+            "report": 0
+          },
+          "weightedExposure": 127
+        }
+      ],
+      "selection": {
+        "status": "within_limit",
+        "fastest": {
+          "id": "baseline-1",
+          "duration": 1271.187,
+          "distance": 8059.678,
+          "counts": {
+            "A1": 7,
+            "A2": 61,
+            "report": 0
+          },
+          "weightedExposure": 117
+        },
+        "safe": {
+          "id": "baseline-1",
+          "duration": 1271.187,
+          "distance": 8059.678,
+          "counts": {
+            "A1": 7,
+            "A2": 61,
+            "report": 0
+          },
+          "weightedExposure": 117
+        },
+        "balanced": {
+          "id": "baseline-1",
+          "duration": 1271.187,
+          "distance": 8059.678,
+          "counts": {
+            "A1": 7,
+            "A2": 61,
+            "report": 0
+          },
+          "weightedExposure": 117
+        },
+        "timeLimitSeconds": 1906.7804999999998,
+        "overLimitOption": null,
+        "requiresUserChoice": false,
+        "candidateCount": 3,
+        "searchCoverage": "sampled-candidates-only",
+        "globallyOptimal": false
+      },
+      "legalNetworkVerified": false,
+      "softWeightsAppliedInsideEngine": false,
+      "reportAvoidanceTested": false
+    },
+    {
+      "id": "kaohsiung-chengcing",
+      "name": "高雄車站周邊至澄清湖周邊",
+      "from": [
+        120.3028,
+        22.639
+      ],
+      "to": [
+        120.3494,
+        22.6512
+      ],
+      "status": "candidate_probe_complete",
+      "elapsedMs": 1827,
+      "avoidElapsedMs": 1832,
+      "excludedLocations": 4,
+      "avoidRequestSucceeded": true,
+      "avoidAddedDistinctGeometry": true,
+      "rawCandidateCount": 6,
+      "uniqueCandidateCount": 4,
+      "warnings": [],
+      "geometryEvaluationMs": 41.21,
+      "candidates": [
+        {
+          "id": "baseline-0",
+          "duration": 1078.443,
+          "distance": 7098.944,
+          "counts": {
+            "A1": 4,
+            "A2": 36,
+            "report": 0
+          },
+          "weightedExposure": 68
+        },
+        {
+          "id": "baseline-1",
+          "duration": 1021.23,
+          "distance": 6606.944,
+          "counts": {
+            "A1": 7,
+            "A2": 40,
+            "report": 0
+          },
+          "weightedExposure": 96
+        },
+        {
+          "id": "baseline-2",
+          "duration": 1013.638,
+          "distance": 6574.944,
+          "counts": {
+            "A1": 7,
+            "A2": 52,
+            "report": 0
+          },
+          "weightedExposure": 108
+        },
+        {
+          "id": "avoid-2",
+          "duration": 1216.88,
+          "distance": 7387.943,
+          "counts": {
+            "A1": 1,
+            "A2": 30,
+            "report": 0
+          },
+          "weightedExposure": 38
+        }
+      ],
+      "selection": {
+        "status": "within_limit",
+        "fastest": {
+          "id": "baseline-2",
+          "duration": 1013.638,
+          "distance": 6574.944,
+          "counts": {
+            "A1": 7,
+            "A2": 52,
+            "report": 0
+          },
+          "weightedExposure": 108
+        },
+        "safe": {
+          "id": "avoid-2",
+          "duration": 1216.88,
+          "distance": 7387.943,
+          "counts": {
+            "A1": 1,
+            "A2": 30,
+            "report": 0
+          },
+          "weightedExposure": 38
+        },
+        "balanced": {
+          "id": "baseline-0",
+          "duration": 1078.443,
+          "distance": 7098.944,
+          "counts": {
+            "A1": 4,
+            "A2": 36,
+            "report": 0
+          },
+          "weightedExposure": 68
+        },
+        "timeLimitSeconds": 1520.457,
+        "overLimitOption": null,
+        "requiresUserChoice": false,
+        "candidateCount": 4,
+        "searchCoverage": "sampled-candidates-only",
+        "globallyOptimal": false
+      },
+      "legalNetworkVerified": false,
+      "softWeightsAppliedInsideEngine": false,
+      "reportAvoidanceTested": false
+    }
+  ],
+  "limitations": [
+    "Public landmark coordinates are approximate; no rider GPS transmitted.",
+    "30m proximity cannot distinguish parallel roads, bridges or opposite lanes.",
+    "No event deduplication without verified event IDs.",
+    "Three alternatives plus bounded hard exclusions do not find a globally safest route.",
+    "exclude_locations excludes nearest edges; not an arbitrary per-point soft cost.",
+    "No production service capacity, highway access, junction maneuver or phone sensing acceptance."
+  ]
+}

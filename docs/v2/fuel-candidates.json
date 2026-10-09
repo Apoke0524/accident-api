@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-10-09",
+  "status": "research-only-not-mapped-to-account-models",
+  "unit": "km/L",
+  "measurement": "official laboratory test value; not actual riding fuel consumption",
+  "source": "https://www.moeaea.gov.tw/ECW/populace/opendata/wHandOpenData_File.ashx?set_id=26",
+  "sourceSha256": "4f0666ef18339bca855112c23866588ad5a274cf9b89a18c2909d7aaa197bbb9",
+  "verification": "Visually checked complete PDF pages 54 and 55, printed pages 45 and 46. Not inferred from displacement or images.",
+  "candidates": [
+    {"brand":"SYM","family":"CLBCU","testModel":"FYA12D4","displacementCc":124.9,"fuelEconomyKmL":61.8,"pdfPage":54,"printedPage":45,"accountModelMapping":null},
+    {"brand":"SYM","family":"Fiddle DX","testModel":"FA15WA","displacementCc":150.1,"fuelEconomyKmL":45.9,"pdfPage":54,"printedPage":45,"accountModelMapping":null},
+    {"brand":"Yamaha","family":"CYGNUS GRYPHUS","testModel":"GQR125AA","displacementCc":125.0,"fuelEconomyKmL":47.6,"pdfPage":55,"printedPage":46,"accountModelMapping":null},
+    {"brand":"Yamaha","family":"Cygnus X","testModel":"GQR125AB","displacementCc":125.0,"fuelEconomyKmL":44.8,"pdfPage":55,"printedPage":46,"accountModelMapping":null},
+    {"brand":"Yamaha","family":"Cygnus X","testModel":"GQR125CB","displacementCc":125.0,"fuelEconomyKmL":44.2,"pdfPage":55,"printedPage":46,"accountModelMapping":null}
+  ],
+  "limitations": [
+    "Same commercial name can have different test codes and fuel values.",
+    "Age-derived appearance generation cannot establish official test model identity.",
+    "Current Fiddle DX catalogue includes 158cc variants; do not apply the 150.1cc test to all Fiddle DX.",
+    "This sample is not a complete three-brand fuel catalogue or a production mapping.",
+    "No CO2e calculation or factor validation is included in phase 1."
+  ]
+}
