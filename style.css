@@ -1080,10 +1080,9 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 #layersBtn { position:fixed; bottom:24px; left:24px; z-index:1000; display:flex; align-items:center; gap:8px; padding:13px 16px; border:1px solid #e0e7eb; border-radius:14px; background:#fffffff5; color:#273d57; font:650 13px system-ui; cursor:pointer; box-shadow:0 3px 16px #213b4b18; }
 dialog.map-dialog,#map-legend { --dialog-surface:#fff; --dialog-text:#273d57; --dialog-muted:#637a8b; --dialog-border:#d8e1e7; --dialog-field:#fff; --dialog-soft:#f1f5f8; --dialog-selected:#f0f6fb; --dialog-accent:#335b80; position:fixed; inset:0; margin:auto; width:min(460px,calc(100% - 32px)); max-width:none; max-height:calc(100dvh - 48px); height:fit-content; box-sizing:border-box; overflow:auto; overscroll-behavior:contain; padding:26px; border:1px solid var(--dialog-border); border-radius:22px; background:var(--dialog-surface); color:var(--dialog-text); box-shadow:0 18px 70px #16273740; font:14px/1.6 system-ui; color-scheme:only light; }
 .map-dialog::backdrop { background:#17263565; backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); }
-.map-dialog { scrollbar-width:thin; scrollbar-color:var(--dialog-border) transparent; }
-.map-dialog::-webkit-scrollbar { width:6px; }
-.map-dialog::-webkit-scrollbar-track { margin-block:22px; background:transparent; }
-.map-dialog::-webkit-scrollbar-thumb { background:var(--dialog-border); border-radius:6px; }
+/* Keep touch, wheel and keyboard scrolling while removing the visual rail. */
+.map-dialog,.generation-scroll,.modern-modal-content,.picker-modal-content,#searchResults,#routePanel,#splash-screen.auth-screen { scrollbar-width:none; }
+.map-dialog::-webkit-scrollbar,.generation-scroll::-webkit-scrollbar,.modern-modal-content::-webkit-scrollbar,.picker-modal-content::-webkit-scrollbar,#searchResults::-webkit-scrollbar,#routePanel::-webkit-scrollbar,#splash-screen.auth-screen::-webkit-scrollbar { display:none; width:0; height:0; }
 .dialog-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
 .dialog-heading h2 { font-size:24px; margin:0; }.dialog-kicker { color:#758694; font-size:11px; margin:0 0 4px; }
 .dialog-close { width:44px; height:44px; flex:none; border:0; border-radius:50%; background:#f1f4f7; color:#617786; font-size:26px; cursor:pointer; }
