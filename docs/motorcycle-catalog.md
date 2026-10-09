@@ -4,7 +4,7 @@
 
 清單來源：[Yamaha 全機種](https://www.yamaha-motor.com.tw/motor/pdtList)、[KYMCO 排氣量分類](https://www.kymco.com.tw/)、[SYM 排氣量分類](https://tw.sym-global.com/product?show_product_type=cc)。官網有不同年式／版本時維持各自選項；同一帳號僅記一台車，選定名稱與品牌對應圖片，不下載或搜尋使用者資料。
 
-59 個選項有官方透明背景素材，優先向左斜側面；MMBCU 此次型錄圖片不透明，暫用虛線輪廓，仍可選擇／儲存該車型。照片顏色僅為示意，不代表使用者實際車色。靜態圖保留原始內容，沒有鏡像導致車身字樣倒轉；選中才載入。
+本機預覽目前 60 個選項都有官方素材，優先向左斜側面；2026-10-09 補上 MMBCU 官方白底現售配色圖，沒有拿現售圖冒充早期年款。SYM 野狼／野狼傳奇既有圖仍是朝右側面，已記角度缺口。照片顏色僅為示意，不代表使用者實際車色。靜態圖保留原始內容，沒有鏡像導致車身字樣倒轉；選中才載入。正式站仍為上一輪素材。
 
 照片與商標權利屬各製造商，來源連結保留；此清單不宣稱取得開放授權。頭貼是私人 KV 檔案，不在此公開素材目錄。
 
@@ -26,7 +26,7 @@
 | Yamaha | [JOG](https://www.yamaha-motor.com.tw/motor/motor_JOG) | [官方素材](https://www.yamaha-motor.com.tw/assets/images/motor-img/JOG-2026.png?w=400) | `/assets/motorcycles/yamaha-motor_jog.png` |
 | SYM | [Fiddle DX](https://tw.sym-global.com/fiddle-dx) | [官方素材](https://tw.sym-global.com/storage/system/product/150cc-250cc/fiddle-dx/2026Data/color/AM707.webp) | `/assets/motorcycles/sym-fiddle-dx.webp` |
 | SYM | [JET SL+ 158](https://tw.sym-global.com/jetsl158) | [官方素材](https://tw.sym-global.com/storage/system/product/150cc-250cc/JET158/2026Data/0706-color/TCS/AM531.webp) | `/assets/motorcycles/sym-jetsl158.webp` |
-| SYM | [MMBCU](https://tw.sym-global.com/mmbcu) | [官方素材](https://tw.sym-global.com/storage/system/product/150cc-250cc/MMBCU/2026Data/color/0804-color/V963.webp) | 暫用虛線輪廓 |
+| SYM | [MMBCU](https://tw.sym-global.com/mmbcu) | [官方素材](https://tw.sym-global.com/storage/system/product/150cc-250cc/MMBCU/2026Data/color/0804-color/V963.webp) | `/assets/motorcycles/sym-mmbcu.webp`（本機新增） |
 | SYM | [New DRGBT](https://tw.sym-global.com/drgbt2) | [官方素材](https://tw.sym-global.com/storage/system/product/150cc-250cc/DRG2/2026-Data/color/TBB16T9/V969.webp) | `/assets/motorcycles/sym-drgbt2.webp` |
 | SYM | [4MICA 150](https://tw.sym-global.com/4mica150) | [官方素材](https://tw.sym-global.com/storage/system/product/4mica/2026Data/color/150/AM859.webp) | `/assets/motorcycles/sym-4mica150.webp` |
 | SYM | [JET SL](https://tw.sym-global.com/jetsl125) | [官方素材](https://tw.sym-global.com/storage/system/product/125cc-150cc/jetsl/2026Data/0706-color/AM527.webp) | `/assets/motorcycles/sym-jetsl125.webp` |
@@ -73,9 +73,30 @@
 
 ## 車齡換圖、碳排與車色：2026-10-08 可行性研究
 
-本節是研究結果，尚未實作或決定完整 PRD。
+以下保留初次可行性研究；車款確認已依使用者後續指示實作，現況見文末。碳排与車色仍屬研究。
 
 - 車齡可產生候選年款，但現有 age 欄位沒有說明是購入、領牌或出廠年齡，且保存數字不會每年自動增加；目前不能把 currentYear-age 當成固定製造年，更不能唯一認定世代。庫存、二手車、年度小改款與同年 ABS／UBS 也會重疊。Yamaha 官方 [2023 GRYPHUS 改款公告](https://www.yamaha-motor.com.tw/news/news_202303_CygnusGryphus.aspx) 及 [2025 召回型式／製造期](https://www.yamaha-motor.com.tw/recall/recall-202502) 可做年款資料起點，但召回範圍不是完整販售起訖。建議資料記 modelFamily、variant、有效年份與來源；不另外塞滿主要車型選單，候選圖可由本人確認，保存確定的 modelYear／variant，歧義時保留目前參考圖。先做少數車系，再擴充三品牌歷代。
 - 碳排可做免費的静態參考表；排氣量僅作車款識別／分類，計算需燃料種類、認證年款與平均油耗（km/L）、測試方法及燃料係數版本。Yamaha 2023 GRYPHUS 公告列 125cc、47.6km/L，提供一個可核對樣本；尚未等同現有 CYGNUS X／XR 條目的唯一型式。公式為 distanceKm / kmPerLitre * gasolineKgCO2PerLitre；[能源署油耗指南](https://www.moeaea.gov.tw/ECW/populace/news/News.aspx?kind=1&menu_id=41&news_id=34427) 說明有認證資料且實驗室油耗與實際騎乘會不同。[環境部綠色車輛指南](https://air.moenv.gov.tw/EnvTopics/MobilSource_3.aspx) 指向汽油 CO2 係數資料；須先確定只計燃烧 CO2 或完整生命週期 CO2e，不混用係數。導航規劃只能呈現預估路線排放，行程结束若要实际騎乘估計還需可靠的行程里程／斷訊處理。找不到對應年款／油耗時不顯示編造數字。
 - 車色可依確定年款／版本列官方車色與相對應圖片，優先真實原廠圖，不直接對整車套濾鏡；缺圖保留參考車圖。主要成本是收集並核對每個年款的顏色、图片使用條件及持續維護，不是資料庫空間；這次不新增選項。
 - 在現有免費額度容得下靜態表與圖片時，三項皆不必新增付費 API 或 AI。主要新增投入是資料整理與維護工時；少量車款原型可先行，完整三品牌歷代／配色資料不能保證自動完整抓取，工期須按實際可取得的官方資料核對。
+
+
+## 2026-10-09：Yamaha 車款確認與圖片資料
+
+按儲存設定後，支援的車系先確認車款，再一次寫入私人 profile；取消不寫入，稍後設定保留待確認狀態。已確認的車款不受之後的車齡／暱稱修改自動覆蓋。勁戰選第1–7代（含俗稱6.5代），較早世代收在可展開清單；NMAX採2020／2022／2025改款，R15採2021舊款／第4代。不是每個車系都有官方代數，沒有替MT-15／XSR155／各種配備或塗裝捏造世代。
+
+車齡以目前年份减輸入年齡，僅對有官方上市年份的候選預選；年份交界、舊庫存與中古車仍需本人確認，沒有足夠資料的舊世代不預選。保存例如 `勁戰（第6.5代）` 作為現有 motorcycleModel 的完整車款名稱（60字內），不增加DB欄位；主選單仍顯示車系，已選世代可另外更正。帳號專屬快取保存此完整名稱並受既有登出清理限制；沒有將照片或私人頭貼放入資料庫Base64。
+
+本次研究12張合適的左前約45度官方圖；2張勁戰、5張速克達年款與5張檔車年款／配備圖。原檔靜態保存、隨選擇延遲讀取及使用既有CDN快取，不熱連官網。主目錄R15／MT-15／XSR155改用原生左向照片；NMAX2020及勁戰6／6.5新增車款參考，其餘可用歷史圖保存在靜態素材庫供後續對應，沒有讓年齡誤判配備版。勁戰6代圖是WGP周年特仕配色，明示只作外型參考。
+
+缺圖保留虛線機車；勁戰1–3、NMAX2022與R15舊款尚缺符合方向的單車圖，沒有用新版冒充。勁戰4／5代已另找到媒體與Yahoo原圖，本機預覽採2017四代配色與2018五代ABS外型參考，仍不因車齡自動認定未核實的早期代別。原圖URL、SHA256、年份與缺漏見 [官方來源清單](yamaha-reference-photos.json)／[本輪來源複核](motorcycle-reference-review.json)。圖片著作權屬原權利人，公開圖不等於開源授權；媒體／Yahoo來源未宣稱獲官方再利用授權。
+
+依最新註解，表單不另放「變更車款」按鈕；每次按「儲存設定」時，支援車系在彈窗確認，上次選擇優先預選，取消保留草稿。此次 UI／素材仍在本機，未发布到 Cloudflare／Vercel。
+
+## 2026-10-09：光陽、三陽及早期勁戰圖片複核
+
+由 Luna 極高研究、Sol 逐張核對，候選原檔 SHA256 全部一致。光陽已核對 6 張舊型錄候選：Racing S125（2018）、GP125（2018）、Many125（2020）、新名流125（2021）、金牌125（2019）、NEW Many110（2017）；LIKE125（2021）與VJR125（2022）貼邊列次選。年份是型錄印製年；六期／七期不是代數。G6／Racing King 候選朝右，舊Racing／豪邁／更早名流缺圖，不以新版代替。
+
+三陽保留13張候選：官方現售MMBCU一張，Yahoo早期DRG、JET S／SR／SL+、Fiddle／LT／DX、迪爵、Z1 attila與Woo等12張。來源頁年款與車身方向已複核；2022迪爵CBS候選不是2022首次新款上市的證據。官方現有18張圖亦由Luna目視核對，16張左前，野狼與傳奇2張右側面。Yahoo圖片保留候選來源與權利待確認。
+
+光陽／三陽歷史候選尚未全面套入帳號代別選擇；照片可找到，不代表完整世代年份對照已建立。原圖、型錄與來源頁保存在本機研究目錄；[複核紀錄](motorcycle-reference-review.json) 的 preview 路徑相對於本機研究圖庫，不是已發布的網站素材。

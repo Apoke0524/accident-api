@@ -2,9 +2,11 @@
     const el=id=>document.getElementById(id),dialog=el('accountDialog'),form=el('profileForm');
     const fields={nickname:'profileNickname',commuteOut:'profileCommuteOut',commuteBack:'profileCommuteBack',motorcycleBrand:'profileBrand',motorcycleModel:'profileModel'};
     const catalog=root.MotorcycleCatalog||{brands:[],models:[]};
+    const generations=root.MotorcycleGenerations;
     const modelOrder=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
     let revision=0,identityRevision=0,photoRevision=0,loading=false,saving=false,processing=false;
     let savedAvatar='',draftAvatar=null,draftUrl='',identityId='',profileEpoch=0,profileSnapshot=null,profilePromise=null;
+    let selectedMotorcycle='';
     function controls(){
         const busy=loading||saving||processing;el('saveProfileBtn').disabled=busy;
         for(const id of [...Object.values(fields),'profileAge','chooseAvatarBtn','removeAvatarBtn'])el(id).disabled=busy;
@@ -43,7 +45,7 @@
         identityId=id;const token=++identityRevision;savedAvatar='';showPhoto('accountPhoto','');
         if(id)readProfile(id).then(data=>{if(token===identityRevision&&root.currentAccount?.id===id){savedAvatar=avatarUrl(data);showPhoto('accountPhoto',savedAvatar);}}).catch(()=>{});
     };
-    root.closeAccount=()=>{revision++;identityRevision++;profileEpoch++;profileSnapshot=null;profilePromise=null;identityId='';clearDraft();savedAvatar='';showPhoto('accountPhoto','');showPhoto('profilePhoto','');dialog.close();form.reset();el('profileMessage').textContent='';identity(null);};
+    root.closeAccount=()=>{revision++;root.GenerationPicker?.cancel();identityRevision++;profileEpoch++;profileSnapshot=null;profilePromise=null;identityId='';clearDraft();selectedMotorcycle='';savedAvatar='';showPhoto('accountPhoto','');showPhoto('profilePhoto','');dialog.close();form.reset();el('profileMessage').textContent='';identity(null);};
     function option(select,value,label){const item=document.createElement('option');item.value=value;item.textContent=label;select.append(item);}
     function setChoices(select,choices,value,prompt){
         select.replaceChildren();option(select,'',prompt);
@@ -51,14 +53,15 @@
         if(value&&!choices.includes(value))option(select,value,value+'（原設定）');
         select.value=value||'';
     }
-    function models(value=''){setChoices(el('profileModel'),catalog.models.filter(m=>m.brand===el('profileBrand').value).map(m=>m.name).sort(modelOrder.compare),value,el('profileBrand').value?'選擇車型':'先選擇品牌');motorcycle();controls();}
+    function models(value=''){selectedMotorcycle=value;const bike=generations?.resolve(el('profileBrand').value,value);setChoices(el('profileModel'),catalog.models.filter(m=>m.brand===el('profileBrand').value).map(m=>m.name).sort(modelOrder.compare),bike?.group.model||value,el('profileBrand').value?'選擇車型':'先選擇品牌');motorcycle();controls();}
     function motorcycle(){
         const model=catalog.models.find(m=>m.brand===el('profileBrand').value&&m.name===el('profileModel').value);
-        el('profileMotorcyclePlaceholder').toggleAttribute('hidden',Boolean(model?.image));el('profileMotorcyclePhoto').hidden=!model?.image;
-        if(model?.image){el('profileMotorcyclePhoto').src=model.image;el('profileMotorcyclePhoto').alt=model.brand+' '+model.name;}
+        const bike=generations?.resolve(el('profileBrand').value,selectedMotorcycle),image=bike?.confirmed?bike.choice.image:bike?.deferred?'':model?.image;
+        el('profileMotorcyclePlaceholder').toggleAttribute('hidden',Boolean(image));el('profileMotorcyclePhoto').hidden=!image;
+        if(image){el('profileMotorcyclePhoto').src=image;el('profileMotorcyclePhoto').alt=(bike?bike.group.name+' '+(bike.choice?.label||'參考車圖'):model.brand+' '+model.name);}
     }
     el('profileMotorcyclePhoto').addEventListener('error',()=>{el('profileMotorcyclePhoto').hidden=true;el('profileMotorcyclePlaceholder').removeAttribute('hidden');});
-    el('profileBrand').addEventListener('change',()=>models());el('profileModel').addEventListener('change',motorcycle);
+    el('profileBrand').addEventListener('change',()=>models());el('profileModel').addEventListener('change',()=>{selectedMotorcycle=el('profileModel').value;motorcycle();});
     el('chooseAvatarBtn').addEventListener('click',()=>{if(!loading&&!saving&&!processing)el('profileAvatarFile').click();});
     el('removeAvatarBtn').addEventListener('click',()=>{clearDraft();draftAvatar=false;renderDraft();controls();el('profileMessage').textContent='儲存後將恢復文字頭貼。';});
     el('profileAvatarFile').addEventListener('change',async()=>{
@@ -91,8 +94,17 @@
         const token=revision,account=root.currentAccount.id;
         const body=Object.fromEntries(Object.entries(fields).map(([key,id])=>[key,el(id).value.trim()]));
         body.motorcycleAge=el('profileAge').value===''?null:Number(el('profileAge').value);
+        body.motorcycleModel=selectedMotorcycle||body.motorcycleModel;
         saving=true;controls();el('profileMessage').textContent='正在儲存…';let textSaved=false;
         try{
+            if(generations?.needsConfirmation(body.motorcycleBrand,body.motorcycleModel)){
+                el('profileMessage').textContent='請確認你的機車，確認後才會儲存。';
+                const result=await root.GenerationPicker.choose({brand:body.motorcycleBrand,model:body.motorcycleModel,age:body.motorcycleAge,saving:true});
+                if(token!==revision||root.currentAccount?.id!==account)return;
+                if(!result){el('profileMessage').textContent='尚未儲存，設定草稿已保留。';return;}
+                selectedMotorcycle=body.motorcycleModel=result.model;motorcycle();
+            }
+            el('profileMessage').textContent='正在儲存…';
             const data=await profile(body);if(token!==revision||root.currentAccount?.id!==account)return;
             textSaved=true;profileEpoch++;profilePromise=null;rememberProfile(account,data);root.currentAccount.name=data.nickname;identity(root.currentAccount);commitAvatar(data);
             if(draftAvatar!==null){
@@ -104,7 +116,7 @@
         }catch(error){if(token===revision)el('profileMessage').textContent=(textSaved?'文字設定已儲存；頭貼尚未儲存，可重試。 ':'')+error.message;}
         finally{if(token===revision){saving=false;controls();}}
     });
-    dialog.addEventListener('close',()=>{revision++;clearDraft();loading=false;saving=false;controls();});
+    dialog.addEventListener('close',()=>{revision++;root.GenerationPicker?.cancel();clearDraft();loading=false;saving=false;controls();});
     el('layersBtn').addEventListener('click',()=>el('map-legend').showModal());
     document.querySelectorAll('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>el(button.dataset.closeDialog).close()));
     for(const id of ['accountDialog','map-legend','status'])el(id).addEventListener('click',event=>{

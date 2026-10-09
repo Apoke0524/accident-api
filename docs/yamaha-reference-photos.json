@@ -1,0 +1,249 @@
+{
+  "checkedAt": "2026-10-09",
+  "scope": "Taiwan Yamaha reference photos; original files, no mirroring or image generation",
+  "rights": "Copyright remains with Yamaha. Official public images are not open-license assets. See Yamaha copyright terms before commercial reuse.",
+  "rightsSource": "https://www.yamaha-motor.com.tw/copyright",
+  "records": [
+    {
+      "family": "CYGNUS",
+      "label": "第6.5代",
+      "year": 2023,
+      "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202303_CygnusGryphus.aspx",
+      "imageURL": "https://www.yamaha-motor.com.tw/news/2023CYGNUS/D94BY1.jpg",
+      "asset": "/assets/motorcycles/yamaha-cygnus-2023.jpg",
+      "sha256": "fc107c65ea412bdd8756325bd2dfb04059d7f4d63edfa3f19864714f2ae79ecf",
+      "direction": "original left-front three-quarter",
+      "notes": "人工看圖確認白底、完整實車、左前45度；無翻轉或生成。"
+    },
+    {
+      "family": "CYGNUS",
+      "label": "第6代",
+      "year": 2022,
+      "sourcePage": "https://www.ymrt.com.tw/en/news/news_01.aspx?AnnouceSeq=51",
+      "imageURL": "https://www.ymrt.com.tw/File/NEWS-00051.jpg",
+      "asset": "/assets/motorcycles/yamaha-cygnus-wgp-2022.jpg",
+      "sha256": "55eface82c9301f7ab07483632a3ba5591be8f0170cbd8b697aef8ccec3d07a6",
+      "direction": "original left-front three-quarter",
+      "notes": "官方台灣販售1000台WGP60周年版，完整車左前45度。僅可當第6代外型代表，應註記特仕配色；非使用者指定車色。"
+    },
+    {
+      "family": "NMAX",
+      "label": "2020款",
+      "year": 2020,
+      "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202006_nmax",
+      "imageURL": "https://www.yamaha-motor.com.tw/news/motor/E06DP1.png",
+      "asset": "/assets/motorcycles/yamaha-nmax-2020.png",
+      "sha256": "2a29bc14305161f7f0192ed5b71c8098c8833af1b0df10e3355228bb96fb2190",
+      "direction": "original left-front three-quarter",
+      "notes": "Taiwan initial import. No numerical generation claim."
+    },
+    {
+      "family": "FORCE",
+      "label": "2.0",
+      "year": 2021,
+      "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202110_FORCE20",
+      "imageURL": "https://www.yamaha-motor.com.tw/news/motor/E080T1.png",
+      "asset": "/assets/motorcycles/yamaha-force-2021.png",
+      "sha256": "0d2a7aa37dc12353ac95be69c6abe6f35cd027245d51eeba4dd375ed051cb897",
+      "direction": "original left-front three-quarter",
+      "notes": "Official FORCE 2.0 launch photo. 2.0 already exists as a current catalog model; do not duplicate a generation just for colors."
+    },
+    {
+      "family": "Limi",
+      "label": "2020款",
+      "year": 2020,
+      "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202002_Limi",
+      "imageURL": "https://www.yamaha-motor.com.tw/news/motor/D76031.png",
+      "asset": "/assets/motorcycles/yamaha-limi-2020.png",
+      "sha256": "e03f75b5837a0db90efb7ff48f6bdfdcface8b5515a443047e8dcff0abb4a18d",
+      "direction": "original left-front three-quarter",
+      "notes": "Limi 125 launch. Do not apply this photo to the older Limi 115."
+    },
+    {
+      "family": "RS NEO",
+      "label": "2021款",
+      "year": 2021,
+      "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202105_RSNeo",
+      "imageURL": "https://www.yamaha-motor.com.tw/news/motor/D89CB1.png",
+      "asset": "/assets/motorcycles/yamaha-rsneo-2021.png",
+      "sha256": "69160dffc8a33d26711942fe3b306b9715960f6302bfa6f89f64e77af6b63dbe",
+      "direction": "original left-front three-quarter",
+      "notes": "Official 2021 update. First launch is 2019, official news_201902_RSNeo. No numerical generation evidence."
+    },
+    {
+      "family": "AXIS Z",
+      "label": "2020款",
+      "year": 2020,
+      "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202006_AxisZ",
+      "imageURL": "https://www.yamaha-motor.com.tw/news/news-img/c782640a0b964041a2a53f5def0fae24/D79AL1.png",
+      "asset": "/assets/motorcycles/yamaha-axisz-2020.png",
+      "sha256": "afee60732f5fa38bbde8d65913c9c9fd21aec608fdc620209cecf6d5d88cc8bb",
+      "direction": "original left-front three-quarter",
+      "notes": "Seven-stage emissions update of AXIS Z. Do not infer Zii trim from age alone."
+    },
+    {
+      "family": "YZF-R15",
+      "label": "2025 年款（V4 車系）",
+      "year": 2025,
+      "sourcePage": "https://www.yamaha-motor.com.tw/motor/motor_R15",
+      "imageURL": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2025/E13021_reel08.png",
+      "asset": "/assets/motorcycles/yamaha-r15-2025-left.png",
+      "sha256": "b7dfa1d0b0ede9e1f4fee52cce0e242bdd161b113af5f4e67b5f536665e773ed",
+      "direction": "original left-front three-quarter",
+      "notes": ""
+    },
+    {
+      "family": "YZF-R15",
+      "label": "2026 年款",
+      "year": 2026,
+      "sourcePage": "https://www.yamaha-motor.com.tw/motor/motor_R15",
+      "imageURL": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2026/E13022_reel08.png",
+      "asset": "/assets/motorcycles/yamaha-motor_r15.png",
+      "sha256": "49f330e0e6a2084f83504358c4a1cbf8f5253652ebdc86a321777043f72da0aa",
+      "direction": "original left-front three-quarter",
+      "notes": ""
+    },
+    {
+      "family": "YZF-R15M",
+      "label": "2026 年款 M 配備款",
+      "year": 2026,
+      "sourcePage": "https://www.yamaha-motor.com.tw/motor/motor_R15",
+      "imageURL": "https://www.yamaha-motor.com.tw/assets/images/motor/YZF-R15-2026/E12332_reel08.png",
+      "asset": "/assets/motorcycles/yamaha-r15m-2026-left.png",
+      "sha256": "acda49ced95201e297ad18ec1595b855df34e674a7f27e914aee6d46e445284e",
+      "direction": "original left-front three-quarter",
+      "notes": "M 是配備／塗裝分支，不能單靠車齡推成M或一個新世代。"
+    },
+    {
+      "family": "MT-15",
+      "label": "2026 塗裝",
+      "year": 2026,
+      "sourcePage": "https://www.yamaha-motor.com.tw/motor/motor_MT15",
+      "imageURL": "https://www.yamaha-motor.com.tw/assets/images/motor/mt15-2025/E11BY1_reel08.png",
+      "asset": "/assets/motorcycles/yamaha-motor_mt15.png",
+      "sha256": "a5a0f8ad573a09086a624fe4b6cc3c6a5608089b262a282d4323192db5f15e9d",
+      "direction": "original left-front three-quarter",
+      "notes": "圖路徑雖mt15-2025，官方顏色區與2026公告明文將E11BY1列為2026新色，不能僅看路徑猜年款。"
+    },
+    {
+      "family": "XSR 155",
+      "label": "2026 年款",
+      "year": 2026,
+      "sourcePage": "https://www.yamaha-motor.com.tw/motor/motor_XSR155",
+      "imageURL": "https://www.yamaha-motor.com.tw/assets/images/motor/XSR155-2026/I92061_reel08.png",
+      "asset": "/assets/motorcycles/yamaha-motor_xsr155.png",
+      "sha256": "fe09fa96c279dcda4dad3ac71348af25d021f995d87a7c6cd93bd74869be3139",
+      "direction": "original left-front three-quarter",
+      "notes": "台灣官方2026正式引進；較早國外與平行輸入不能冒充台灣原廠年款。"
+    }
+  ],
+  "missing": {
+    "cygnus": [
+      {
+        "generations": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "reason": "本次未找到台灣官方白底完整單車左前側圖。4代2015官方新聞/產品頁已404；5代2019官方新聞及YMRT目前僅多車/騎乘廣告，不能直接當所需單車圖。"
+      }
+    ],
+    "scooters": [
+      {
+        "family": "FORCE",
+        "label": "2016初代款",
+        "reason": "Launch year verified by 2021 official awards article, no clean left-facing original cutout found."
+      },
+      {
+        "family": "Limi",
+        "label": "2017款 115",
+        "reason": "YMRT development history confirms 2017, no historic clean image found."
+      },
+      {
+        "family": "SMAX",
+        "label": "2013款",
+        "reason": "YMRT history confirms 2013, clean Taiwan left-facing historic cutout not found."
+      },
+      {
+        "family": "BW'S R",
+        "label": "2015-2019款",
+        "sourcePage": "https://www.yamaha-motor.com.tw/accerssie/product/2JS-QE478-00",
+        "reason": "Official accessory confirms years; historical clean left-facing image not found."
+      },
+      {
+        "family": "AUGUR",
+        "sourcePage": "https://www.ymrt.com.tw/ch/news/news_01.aspx?AnnouceSeq=36",
+        "reason": "Launch 2022-12-15; later special colors are not new generations. Current catalog already covers this model."
+      },
+      {
+        "family": "JOG 125",
+        "sourcePage": "https://www.ymrt.com.tw/ch/news/news_01.aspx?AnnouceSeq=37",
+        "reason": "2022-12-14 official announcement. Older JOG FS is not automatically the same version; historical cutout not acquired."
+      },
+      {
+        "family": "Vinoora",
+        "sourcePage": "https://www.yamaha-motor.com.tw/assets/images/motor/Vinoora/Vinoora.pdf",
+        "reason": "2023 and 2025 catalogs accessible; mainly colors/features, no supported numerical generation split."
+      },
+      {
+        "family": "AXIS Zii",
+        "reason": "Trim cannot be inferred from age; use current catalog when explicitly selected."
+      }
+    ],
+    "sport": [
+      {
+        "family": "YZF-R15",
+        "gap": "2021舊款／2024 V4自然左向產品圖尚未找到；2022原年款独立cutout尚未直接取得。不能用2025/2026圖假稱2021舊外觀。"
+      },
+      {
+        "family": "MT-15",
+        "gap": "未找到台灣官方不同結構世代佐證，仅收年款塗装，不做第1/2代推測。"
+      },
+      {
+        "family": "XSR 155",
+        "gap": "只核實台灣官方2026導入；不加入外國旧款作台灣歷代。"
+      }
+    ]
+  },
+  "timelines": [
+    {
+      "family": "NMAX",
+      "events": [
+        {
+          "date": "2020-06-10",
+          "label": "2020款",
+          "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202006_nmax"
+        },
+        {
+          "date": "2022-03-14",
+          "label": "2022改款",
+          "sourcePage": "https://www.ymrt.com.tw/ch/news/news_01.aspx?AnnouceSeq=45"
+        },
+        {
+          "date": "2025-09-04",
+          "label": "2025改款",
+          "sourcePage": "https://www.yamaha-motor.com.tw/news/news-202509-nmax"
+        }
+      ]
+    },
+    {
+      "family": "FORCE",
+      "events": [
+        {
+          "year": 2016,
+          "label": "初代款",
+          "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202111_FORCE",
+          "notes": "Official says FORCE first launched in 2016; initial month not verified."
+        },
+        {
+          "year": 2021,
+          "label": "2.0",
+          "sourcePage": "https://www.yamaha-motor.com.tw/news/news_202110_FORCE20",
+          "notes": "Official product name 2.0; no fabricated numerical generation."
+        }
+      ]
+    }
+  ]
+}

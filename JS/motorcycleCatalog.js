@@ -101,7 +101,7 @@
     "brand": "SYM",
     "name": "MMBCU",
     "source": "https://tw.sym-global.com/mmbcu",
-    "image": ""
+    "image": "/assets/motorcycles/sym-mmbcu.webp"
   },
   {
     "brand": "SYM",
