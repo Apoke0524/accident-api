@@ -1,6 +1,6 @@
 {
   "checkedAt": "2026-10-09",
-  "status": "local-review-not-published",
+  "status": "source-review-records-published-selected-images-integrated",
   "records": [
     {
       "brand": "Yamaha",
@@ -527,5 +527,15 @@
         "reason": "搜尋到的Yamaha Taiwan 2019新色頁及YMRT資料未提供所需單車白底角度；可用候選目前來自Yahoo Autos圖庫與Yahoo購物商品圖，均未確認再利用授權。"
       }
     ]
+  },
+  "publication": {
+    "functional": "73e4e52f983f74cf3b5c16db7c73d0439950631e",
+    "pr": "https://github.com/Apoke0524/accident-api/pull/5",
+    "integrated": [
+      "Yamaha CYGNUS X 第4代 2017",
+      "Yamaha CYGNUS X 第5代 2018 ABS",
+      "SYM MMBCU current"
+    ],
+    "otherCandidates": "Research only; preview paths refer to the local gallery, not published app assets."
   }
 }

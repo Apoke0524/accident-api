@@ -63,3 +63,11 @@
 ## 2026-10-09：車款確認完整發布驗收
 
 前端88、Worker15、Java15，共118項回歸及型別／建置通過；歷史資料稽核通過。隔離帳號實際操作第5代儲存重載、取消草稿、通報新增／本人下架、地標搜尋與0.3公里參考路線、底圖往返和定位。Java沙箱loopback限制解除後clean verify通過。手機與GPS採隔離合成資料，實機騎乘體驗仍待後續驗收。使用者已授權推送、CI通過後合併main及Vercel發布；完成後補來源與部署核對。
+
+## 2026-10-09：正式發布完成
+
+已完成發布：功能 `73e4e52` 經 [PR #5](https://github.com/Apoke0524/accident-api/pull/5) 合併 main `77865a247dab095f39333fd02d6f0633870c237a`。[main CI](https://github.com/Apoke0524/accident-api/actions/runs/37882567490/job/113665327183) 通過 118 項及型別／建置／歷史稽核／金鑰掃描。Cloudflare `9c5ee4f3-96a1-4cc5-8db8-fbe50aa5fc4b`，Vercel Production `2rNiQJm3BE7MyiyEhywFp9ZVcmPu` 成功，正式站 https://accident-api.vercel.app/。
+
+兩個公開站的 21 個更新檔案與來源一致；6 筆通報、4 張照片雜湊與發布前一致，5238 筆歷史快照核對成功，Google 設定及私人端點／不可信 Origin 防護通過，Secret 檔案與本機 GPS 注入工具不可公開讀取。正式站既有 Google session 進地圖正常；390×660 手機車款彈窗預選／第4、5代照片／取消草稿正常，定位鈕距底端約41px、無橫向溢出。未確認儲存正式帳號測試選項，未更動真實通報；本次未重新跑第三方 Google 同意畫面，OAuth 回呼自動測試通過。實機 GPS／語音播放／騎乘體驗仍待後續實地驗收。
+
+沿用無 AI 版本，不建立 V2。下方未發布文字保留歷程，以此完成紀錄為準。後續純文件提交會自動觸發內容相同的部署。
