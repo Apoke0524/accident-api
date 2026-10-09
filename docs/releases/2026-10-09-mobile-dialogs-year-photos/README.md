@@ -1,6 +1,13 @@
 # 手機浮動視窗、亮暗配色與年款圖片
 
-分支：`codex/floating-dialogs-motorcycle-years`。起點：main `273f786`。同版修正，無 AI、無 V2；目前等待使用者驗收，尚未合併 main、發布 Vercel。
+分支：`codex/floating-dialogs-motorcycle-years`。起點：main `273f786`。同版修正，無 AI、無 V2；使用者已確認合併，PR #6 與 Vercel 正式發布完成。
+
+## 正式發布結果
+
+- [PR #6](https://github.com/Apoke0524/accident-api/pull/6)合併 main `3c57a8fabe1ef267b20181e75f01579e369db9a1`；[main CI](https://github.com/Apoke0524/accident-api/actions/runs/37889641084/job/113687411476)全120項、型別／建置／歷史稽核／金鑰掃描通過。
+- Vercel正式部署`GKNmXMgBbQ8J2KTWHMnrsarqGnuJ`成功，[正式站](https://accident-api.vercel.app/)26個更新檔案與main一致；原6筆通報／4張照片雜湊、5238筆歷史快照、Google設定、私人端點與Secret／QA頁防護核對通過。
+- 正式390×660手機實際操作：帳號彈窗四邊間距16／24px，車款確認視窗四邊留白，捲軸樣式none，VJR2017／2022照片均載入；車齡8年預選2017型錄款。既有Google session進地圖正常；取消測試選項，沒有確認寫入正式帳號或通報資料。真實GPS／語音／實機強制深色仍依下方限制待現場驗收。
+- Cloudflare沿用已驗證`7d2f9ae9-01bc-40a0-bcdd-86488c0f559b`（來源`bf9b85c`）；本輪沒有API、DB migration或Secret變更。下方待驗收文字保留當時歷程，以本節發布結果為準。後續文件提交會觸發內容相同的正式部署。
 
 手機帳號與車款確認視窗四周留白，顯示模糊地圖；亮／暗配色分別處理表單、搜尋、帳號、按鈕與地圖詳情。原圖若有透明背景會直接呈現；含白底的照片置於圓角展示區，不修改車身。說明縮短為「外觀參考，請核對車身」，窄手機平衡換行。
 

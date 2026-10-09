@@ -6,7 +6,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 看版本與進度
 
-待驗收：[手機浮動視窗、亮暗配色及光陽／三陽年款](docs/releases/2026-10-09-mobile-dialogs-year-photos/README.md)。本輪分支 `codex/floating-dialogs-motorcycle-years`；先完成預覽驗收，待使用者確認後才合併 main、發布 Vercel。三品牌排氣量資料已記錄，沒有加入 AI 或碳排計算。
+已發布：[手機浮動視窗、亮暗配色及光陽／三陽年款](docs/releases/2026-10-09-mobile-dialogs-year-photos/README.md)。經使用者確認，PR #6 已合併 main 並發布 Vercel；捲軸隱藏但仍可滑動。三品牌排氣量資料已記錄，沒有加入 AI 或碳排計算。
 
 | 入口 | 狀態 |
 |---|---|
