@@ -21,9 +21,10 @@
 
 - 本機前端90項、Worker15項、TypeScript與build通過，歷史5238筆快照稽核通過。
 - 隔離PostgreSQL／合成帳號實際驗證光陽儲存與回讀、三陽車齡预選、取消保留草稿；沒有修改正式帳號或真實通報。
-- 390×660亮／暗及320×568窄手機驗證：四邊有間距、確認按鈕可操作；說明分行均衡，圖片載入正常。亮／暗QA輔助頁只在被忽略的本機public-preview，不發布。
+- 390×660亮／暗及320×568窄手機驗證：四邊有間距、確認按鈕可操作；說明分行均衡，圖片載入正常。隱藏捲軸後仍可觸控、滾輪與鍵盤捲動；窄手機實際滑到圖片清單底端（scrollTop 55）。亮／暗QA輔助頁只在被忽略的本機public-preview，不發布。
 - 無DB migration／Secret變更；research工作目錄忽略，不提交原始私人研究路徑與測試紀錄。正式站仍保持前輪，待使用者確認本輪預覽。
-- 功能提交`b949841`已推送，草稿[PR #6](https://github.com/Apoke0524/accident-api/pull/6)等待驗收。首輪GitHub CI成功；Cloudflare預覽`1f6e733e-3807-4a8a-b4f3-b7f2b9b05ec9`唯讀核對26個更新公開檔、原6筆通報／4張照片、5238歷史紀錄、登入設定及私人端點防護通過。後續捲軸修正仍保留觸控／滾輪／鍵盤滑動，發布結果完成後補記。
+- 功能提交`b949841`與捲軸修正`bf9b85c`已推送，草稿[PR #6](https://github.com/Apoke0524/accident-api/pull/6)等待使用者確認合併。`bf9b85c`的[GitHub CI](https://github.com/Apoke0524/accident-api/actions/runs/37888636828/job/113684276518)全120項及建置成功；Vercel分支預覽成功，尚未發布正式站。
+- [Cloudflare公開預覽](https://accident-api-pilot.xuanweilin805.workers.dev/)版本`7d2f9ae9-01bc-40a0-bcdd-86488c0f559b`，來源`bf9b85c`；唯讀核對26個更新公開檔、原6筆通報／4張照片、5238歷史紀錄、Google登入設定及私人端點防護通過。Secret與本機QA頁均無法公開讀取；本輪2個提交／254個唯一Git blob金鑰掃描零發現。
 - 真實Safari／Android強制深色及GPS／語音播放需要使用者實機確認；桌面瀏覽器測試不能代替實車測試。
 
 回復使用git revert或部署上一個已驗證靜態版本；不要刪除profile或通報資料。
