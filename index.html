@@ -153,7 +153,6 @@
             <figure id="profileMotorcycle" class="profile-motorcycle"><svg id="profileMotorcyclePlaceholder" viewBox="0 0 160 100" role="img" aria-label="尚未選擇機車"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5"><circle cx="33" cy="75" r="16"/><circle cx="127" cy="75" r="16"/><path d="m33 75 14-46-12-9H23m19 20H30m16 5 13 9 8 20h30l8-24h23l16 10M67 74 51 42m48 33 13-22m-44 3 16-25h39l12 16H98L85 62H64"/><path d="M87 30V20h29"/></g></svg><img id="profileMotorcyclePhoto" alt="" hidden></figure>
         </div>
         <input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-        <button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button>
         <form id="profileForm"><label for="profileNickname">暱稱</label><input id="profileNickname" name="nickname" maxlength="30" required autocomplete="nickname">
             <fieldset><legend>平常通勤時間 <small>選填</small></legend><div class="profile-grid"><div><label for="profileCommuteOut">出發</label><input id="profileCommuteOut" name="commuteOut" type="time"></div><div><label for="profileCommuteBack">返程</label><input id="profileCommuteBack" name="commuteBack" type="time"></div></div></fieldset>
             <fieldset><legend>我的機車 <small>選填</small></legend><div class="profile-grid motorcycle-fields"><div><label for="profileBrand">品牌</label><select id="profileBrand" name="motorcycleBrand"><option value="">選擇品牌</option></select></div><div><label for="profileAge">車齡（年）</label><input id="profileAge" name="motorcycleAge" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="例如 3"></div><div class="motorcycle-model-field"><label for="profileModel">車型</label><select id="profileModel" name="motorcycleModel"><option value="">先選擇品牌</option></select></div></div></fieldset>
@@ -164,7 +163,18 @@
                 <p class="profile-privacy">行駛公里數 ÷ 加油公升數；填寫後優先使用此數值。官方測試值通常比實際行車油耗高。</p>
             </fieldset>
             <p class="profile-privacy">只供你的帳號使用，不會顯示在公開通報上。</p><p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
-        </form><button id="moderationBtn" type="button" hidden>管理通報</button><div class="account-footer"><span>Email 驗證與密碼重設尚未開放</span><button id="logoutBtn" type="button">登出</button></div>
+        </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="moderationBtn" type="button" hidden>管理通報</button>
+        <div class="account-security"><p id="accountSecurityStatus" role="status">正在確認帳號安全設定…</p><div class="account-security-actions"><button id="sendEmailVerificationBtn" type="button" hidden>寄送驗證信</button><button id="accountResetPasswordBtn" type="button" hidden>重設密碼</button></div></div>
+        <div class="account-footer"><span>僅 Email／密碼帳號需要驗證與重設；Google 帳號使用 Google 登入。</span><button id="logoutBtn" type="button">登出</button></div>
+    </dialog>
+    <dialog id="securityDialog" class="map-dialog security-dialog" aria-labelledby="securityTitle">
+        <button id="securityClose" type="button" class="dialog-close account-close" aria-label="關閉帳號安全視窗">×</button>
+        <p class="dialog-kicker">安心使用你的帳號</p><h2 id="securityTitle">重設密碼</h2><p id="securityDescription" class="profile-privacy"></p>
+        <form id="securityForm">
+            <div id="securityEmailGroup"><label for="securityEmail">Email</label><input id="securityEmail" type="email" autocomplete="email" maxlength="254" required></div>
+            <div id="securityPasswordGroup" hidden><label for="securityPassword">新密碼</label><input id="securityPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128"><label for="securityPasswordConfirm">再次輸入新密碼</label><input id="securityPasswordConfirm" type="password" autocomplete="new-password" minlength="12" maxlength="128"></div>
+            <p id="securityMessage" role="status" aria-live="polite"></p><button id="securitySubmit" class="auth-primary" type="submit">寄送重設連結</button>
+        </form><button id="securityDone" class="ride-secondary" type="button" hidden>回到登入</button>
     </dialog>
     <dialog id="generationDialog" class="map-dialog" aria-labelledby="generationTitle" aria-describedby="generationHint">
         <button id="generationCancel" type="button" class="dialog-close" aria-label="返回帳號設定">×</button>
@@ -336,6 +346,7 @@
     <script src="JS/fuelEconomy.js"></script>
     <script src="JS/avatarProcessing.js"></script>
     <script src="JS/account.js"></script>
+    <script src="JS/accountSecurity.js"></script>
     <script src="JS/moderation.js"></script>
 </body>
 </html>

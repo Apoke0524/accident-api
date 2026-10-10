@@ -44,7 +44,7 @@ test('real authentication hashes passwords, verifies sessions, enforces ownershi
         const legacy=(await pg.query<{id:number}>('SELECT id FROM user_reports WHERE user_id IS NULL')).rows[0].id;
         assert.equal((await call('/api/reports/'+legacy,undefined,cookie,'DELETE')).status,403);
         assert.equal((await call('/api/reports/'+id,undefined,cookie,'DELETE')).status,200);
-        assert.equal((await call('/api/auth/request-password-reset',{email:credentials.email})).status,501);
+        assert.equal((await call('/api/auth/request-password-reset',{email:credentials.email})).status,503);
         const profile={nickname:'Rider updated',commuteOut:'07:45',commuteBack:'',motorcycleBrand:'Test',motorcycleModel:'Model'};
         assert.equal((await call('/api/profile',profile,cookie)).status,200);
         assert.equal((await (await call('/api/auth/get-session',undefined,cookie)).json() as {user:{name:string}}).user.name,profile.nickname);
@@ -80,7 +80,7 @@ test('Google OAuth binds state, rejects forged returns, and keeps configuration 
         const env:Env={AUTH_SECRET:'isolated-state-test-secret-over-32-characters',DATABASE_URL:'isolated',GOOGLE_CLIENT_ID:'isolated-client.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'isolated-provider-secret',ALLOWED_ORIGINS:'https://worker.test,https://frontend.test'};
         const app=createApp(()=>store,(env,request,store)=>createAuthWithDatabase(env,request,store,db));
         const request=(url:string,body?:unknown,origin?:string)=>new Request('https://worker.test'+url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(origin?{Origin:origin}:{})},body:body?JSON.stringify(body):undefined});
-        assert.deepEqual(await (await app.fetch(request('/api/auth/config'),env)).json(),{emailEnabled:true,googleEnabled:true,passwordResetEnabled:false});
+        assert.deepEqual(await (await app.fetch(request('/api/auth/config'),env)).json(),{emailEnabled:true,googleEnabled:true,passwordResetEnabled:false,emailVerificationEnabled:false});
         const payload={provider:'google',callbackURL:'https://worker.test/?auth_return=1',disableRedirect:true};
         assert.equal((await app.fetch(request('/api/auth/sign-in/social',payload),env)).status,403);
         const start=await app.fetch(request('/api/auth/sign-in/social',payload,'https://worker.test'),env);assert.equal(start.status,200);

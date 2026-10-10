@@ -73,7 +73,7 @@ V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)
 依 2026-10-08 使用者確認，以 50 m 錨點彙整、至少 1 筆 A1 或 3 筆 A2 列重點，正式與預覽目前 1,168 重點；124 筆試行外框外座標不顯示，完整快照保留。規則套用全份高雄資料，但不是官方行政邊界篩選，也不能辨識平行道路／車道；筆數未去重，並非事故機率。正式前端已使用相同新重點門檻。
 
 - 個別歷史區域：含 A1 為橘色、A2 為藍色，數字仍含全部紀錄；詳情分列死亡事故 A1 與受傷等事故 A2，說明 A2 也包含超過 24 小時死亡。定位卡改為白色簡潔樣式，原有權限與過期判斷保留。
-已部署：[Email／Google 登入版本紀錄](docs/releases/2026-10-07-account-login/README.md)。Email 註冊／登入／登出、Google 真正回呼、照片與本人解除已公開驗證；忘記密碼仍僅保留說明。Google 返回後按繼續開啟地圖啟用語音。
+已部署：[Email／Google 登入版本紀錄](docs/releases/2026-10-07-account-login/README.md)。Email 註冊／登入／登出、Google 真正回呼、照片與本人解除已公開驗證；V2 試行新增 [Email 驗證與密碼重設](docs/auth-mail-deployment.md)，專用 Gmail 授權與實際收件測試通過。Google 仍為 Testing，寄信試行至台灣時間 2026-10-17 20:00；長期寄信的品牌／網域驗證仍待完成。Google 返回後按繼續開啟地圖啟用語音。
 
 - 本輪新增右上角首字頭像與私人騎乘設定；圖層資訊改響應式彈窗。群聚 56–72px、A1 46px、A2 34px，A1 只顯示「A1」。[設定與驗收紀錄](docs/releases/2026-10-07-profile-map-controls/README.md)。
 

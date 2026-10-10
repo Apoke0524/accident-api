@@ -1,6 +1,6 @@
 # 帳號登入部署與相容性
 
-登入實作使用 Better Auth、Drizzle 與既有 Neon；Google 專案由使用者的 XW 個人帳號管理。忘記密碼只保留說明入口，沒有郵件、重設密碼或假成功回應。
+登入實作使用 Better Auth、Drizzle 與既有 Neon；Google 登入專案由使用者的 XW 個人帳號管理。2026-10-10 V2 分支新增 [Email 驗證與密碼重設](auth-mail-deployment.md)，寄件專用 Gmail 使用獨立 OAuth 設定；功能啟用狀態以公開 config 與寄信驗收紀錄為準。以下較早的部署紀錄保留當時狀態。
 
 ## 部署順序
 

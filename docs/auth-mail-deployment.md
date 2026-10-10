@@ -1,0 +1,43 @@
+# Email 驗證與密碼重設
+
+寄件人為 `accidentapi.notify@gmail.com`，收件人為使用者註冊或忘記密碼時輸入的 Email。僅 Email／密碼帳號使用這個流程；Google 帳號繼續使用 Google 登入。本輪沒有修改帳號 Email 的功能，也沒有自動連結兩種帳號。
+
+## 使用流程
+
+- 啟用寄信服務後，Email 註冊完成自動嘗試寄驗證信。若 Gmail 暫時無法寄送，帳號仍建立成功，可以在帳號設定重新寄送；介面不宣稱郵件已送達。
+- 驗證連結 30 分鐘有效，只能確認一次。開啟連結後須按「確認 Email」，避免郵件掃描程式直接消耗連結；確認不會自動登入。
+- 忘記密碼填寫註冊 Email，或在帳號設定要求重設。對不存在、Google-only 帳號或暫時寄送失敗均回相同條件式說明，避免洩漏帳號是否存在。
+- 重設連結 15 分鐘有效，只能使用一次，新密碼 12–128 字元；成功後撤銷所有舊 Session。Google-only 帳號不會收到重設信或因此新增密碼。
+- 既有帳號仍可登入，這輪未強制未驗證 Email 使用者重新驗證才能進入地圖。驗證狀態與重新寄送入口可在帳號設定查看。
+
+## 寄信設定
+
+獨立寄信 OAuth 用戶端只申請 `https://www.googleapis.com/auth/gmail.send`，不申請讀取信箱、刪除信件或完整 Gmail 權限。網站 Google 登入的 `GOOGLE_CLIENT_ID`／`GOOGLE_CLIENT_SECRET` 不擴充權限。
+
+Cloudflare `accident-api-pilot` 使用三個加密 Secret：`GMAIL_CLIENT_ID`、`GMAIL_CLIENT_SECRET`、`GMAIL_REFRESH_TOKEN`，並以 `AUTH_MAIL_ENABLED=1` 啟用。只要缺少任一設定，公開 config 回寄信未啟用，寄信端點回 503；不得用前端成功提示取代寄信設定。
+
+2026-10-10：專用 `accident-api-mail` Google Cloud 專案與 Gmail API 已建立，帳號持有人完成 gmail.send 授權，並確認收到寄給專用信箱自己的測試信。三項憑證已由只存記憶體的本機設定工具透過 stdin 保存到指定 Cloudflare Secret，沒有憑證檔案或 Git 提交。設定完成後不需再次填寫 Client ID／Secret。
+
+Google Audience 目前仍為 **Testing**，不是已驗證的長期寄信服務。控制台的「發布應用程式」要求先完成品牌設定；正式品牌需要自有已驗證網域、公開首頁與隱私／條款等資料，這部分仍待安排。[Google 品牌要求](https://support.google.com/cloud/answer/15549049?hl=en)。本輪不冒充 Production 已完成。
+
+試行配置 `AUTH_MAIL_AUTHORIZED_UNTIL=2026-10-17T12:00:00Z`，即台灣時間 **10 月 17 日 20:00**，比七天授權到期略早停止對外提供寄信入口。到期或無效日期時公開 config 回關閉、端點回 503；既有登入繼續可用。重新授權後需同步更新期限；完成 Production 並重新取得適當授權後才可移除此試行期限。沒有安排自動付費或自動重新授權。
+
+不連結 Google Cloud 帳單、不開啟付費試用。Google OAuth 的 Testing 狀態會讓含 Gmail scope 的 refresh token 在 7 天後到期，因此需要核對 Audience 發布狀態；Production 也不代表永不到期，撤回授權、帳號安全事件或 Google 政策可能要求重新授權。[Google OAuth token 到期條件](https://developers.google.com/identity/protocols/oauth2)。若 Google 顯示未驗證應用程式警告，由帳號持有人親自確認授權；不自動繞過警告。
+
+## 保護與限額
+
+寄信固定使用 Google token 與 Gmail API 端點，不跟隨重新導向；不記錄憑證、郵件本文或 provider response。Refresh token 只在後端記憶體與指定 Secret，不放 GitHub、原始碼、前端、README 或日誌。
+
+全專案最多 50 次寄信嘗試／UTC 日，失敗仍消耗額度；這是 App 自設上限，不保證 Gmail 收件或平台可用性。寄送／重設請求另受來源 IP 與收件目標限制，DB 只存雜湊 bucket。新增註冊仍有既有註冊限流。
+
+驗證與重設 token 的 DB 識別碼只存 SHA-256；驗證採原子刪除，重設由 Better Auth 原子消耗。連結使用 URL fragment，前端立即從網址清除 token，再由明確的 POST 送到同源 API；token 不附於一般 HTTP URL／Referer。所有寫入要求允許 Origin，拒絕使用者提供任意 callback 或 redirect URL。
+
+寄件服務會收到必要的收件 Email 與驗證／重設郵件內容，不傳送騎乘軌跡、報告、機車資料或使用者密碼。
+
+## 驗證方式
+
+隔離 PostgreSQL 與 mock Gmail 測試包含自動註冊寄信、寄信故障、一次性驗證／重設、到期、撤銷舊登入、未知／Google-only 帳號、濫用限額；Worker 原生 runtime 驗證 OAuth refresh 與 Gmail request，以及禁止跟隨重新導向。`auth-review-server.ts --mail-review` 只使用記憶體中的測試信箱，沒有寄出真實郵件。
+
+真實驗收以專用寄件信箱為收件人測試，避免修改真實使用者密碼。若 Gmail 授權到期，可重新設定三個 Secret；停用寄信以 `AUTH_MAIL_ENABLED=0` 再部署，不需要刪除使用者帳號。
+
+2026-10-10 試行部署版本 `17ec8fb0-6c5d-4cae-9948-70fa0baa1343`，來源 `v2-account-mail-2026-10-10`。公開 auth config 確認 Email 驗證／密碼重設均啟用，資料／版本檢查通過；既有 Google 帳號設定正確顯示使用 Google 登入。前端 159 項、Worker 38 項、TypeScript 與建置通過。沒有對真實使用者執行密碼變更。

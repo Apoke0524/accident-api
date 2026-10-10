@@ -4,6 +4,7 @@ import {drizzle} from 'drizzle-orm/neon-http';
 import {neon} from '@neondatabase/serverless';
 import * as schema from './auth-schema';
 import {HttpError,type Database,type Env} from './index';
+import {authMailEnabled,sendAuthMail,tokenIdentifier} from './authMail';
 
 export interface Identity {user:{id:string;email:string;name:string};session:{id:string}}
 export interface AuthService {
@@ -50,18 +51,41 @@ export const createAuth:AuthFactory=(env,request,store)=>{
     if(!env.AUTH_SECRET||env.AUTH_SECRET.length<32||!env.DATABASE_URL)throw new HttpError(503,'auth_not_configured');
     return createAuthWithDatabase(env,request,store,drizzle(neon(env.DATABASE_URL)));
 };
-export function createAuthWithDatabase(env:Env,request:Request,store:Database,database:Parameters<typeof drizzleAdapter>[0]):AuthService {
+export function createAuthWithDatabase(env:Env,request:Request,store:Database,database:Parameters<typeof drizzleAdapter>[0],mailFetch:typeof fetch=fetch):AuthService {
     if(!env.AUTH_SECRET||env.AUTH_SECRET.length<32)throw new HttpError(503,'auth_not_configured');
     const origins=authOrigins(env,request);
     // Vercel's exact-host rewrite keeps cookies first-party. Never accept arbitrary forwarded hosts.
     const forwarded=request.headers.get('X-Forwarded-Host');
     const origin=forwarded&&origins.includes('https://'+forwarded)?'https://'+forwarded:new URL(request.url).origin;
+    const mail=authMailEnabled(env);
+    const emailLink=(kind:string,token:string)=>origin+'/#'+kind+'='+encodeURIComponent(token);
     const auth=betterAuth({
         appName:'高雄機車安全預警',baseURL:origin,basePath:'/api/auth',secret:env.AUTH_SECRET,
         database:drizzleAdapter(database,{provider:'pg',schema}),
         trustedOrigins:origins,
         emailAndPassword:{enabled:true,minPasswordLength:12,maxPasswordLength:128,
-            requireEmailVerification:false,autoSignIn:true,password:passwordFunctions(store)},
+            requireEmailVerification:false,autoSignIn:true,password:passwordFunctions(store),
+            resetPasswordTokenExpiresIn:900,revokeSessionsOnPasswordReset:true,
+            ...(mail?{sendResetPassword:async({user,token}:{user:{id:string;email:string};token:string})=>{
+                // Never turn a Google-only account into a password account via reset.
+                const credential=await store.query("SELECT id FROM auth_account WHERE user_id=$1 AND provider_id='credential' AND password IS NOT NULL",[user.id]);
+                if(credential.length)await sendAuthMail(env,store,user.email,'reset',emailLink('password-reset',token),mailFetch);
+            }}:{})},
+        verification:{storeIdentifier:{default:'plain',overrides:{'reset-password:':'hashed'}}},
+        ...(mail?{emailVerification:{expiresIn:1800,sendOnSignUp:true,sendOnSignIn:false,autoSignInAfterVerification:false,
+            sendVerificationEmail:async({user,token}:{user:{id:string;email:string};token:string},source?:Request)=>{
+                // Account creation already succeeded before this callback. A mail outage
+                // must not report a failed signup or cause the user to create it again.
+                const signup=source&&new URL(source.url).pathname.endsWith('/sign-up/email');
+                const identifier=await tokenIdentifier(token);
+                try{
+                    await store.query("INSERT INTO auth_verification(id,identifier,value,expires_at,created_at,updated_at) VALUES($1,$2,$3,now()+interval '30 minutes',now(),now())",[crypto.randomUUID(),identifier,user.id]);
+                    await sendAuthMail(env,store,user.email,'verify',emailLink('verify-email',token),mailFetch);
+                }catch(error){
+                    await store.query('DELETE FROM auth_verification WHERE identifier=$1',[identifier]).catch(()=>{});
+                    if(!signup)throw error;
+                }
+            }}}:{}),
         socialProviders:env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET?{
             google:{clientId:env.GOOGLE_CLIENT_ID,clientSecret:env.GOOGLE_CLIENT_SECRET}
         }:{},
@@ -72,7 +96,8 @@ export function createAuthWithDatabase(env:Env,request:Request,store:Database,da
             ipAddress:{ipAddressHeaders:['cf-connecting-ip']}},
         rateLimit:{enabled:true,window:60,max:60,customStorage:{consume:(key,rule)=>consumeLimit(store,key,rule)},
             customRules:{'/sign-in/email':{window:600,max:10},'/sign-up/email':{window:900,max:5},
-                '/sign-in/social':{window:600,max:10},'/get-session':false}},
+                '/sign-in/social':{window:600,max:10},'/request-password-reset':{window:3600,max:10},
+                '/reset-password':{window:600,max:10},'/send-verification-email':{window:600,max:5},'/get-session':false}},
         logger:{disabled:true}
     });
     return auth as unknown as AuthService;
