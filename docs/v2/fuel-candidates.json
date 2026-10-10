@@ -6,13 +6,17 @@
   "measurement": "official laboratory test value; not actual riding fuel consumption",
   "source": "https://www.moeaea.gov.tw/ECW/populace/opendata/wHandOpenData_File.ashx?set_id=26",
   "sourceSha256": "4f0666ef18339bca855112c23866588ad5a274cf9b89a18c2909d7aaa197bbb9",
-  "verification": "Visually checked complete PDF pages 54 and 55, printed pages 45 and 46. Not inferred from displacement or images.",
+  "verification": "Visually checked complete PDF pages 54 through 57, printed pages 45 through 48. Not inferred from displacement or images.",
   "candidates": [
     {"brand":"SYM","family":"CLBCU","testModel":"FYA12D4","displacementCc":124.9,"fuelEconomyKmL":61.8,"pdfPage":54,"printedPage":45,"accountModelMapping":null},
     {"brand":"SYM","family":"Fiddle DX","testModel":"FA15WA","displacementCc":150.1,"fuelEconomyKmL":45.9,"pdfPage":54,"printedPage":45,"accountModelMapping":null},
     {"brand":"Yamaha","family":"CYGNUS GRYPHUS","testModel":"GQR125AA","displacementCc":125.0,"fuelEconomyKmL":47.6,"pdfPage":55,"printedPage":46,"accountModelMapping":null},
     {"brand":"Yamaha","family":"Cygnus X","testModel":"GQR125AB","displacementCc":125.0,"fuelEconomyKmL":44.8,"pdfPage":55,"printedPage":46,"accountModelMapping":null},
-    {"brand":"Yamaha","family":"Cygnus X","testModel":"GQR125CB","displacementCc":125.0,"fuelEconomyKmL":44.2,"pdfPage":55,"printedPage":46,"accountModelMapping":null}
+    {"brand":"Yamaha","family":"Cygnus X","testModel":"GQR125CB","displacementCc":125.0,"fuelEconomyKmL":44.2,"pdfPage":55,"printedPage":46,"accountModelMapping":null},
+    {"brand":"KYMCO","family":"GP 125","testModel":"SJ25ZD","displacementCc":124.6,"fuelEconomyKmL":49.8,"pdfPage":57,"printedPage":48,"accountModelMapping":null},
+    {"brand":"KYMCO","family":"LIKE 125","testModel":"SJ25XR","displacementCc":124.6,"fuelEconomyKmL":56.6,"pdfPage":57,"printedPage":48,"accountModelMapping":null},
+    {"brand":"KYMCO","family":"VJR 125","testModel":"SE24AJ","displacementCc":121.4,"fuelEconomyKmL":42.3,"pdfPage":57,"printedPage":48,"accountModelMapping":null},
+    {"brand":"KYMCO","family":"RACING S 125","testModel":"SR25JG","displacementCc":124.8,"fuelEconomyKmL":41.5,"pdfPage":57,"printedPage":48,"accountModelMapping":null}
   ],
   "limitations": [
     "Same commercial name can have different test codes and fuel values.",

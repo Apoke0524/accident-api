@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const source=file=>fs.readFileSync(__dirname+'/../JS/'+file,'utf8');
 const reply=data=>({ok:true,json:async()=>data});
 const feature=(name,coords=[120.28,22.73],props={})=>({properties:{name,countrycode:'TW',city:'高雄市',...props},geometry:{coordinates:coords}});
-function services(fetch) {const root={};vm.runInNewContext(source('navigationServices.js'),{window:root,fetch,URLSearchParams,Date});return root.NavigationServices;}
+function services(fetch,config={provider:'photon',enabled:true}) {const send=fetch;fetch=(url,options)=>String(url).endsWith('/api/places/config')?reply(config):send(url,options);const root={RoutePlanning:require('../JS/routePlanning.js')};vm.runInNewContext(source('navigationServices.js'),{window:root,fetch,URLSearchParams,Date,location:{origin:'https://worker.test'}});return root.NavigationServices;}
 const start={lat:22.73,lng:120.3},end={lat:22.74,lng:120.28};
 test('search finds POIs, filters malformed/foreign results, caches and sends no GPS or credentials',async()=>{
  let calls=0,url,options;
@@ -24,36 +24,70 @@ test('joined Taiwan city/district addresses are tokenized and matching roads pre
  const results=await api.search('高雄市楠梓區德民路');
  assert.equal(new URL(url).searchParams.get('q'),'高雄市 楠梓區 德民路');assert.equal(results[0].name,'德民路');
 });
-test('routing uses longitude first and converts GeoJSON without drawing false routes on errors',async()=>{
- let url;const api=services(async u=>{url=u;return reply({code:'Ok',routes:[{distance:2000,duration:180,geometry:{coordinates:[[120.3,22.73],[120.28,22.74]]}}]});});
- const result=await api.route(start,end);assert.match(url,/120\.3,22\.73;120\.28,22\.74/);assert.deepEqual(Array.from(result.points[0]),[22.73,120.3]);
- for(const data of [{code:'NoRoute'},{code:'NoSegment'},{code:'Ok',routes:[{distance:1,duration:2,geometry:{coordinates:[[NaN,22],[120,22]]}}]}])await assert.rejects(services(async()=>reply(data)).route(start,end),/道路|資料/);
+test('routing uses the configured backend and validates candidates without a car fallback',async()=>{
+ let url,options;const api=services(async (u,o)=>{url=u;options=o;return reply({candidates:[{distance:2000,duration:180,coordinates:[[120.3,22.73],[120.28,22.74]]}]});});
+ const result=await api.route(start,end);assert.equal(url,'https://worker.test/api/routes/candidates');assert.deepEqual(JSON.parse(options.body).origin,start);assert.deepEqual(Array.from(result.points[0]),[22.73,120.3]);
+ assert.equal(options.credentials,'same-origin');assert.equal(options.method,'POST');
+ for(const data of [{candidates:[]},{candidates:[{distance:1,duration:2,coordinates:[[NaN,22],[120,22]]}]}])await assert.rejects(services(async()=>reply(data)).route(start,end),/資料/);
  await assert.rejects(api.route(start,start),/相同/);
- await assert.rejects(services(async()=>({ok:false})).route(start,end),/無法使用/);
+ await assert.rejects(services(async()=>({ok:false,json:async()=>({})})).route(start,end),/無法使用/);
  const external=new URL(api.googleDirections(end));assert.equal(external.searchParams.get('travelmode'),'two-wheeler');assert.equal(external.searchParams.has('origin'),false);
 });
 function ui() {
- const nodes={},events={},lines=[],pending=[],controls=[];
- const node=()=>({dataset:{},children:[],hidden:true,setAttribute(key,value){this[key]=value;},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},focus(){},close(){},classList:{add(){},remove(){}}});
- for(const id of ['routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status'])nodes[id]=node();
- const root={NavigationServices:{pointValid:()=>true,routeOrigin:()=>null,googleDirections:()=>'',route:(_,__,signal)=>new Promise((resolve,reject)=>pending.push({resolve,reject,signal})),search:()=>new Promise(resolve=>pending.push({resolve}))}};
+ const nodes={},events={},lines=[],pending=[],controls=[];let center=start;
+ const node=()=>({dataset:{},children:[],hidden:true,offsetHeight:400,setAttribute(key,value){this[key]=value;},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},querySelector(){return this.actions||(this.actions=node());},focus(){},close(){this.open=false;},showModal(){this.open=true;},classList:{add(){},remove(){}}});
+ for(const id of ['routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status','routeChoices','routeStartBtn','routeOverLimitBtn','routeTimeDialog','routePreference','routePreferenceLabel','routeEmission','routeChangeOriginBtn','routeTimeExplanation','routeTimeFast','routeTimeSafe','routeTimeAccept','routeTimeCancel','routeOriginPin','routePickActions','routePickConfirm','routePickCancel'])nodes[id]=node();
+ const planner=require('../JS/routePlanning.js');
+ const root={routingHistory:[],routingReports:[],routingReportsReady:true,RouteRisk:require('../JS/routeRisk.js'),RoutePlanning:{...planner,plan:args=>planner.plan({...args,pause:async()=>{}})},NavigationServices:{pointValid:()=>true,routeOrigin:()=>null,googleDirections:()=>'',routeCandidates:(_,__,___,signal)=>new Promise((resolve,reject)=>pending.push({resolve,reject,signal})),search:()=>new Promise(resolve=>pending.push({resolve}))}};
  const layer=()=>{const l={remove(){this.removed=true;},addTo(){return this;},getBounds(){return[];},bindTooltip(){return this;}};return l;};
- const context={window:root,document:{getElementById:id=>nodes[id],createElement:node},map:{on(key,fn){events[key]=fn;},getContainer:()=>node(),closePopup(){},setView(){},fitBounds(){}},
+ const context={window:root,document:{body:node(),getElementById:id=>nodes[id],createElement:node,addEventListener(key,fn){events['document-'+key]=fn;}},map:{on(key,fn){events[key]=fn;},getContainer:()=>node(),closePopup(){},setView(){},fitBounds(){},getCenter(){return center;},panTo(p){center=Array.isArray(p)?{lat:p[0],lng:p[1]}:p;}},
  L:{DomUtil:{create(tag,_,parent){const n=node();n.tag=tag;controls.push(n);parent?.append(n);return n;}},DomEvent:{disableClickPropagation(){},on(n,event,fn){n[event]=fn;}},Control:{extend:config=>class{addTo(){config.onAdd();}}},control:{zoom:()=>({addTo(){}})},polyline(){const l=layer();lines.push(l);return l;},circleMarker:layer},AbortController,setTimeout:()=>1,clearTimeout(){},Date};
  vm.runInNewContext(source('navigation.js'),context);
  const fire=async(id,event='click',extra={})=>nodes[id][event]({preventDefault(){},...extra});
  return {root,nodes,pending,lines,events,controls,fire};
 }
-const routeResult={points:[[22.73,120.3],[22.74,120.28]],distance:2000,duration:180};
+const routeResult={candidates:[{coordinates:[[120.3,22.73],[120.28,22.74]],distance:2000,duration:180}]};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('ending navigation during replanning remains available and aborts the late route',async()=>{
+ const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');app.pending[0].resolve(routeResult);await flush();await app.fire('routeStartBtn');
+ let ended=0;app.root.RideCapture={finish(){ended++;}};
+ const far={timestamp:Date.now(),coords:{latitude:22.72,longitude:120.3,accuracy:5,speed:8}};
+ for(let n=0;n<3;n++)app.root.onNavigationPosition(far);
+ assert.equal(app.nodes.routeStartBtn.disabled,false);const request=app.pending.at(-1);assert.equal(app.root.getNavigationState().planning,true);
+ await app.fire('routeStartBtn');assert.equal(ended,1);assert.equal(app.root.getNavigationState().active,false);assert.equal(request.signal.aborted,true);
+ request.resolve(routeResult);await flush();assert.equal(app.root.getNavigationState().planning,false);assert.equal(app.nodes.routeStartBtn.textContent,'開始導航 · 安全優先');
+});
+
+test('map origin picking waits for confirmation, supports drag, rejects same destination and cancels',async()=>{
+ const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');
+ assert.equal(app.root.getNavigationState().picking,true);assert.equal(app.nodes.routeOriginPin.hidden,false);
+ app.events.click({latlng:end});assert.equal(app.pending.length,0);await app.fire('routePickConfirm');
+ assert.equal(app.pending.length,0);assert.match(app.nodes.routeMessage.textContent,/相同/);
+ app.events['document-keydown']({key:'Escape'});assert.equal(app.nodes.routeOriginPin.hidden,true);assert.equal(app.pending.length,0);
+ await app.fire('routePickBtn');await app.fire('routePickCancel');assert.equal(app.root.getNavigationState().picking,false);
+ await app.fire('routePickBtn');app.events.click({latlng:start});assert.equal(app.pending.length,0);await app.fire('routePickConfirm');assert.equal(app.pending.length,1);
+ assert.equal(app.nodes.routeOriginPin.hidden,true);app.root.stopNavigation();
+});
+
+test('TomTom searches use backend only, preserve branches, avoid storing results and do not silently fall back',async()=>{
+ const calls=[],item={name:'玉山銀行',address:'高雄市三民區',...start};
+ const api=services(async(url,options)=>{calls.push({url,options});return reply({provider:'tomtom',items:[item,item,{...item,lng:120.31,address:'高雄市苓雅區'}]});},{provider:'tomtom',enabled:true});
+ assert.equal((await api.search('玉山銀行')).length,2);await api.search('玉山銀行');assert.equal(calls.length,2);
+ assert.equal(calls[0].url,'https://worker.test/api/places/search');assert.deepEqual(JSON.parse(calls[0].options.body),{query:'玉山銀行'});
+ assert.equal(calls[0].options.credentials,'same-origin');assert.equal(calls[0].options.body.includes('key'),false);
+ const disabled=services(()=>{throw Error('must not send');},{provider:'tomtom',enabled:false});await assert.rejects(disabled.search('玉山銀行'),/尚未設定/);
+ const failed=services(async()=>({ok:false,json:async()=>({error:'places_authorization_required'})}),{provider:'tomtom',enabled:true});await assert.rejects(failed.search('玉山銀行'),/搜尋權限/);
+  const offline=services(async()=>{throw TypeError('private network detail');},{provider:'tomtom',enabled:true});await assert.rejects(offline.search('玉山銀行'),/暫時無法連線/);
+  const invalid=services(async()=>({ok:true,json:async()=>{throw Error('private upstream data');}}),{provider:'tomtom',enabled:true});await assert.rejects(invalid.search('玉山銀行'),/回應異常/);
+});
 test('missing GPS offers map selection; cancelling or replacing a request cannot draw a late route',async()=>{
  const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routeGpsBtn');
  assert.equal(app.pending.length,0);assert.match(app.nodes.routeMessage.textContent,/地圖選起點/);
- await app.fire('routePickBtn');app.events.click({latlng:start});assert.equal(app.pending.length,1);
+ await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');assert.equal(app.pending.length,1);
  app.root.stopNavigation();app.pending[0].resolve(routeResult);await flush();assert.equal(app.lines.length,0);assert.equal(app.pending[0].signal.aborted,true);
- app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});app.pending[1].resolve(routeResult);await flush();
- assert.equal(app.lines.length,1);assert.match(app.nodes.routeMessage.textContent,/2.0 公里/);
- await app.fire('routePickBtn');app.events.click({latlng:start});app.pending[2].reject(new Error('無法連線'));await flush();
+ app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');app.pending[1].resolve(routeResult);await flush();
+ assert.equal(app.lines.length,1);assert.match(app.nodes.routeMessage.textContent,/同一路徑/);
+ await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');app.pending[2].reject(new Error('無法連線'));await flush();
  assert.equal(app.lines[0].removed,undefined);assert.match(app.nodes.routeMessage.textContent,/無法連線/);
  app.root.startNavigation(start.lat,start.lng);assert.equal(app.lines[0].removed,true);
 });
@@ -72,4 +106,35 @@ test('manual zoom suspends following but camera-driven zoom preserves it; locati
 test('bottom-right location control calls recenter directly and never opens the old settings dialog',()=>{
  const app=ui();let calls=0,dialogs=0;app.root.followCurrentLocation=()=>calls++;app.nodes.status.showModal=()=>dialogs++;
  const button=app.controls.find(node=>node.id==='locationControl');button.click();assert.equal(calls,1);assert.equal(dialogs,0);assert.equal(button['aria-haspopup'],undefined);
+});
+
+test('strategy selection survives deviation replanning and cancels on closure',async()=>{
+ const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');
+ app.pending[0].resolve(routeResult);await flush();app.nodes.routePreference.value='balanced';await app.fire('routePreference','change');await app.fire('routeStartBtn');
+ assert.equal(app.root.getNavigationState().preference,'balanced');assert.equal(app.root.getNavigationState().active,true);
+ const position={coords:{latitude:22.8,longitude:120.3,accuracy:5,speed:8}};
+ for(let i=0;i<2;i++)app.root.onNavigationPosition(position);assert.equal(app.pending.length,1);
+ app.root.onNavigationPosition(position);assert.equal(app.pending.length,2);assert.equal(app.root.getNavigationState().planning,true);
+ app.pending[1].resolve(routeResult);await flush();assert.equal(app.root.getNavigationState().preference,'balanced');assert.equal(app.root.getNavigationState().active,true);
+ await app.fire('routeCloseBtn');assert.equal(app.root.getNavigationState().active,false);
+});
+
+test('lower-exposure route over cap requires confirmation and renders its actual selected card',async()=>{
+ const app=ui();app.root.routingHistory=[{lat:22.73,lng:120.305,type:'A1'}];app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');
+ app.pending[0].resolve({candidates:[{duration:100,distance:1000,coordinates:[[120.3,22.73],[120.31,22.73]]}]});await flush();
+ app.pending[1].resolve({candidates:[{duration:151,distance:1100,coordinates:[[120.3,22.74],[120.31,22.74]]}]});await flush();
+ assert.equal(app.root.getNavigationState().selectedId,'baseline-0');assert.equal(app.nodes.routeOverLimitBtn.hidden,false);
+ await app.fire('routeOverLimitBtn');assert.equal(app.nodes.routeTimeDialog.open,true);await app.fire('routeTimeCancel');assert.equal(app.root.getNavigationState().selectedId,'baseline-0');
+ await app.fire('routeOverLimitBtn');await app.fire('routeTimeAccept');assert.equal(app.root.getNavigationState().selectedId,'avoid-0');assert.equal(app.root.getNavigationState().active,false);
+ assert.equal(app.nodes.routeChoices.children.at(-1)['aria-pressed'],'true');await app.fire('routeStartBtn');assert.equal(app.root.getNavigationState().active,true);
+});
+
+test('missing or malformed report data cannot become zero-exposure navigation',async()=>{
+ for(const fixture of [null,[{id:1,status:'active',latitude:null,longitude:120.3}]]) {
+  const app=ui();app.root.routingReports=fixture;app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');await flush();
+  assert.equal(app.pending.length,0);assert.equal(app.lines.length,0);assert.match(app.nodes.routeMessage.textContent,/資料/);
+ }
+ const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');app.pending[0].resolve(routeResult);await flush();
+ app.root.routingReportsReady=false;await app.fire('routeStartBtn');assert.equal(app.root.getNavigationState().active,false);assert.match(app.nodes.routeMessage.textContent,/完整載入/);
+ app.root.routingReportsReady=true;app.root.routingReports=[{id:1,status:'invalid',longitude:120.3,latitude:22.73}];await app.fire('routeStartBtn');assert.equal(app.root.getNavigationState().active,false);assert.match(app.nodes.routeMessage.textContent,/品質/);
 });

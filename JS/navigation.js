@@ -2,36 +2,118 @@
     const el=id=>document.getElementById(id),services=root.NavigationServices;
     let searchRequest=null,searchRevision=0,lastSearch=0,searchMarker=null;
     let destination=null,origin=null,routeRequest=null,routeRevision=0,routeLine=null,originMarker=null,picking=false;
+    let routePlan=null,selectedRoute=null,preference='safe',active=false,offRouteUpdates=0,lastReplan=0,pendingReplan=false;
+    const labels={fastest:'最快',safe:'安全優先',balanced:'平衡'};
+    const minutes=seconds=>(seconds/60).toFixed(1);
+    function sources() {
+        if(!Array.isArray(root.routingHistory)||!Array.isArray(root.routingReports)||!root.routingReportsReady)throw Error('歷史資料或通報尚未完整載入，請更新資料後重試。');
+        const snapshot={history:root.routingHistory,reports:root.routingReports},quality=root.RouteRisk.sources(snapshot.history,snapshot.reports).quality;
+        if(quality.invalid||quality.unknown||quality.conflictingReports)throw Error('風險資料品質異常，請更新資料後重試。');
+        return snapshot;
+    }
     const message=text=>el('routeMessage').textContent=text;
-    function cancelRequest(){routeRevision++;routeRequest?.abort();routeRequest=null;picking=false;map.getContainer().classList.remove('pick-route-origin');}
+    function cancelPicking(){picking=false;map.getContainer().classList.remove('pick-route-origin');document.body.classList.remove('route-origin-picking');el('routeOriginPin').hidden=true;el('routePickActions').hidden=true;el('routePickBtn').setAttribute('aria-pressed','false');}
+    function cancelRequest(){routeRevision++;routeRequest?.abort();routeRequest=null;cancelPicking();el('routeTimeDialog')?.close();el('routeStartBtn').disabled=false;}
     function directions(){el('googleDirections').href=services.googleDirections(destination,origin);}
     root.stopNavigation=function(){
+        root.RideCapture?.finish();root.RideCapture?.cancelStart();
         cancelRequest();routeLine?.remove();routeLine=null;originMarker?.remove();originMarker=null;
         destination=null;origin=null;el('routePanel').hidden=true;
+        routePlan=null;selectedRoute=null;active=false;offRouteUpdates=0;pendingReplan=false;
+        el('routeChoices').replaceChildren();el('routeStartBtn').hidden=true;el('routeOverLimitBtn').hidden=true;
+        document.body.classList.remove('route-planning-open','route-navigation-active');
     };
-    async function plan(point) {
-        cancelRequest();origin=point;directions();
+    function drawRoute(route,fit=true) {
+        routeLine?.remove();originMarker?.remove();
+        routeLine=L.polyline(route.coordinates.map(([lng,lat])=>[lat,lng]),{color:'#1764c0',weight:5,opacity:.9}).addTo(map);
+        originMarker=L.circleMarker([origin.lat,origin.lng],{radius:6,color:'#fff',weight:2,fillColor:'#1764c0',fillOpacity:1}).addTo(map).bindTooltip('規劃起點');
+        if(fit)map.fitBounds(routeLine.getBounds(),{paddingTopLeft:[24,110],paddingBottomRight:[70,Math.min(480,el('routePanel').offsetHeight+24)],maxZoom:16});
+    }
+    function choose(route,nextPreference,fit=true) {
+        selectedRoute=route;preference=nextPreference;drawRoute(route,fit);el('routePreference').value=preference;
+        for(const button of el('routeChoices').children)button.setAttribute('aria-pressed',String(button.dataset.routeId===route.id));
+        el('routeStartBtn').textContent=active?'結束導航':'開始導航 · '+labels[preference];
+    }
+    function renderChoices() {
+        el('routeChoices').replaceChildren();
+        for(const choice of routePlan.choices) {
+            const {route,roles}=choice,button=document.createElement('button'),title=document.createElement('strong'),stats=document.createElement('span'),note=document.createElement('small');
+            button.type='button';button.className='route-choice';button.dataset.routeId=route.id;
+            title.textContent=roles.map(r=>r.label).join(' / ')+'   '+minutes(route.duration)+' 分';
+            stats.textContent=(route.distance/1000).toFixed(2)+' 公里 · A1:'+route.counts.A1+'  A2:'+route.counts.A2;
+            note.textContent='通報:'+route.counts.report+' · '+(route.duration===routePlan.selection.fastest.duration?'以預估抵達時間為優先':'比最快多 '+minutes(route.duration-routePlan.selection.fastest.duration)+' 分');
+            button.append(title,stats,note);button.addEventListener('click',()=>{if(routeRequest)return;choose(route,roles.some(r=>r.preference===preference)?preference:roles[0].preference,!active);});
+            el('routeChoices').append(button);
+        }
+        el('routePreferenceLabel').hidden=!routePlan.choices.some(c=>c.roles.length>1);
+        el('routeEmission').hidden=false;el('routeStartBtn').hidden=false;el('routeChangeOriginBtn').hidden=false;
+        el('routeOverLimitBtn').hidden=!routePlan.selection.overLimitOption;
+        el('routePanel').querySelector('.route-actions').hidden=true;
+    }
+    function showTimeChoice() {
+        const choice=routePlan?.selection.overLimitOption;if(!choice)return;
+        el('routeTimeExplanation').textContent='這條較低暴露路線約 '+minutes(choice.duration)+' 分，超過最快路線 1.5 倍（'+minutes(routePlan.selection.timeLimitSeconds)+' 分）的上限。';
+        el('routeTimeFast').textContent=minutes(routePlan.selection.fastest.duration)+' 分';
+        el('routeTimeSafe').textContent=minutes(choice.duration)+' 分';
+        el('routeTimeAccept').textContent='仍選擇 '+minutes(choice.duration)+' 分鐘路線';
+        el('routeTimeDialog').showModal();
+    }
+    async function plan(point,replanning=false) {
+        cancelRequest();const previousOrigin=origin;origin=point;directions();
         const revision=routeRevision,controller=new AbortController();routeRequest=controller;
-        const timeout=setTimeout(()=>controller.abort(),15000);message('正在規劃參考路線…');
+        const timeout=setTimeout(()=>controller.abort(),35000);message(replanning?'偏離路線，正在依「'+labels[preference]+'」重新規劃…':'正在比較機車路線…');el('routeStartBtn').disabled=!active;
         try {
-            const result=await services.route(origin,destination,controller.signal);
+            const snapshot=sources();
+            const result=await root.RoutePlanning.plan({origin,destination,...snapshot,signal:controller.signal,request:services.routeCandidates});
             if(revision!==routeRevision)return;
-            // Replace an existing line only after a valid new route arrives.
-            routeLine?.remove();originMarker?.remove();
-            routeLine=L.polyline(result.points,{color:'#176cc2',weight:5,opacity:.85}).addTo(map);
-            originMarker=L.circleMarker([point.lat,point.lng],{radius:6,color:'#fff',weight:2,fillColor:'#176cc2',fillOpacity:1}).addTo(map).bindTooltip('規劃起點');
-            map.fitBounds(routeLine.getBounds(),{paddingTopLeft:[24,110],paddingBottomRight:[70,220],maxZoom:16});
-            message((result.distance/1000).toFixed(1)+' 公里 · 約 '+Math.max(1,Math.round(result.duration/60))+' 分鐘');
+            routePlan=result;renderChoices();choose(result.selection[preference],preference,!replanning);
+            const same=result.choices.length===1?'三種偏好目前找到同一路徑。':'';
+            message([same,...result.warnings].filter(Boolean).join(' ')||'依沿線資料比較，請選擇路線。');
+            if(replanning&&preference==='safe'&&result.selection.requiresUserChoice){active=false;pendingReplan=true;document.body.classList.remove('route-navigation-active');showTimeChoice();}
         } catch(error) {
             if(revision!==routeRevision)return;
+            origin=previousOrigin;directions();
             message((error.name==='AbortError'?'路線等候逾時，請重試或開啟 Google Maps。':error.message||'無法連線到路線服務，請重試。')+(routeLine?' 保留上一條參考路線。':''));
-        } finally {clearTimeout(timeout);if(revision===routeRevision)routeRequest=null;}
+        } finally {clearTimeout(timeout);if(revision===routeRevision){routeRequest=null;el('routeStartBtn').disabled=false;}}
     }
     root.startNavigation=function(lat,lng,name='選定目的地') {
         const target={lat,lng};if(!services.pointValid(target))return;
         root.stopNavigation();destination=target;origin=null;directions();map.closePopup();
         root.isFollowMode=false;el('routeDestination').textContent=name;el('routePanel').hidden=false;
+        document.body.classList.add('route-planning-open');
+        el('routePanel').querySelector('.route-actions').hidden=false;
+        el('routeEmission').hidden=true;el('routeChangeOriginBtn').hidden=true;el('routePreferenceLabel').hidden=true;
         message('使用目前位置，或在地圖上選擇起點。');el('routeGpsBtn').focus();
+    };
+    function begin() {
+        if(!selectedRoute||routeRequest||picking)return;
+        try{sources();}catch(error){message(error.message);return;}
+        const target=destination;
+        const activate=()=>{if(destination!==target||!selectedRoute||routeRequest||picking)return;active=true;pendingReplan=false;offRouteUpdates=0;root.isFollowMode=true;document.body.classList.add('route-navigation-active');
+            el('routeStartBtn').textContent='結束導航';root.followCurrentLocation?.();
+            message(labels[preference]+' · '+(selectedRoute.distance/1000).toFixed(2)+' 公里 · 約 '+minutes(selectedRoute.duration)+' 分鐘');};
+        if(root.RideCapture)return root.RideCapture.requestStart(target).then(ok=>{if(ok)activate();});activate();
+    }
+    function endNavigation(){cancelRequest();active=false;document.body.classList.remove('route-navigation-active');el('routeStartBtn').textContent='開始導航 · '+labels[preference];message('導航已結束。');}
+    root.endNavigationForArrival=endNavigation;
+    el('routeStartBtn').addEventListener('click',()=>{if(active){root.RideCapture?.finish();endNavigation();}else begin();});
+    el('routeOverLimitBtn').addEventListener('click',showTimeChoice);
+    el('routeTimeAccept').addEventListener('click',()=>{
+        const choice=routePlan?.selection.overLimitOption;if(!choice||routeRequest)return;
+        const resume=pendingReplan;
+        if(!routePlan.choices.some(item=>item.route.id===choice.id))routePlan.choices.push({route:choice,roles:[{preference:'safe',label:'較低暴露 · 已確認超時'}]});
+        renderChoices();choose(choice,'safe');message('已確認較低暴露路線，約 '+minutes(choice.duration)+' 分鐘。');el('routeTimeDialog').close();if(resume)begin();
+    });
+    el('routeTimeCancel').addEventListener('click',()=>{el('routeTimeDialog').close();pendingReplan=false;});
+    el('routeChangeOriginBtn').addEventListener('click',()=>{root.RideCapture?.finish();active=false;document.body.classList.remove('route-navigation-active');el('routePanel').querySelector('.route-actions').hidden=false;el('routeGpsBtn').focus();});
+    el('routePreference').addEventListener('change',()=>{if(!routePlan||routeRequest)return;const next=el('routePreference').value;if(labels[next])choose(routePlan.selection[next],next,!active);});
+    root.getNavigationState=()=>({active,preference,selectedId:selectedRoute?.id||null,planning:Boolean(routeRequest),picking});
+    root.onNavigationPosition=position=>{
+        if(!active||routeRequest||!destination)return;
+        const distance=root.RoutePlanning.deviation(position,selectedRoute);
+        if(distance===null){offRouteUpdates=0;return;}
+        offRouteUpdates=distance>60?offRouteUpdates+1:0;
+        if(offRouteUpdates>=3&&Date.now()-lastReplan>=30000){lastReplan=Date.now();offRouteUpdates=0;void plan({lat:position.coords.latitude,lng:position.coords.longitude},true);}
     };
     function selectPlace(place) {
         searchRequest?.abort();searchRevision++;el('searchResults').hidden=true;
@@ -59,7 +141,9 @@
                 button.type='button';title.textContent=place.name;address.textContent=place.address;button.append(title,address);
                 button.addEventListener('click',()=>selectPlace(place));el('searchResults').append(button);
             }
-            const credit=document.createElement('p');credit.className='search-credit';credit.textContent='搜尋：Photon / OpenStreetMap';el('searchResults').append(credit);
+            const credit=document.createElement('p');credit.className='search-credit';credit.textContent=places[0]?.provider==='tomtom'?'搜尋：'+(places[0].attribution||'©TomTom'):'搜尋：Photon / OpenStreetMap';
+            if(places[0]?.provider==='tomtom'){const link=document.createElement('a');link.textContent=' 資料來源';link.href='https://www.tomtom.com/legal/en_gb/product-attributions/';link.target='_blank';link.rel='noopener noreferrer';credit.append(link);}
+            el('searchResults').append(credit);
         }catch(error){if(revision===searchRevision)searchNotice(error.name==='AbortError'?'搜尋等候逾時，請重新搜尋。':error.message||'搜尋無法連線，請重試。');}
         finally{clearTimeout(timeout);if(revision===searchRevision)searchRequest=null;}
     });
@@ -70,9 +154,27 @@
         if(!point){message('尚無可用定位。請啟用定位，或點「地圖選起點」。');return;}
         plan(point);
     });
-    el('routePickBtn').addEventListener('click',()=>{cancelRequest();picking=true;root.isFollowMode=false;map.getContainer().classList.add('pick-route-origin');message('點一下地圖的空白道路位置，設為起點。');});
+    el('routePickBtn').addEventListener('click',()=>{
+        if(!destination)return;
+        root.RideCapture?.finish();root.RideCapture?.cancelStart();
+        cancelRequest();picking=true;active=false;root.isFollowMode=false;
+        document.body.classList.remove('route-navigation-active');document.body.classList.add('route-origin-picking');
+        map.closePopup();map.getContainer().classList.add('pick-route-origin');
+        el('routeOriginPin').hidden=false;el('routePickActions').hidden=false;el('routePickBtn').setAttribute('aria-pressed','true');
+        if(origin)map.panTo([origin.lat,origin.lng],{animate:false});
+        message('拖動地圖，或點一下道路，把藍色起點放到出發位置，再按確認。');
+        el('routePickConfirm').focus();
+    });
+    el('routePickConfirm').addEventListener('click',()=>{
+        if(!picking||!destination)return;
+        const point=map.getCenter();if(!services.pointValid(point)){message('起點位置無效，請重新選點。');return;}
+        if(Math.hypot(point.lat-destination.lat,point.lng-destination.lng)<0.00001){message('起點與目的地相同，請將藍色起點移到出發位置。');return;}
+        void plan({lat:point.lat,lng:point.lng});
+    });
+    el('routePickCancel').addEventListener('click',()=>{cancelPicking();message(selectedRoute?'已取消選點，保留原參考路線。':'使用目前位置，或在地圖上選擇起點。');el('routePickBtn').focus();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&picking){cancelPicking();message('已取消起點選擇。');el('routePickBtn').focus();}});
     el('routeCloseBtn').addEventListener('click',root.stopNavigation);
-    map.on('click',event=>{el('searchResults').hidden=true;if(picking&&destination)plan(event.latlng);});
+    map.on('click',event=>{el('searchResults').hidden=true;if(picking&&destination){map.closePopup();map.panTo(event.latlng,{animate:false});}});
     map.on('dragstart',()=>root.isFollowMode=false);
     map.on('zoomstart',()=>{if(!root.followCameraUpdating)root.isFollowMode=false;});
 

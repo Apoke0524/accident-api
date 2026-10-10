@@ -1,11 +1,15 @@
 import { neon } from '@neondatabase/serverless';
 import {imageKey, saveMultipart, type ImageStore} from './photos';
-import {createAuth,type AuthFactory} from './auth';
+import {createAuth,consumeLimit,type AuthFactory} from './auth';
 import {profileBody} from './profile';
 import {storeAvatar} from './avatar';
 import {resolutionThreshold,isModerator,voteResolved,changeReportState} from './moderation';
+import {RoutingError,routeInput,routeCandidates,providerURL,createRoutingLimiter,type RoutingEnv} from './routing';
+import {PlacesError,placesConfig,placesInput,searchPlaces,createPlacesLimiter,type PlacesEnv} from './places';
+import {cleanupRides,handleRides} from './rides';
+import {type CoachEnv} from './rideCoach';
 
-export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string }
+export interface Env extends RoutingEnv,PlacesEnv,CoachEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
 export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -63,8 +67,11 @@ export function reportId(value: string): number {
     return Number(value);
 }
 
-export function createApp(connect: (env: Env) => Database = database,authFactory:AuthFactory=createAuth) {
+export function createApp(connect: (env: Env) => Database = database,authFactory:AuthFactory=createAuth,routeFetch:typeof fetch=fetch) {
+    const routingLimit=createRoutingLimiter();
+    const placesLimit=createPlacesLimiter();
     return {
+        async scheduled(_event:unknown,env:Env){if(env.RIDES_ENABLED==='1'&&env.DATABASE_MAINTENANCE!=='1')await cleanupRides(connect(env));},
         async fetch(request: Request, env: Env): Promise<Response> {
             const origin = request.headers.get('Origin');
             const allowed = [...(env.ALLOWED_ORIGINS || 'https://accident-api.vercel.app').split(',').map(item => item.trim()), new URL(request.url).origin];
@@ -82,12 +89,58 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 // Session reads can update expiration dates; pause them during a database cutover too.
                 if(env.DATABASE_MAINTENANCE==='1'&&url.pathname.startsWith('/api/')&&(
                     (url.pathname.startsWith('/api/auth/')&&url.pathname!=='/api/auth/config')||
-                    url.pathname.startsWith('/api/profile')||url.pathname.startsWith('/api/moderation/')||!['GET','HEAD'].includes(request.method))) {
+                    url.pathname.startsWith('/api/profile')||url.pathname.startsWith('/api/moderation/')||url.pathname.startsWith('/api/rides')||!['GET','HEAD'].includes(request.method))) {
                     headers.set('Retry-After','60');
                     return json({error:'database_maintenance'},503);
                 }
                 if(url.pathname==='/api/auth/config'&&request.method==='GET')return json({
                     emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:false});
+                if(url.pathname==='/api/places/config'&&request.method==='GET')return json(placesConfig(env));
+                if(url.pathname==='/api/rides/config'&&request.method==='GET')return json({enabled:env.RIDES_ENABLED==='1',retentionDays:10});
+                if(url.pathname==='/api/rides'||url.pathname.startsWith('/api/rides/')){
+                    if(env.RIDES_ENABLED!=='1')return json({error:'rides_not_enabled'},503);
+                    if(!['GET','POST','DELETE'].includes(request.method))return json({error:'method_not_allowed'},405);
+                    if(request.method!=='GET'&&!origin)return json({error:'origin_required'},403);
+                    const store=connect(env),identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    if(request.method==='POST'){
+                        const budget=await consumeLimit(store,'ride-write:'+identity.user.id,{window:60,max:20});
+                        if(!budget.allowed)return json({error:'ride_rate_limit'},429);
+                        if(url.pathname==='/api/rides'&&!(await consumeLimit(store,'ride-create:'+identity.user.id,{window:86400,max:20})).allowed)return json({error:'ride_rate_limit'},429);
+                    }
+                    let body:unknown;
+                    if(request.method==='POST'){try{body=JSON.parse(new TextDecoder().decode(await limitedBody(request,192*1024)));}catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_ride_request');}}
+                    return json(await handleRides(store,identity.user.id,url.pathname,request.method,body,env,routeFetch));
+                }
+                if(url.pathname==='/api/places/search'){
+                    if(request.method!=='POST'){headers.set('Allow','POST');return json({error:'method_not_allowed'},405);}
+                    if(!origin)return json({error:'origin_required'},403);
+                    if(!placesConfig(env).enabled||env.PLACES_PROVIDER!=='tomtom')throw new PlacesError(503,'places_not_configured');
+                    const store=connect(env);
+                    const identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    let value:unknown;
+                    try{value=JSON.parse(new TextDecoder().decode(await limitedBody(request,1024)));}
+                    catch(error){if(error instanceof HttpError)throw error;throw new PlacesError(400,'invalid_search_request');}
+                    const input=placesInput(value);placesLimit(identity.user.id);
+                    // Atomic project-wide calendar-month ceiling, below the published 5K free allowance.
+                    const budget=await consumeLimit(store,'places-discover:'+new Date().toISOString().slice(0,7),{window:32*86400,max:4900});
+                    if(!budget.allowed)throw new PlacesError(429,'places_quota_exceeded');
+                    return json(await searchPlaces(input,env,routeFetch,request.signal));
+                }
+                if(url.pathname==='/api/routes/candidates') {
+                    if(request.method!=='POST'){headers.set('Allow','POST');return json({error:'method_not_allowed'},405);}
+                    if(!origin)return json({error:'origin_required'},403);
+                    providerURL(env);
+                    const identity=await authFactory(env,request,connect(env)).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    let value:unknown;
+                    try{value=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));}
+                    catch(error){if(error instanceof HttpError)throw error;throw new RoutingError(400,'invalid_route_request');}
+                    const input=routeInput(value);routingLimit(identity.user.id);
+                    // No location persistence or request logging; no cookie is forwarded.
+                    return json(await routeCandidates(input,env,routeFetch,request.signal));
+                }
                 if(url.pathname.startsWith('/api/auth/')) {
                     if(!/^\/api\/auth\/(?:sign-up\/email|sign-in\/email|sign-in\/social|get-session|sign-out|callback\/google)$/.test(url.pathname))return json({error:'feature_not_available'},501);
                     if(request.method==='POST'&&(!origin||!allowed.includes(origin)))return json({error:'origin_required'},403);
@@ -243,6 +296,8 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 headers.set('Allow', 'GET, POST, DELETE, OPTIONS');
                 return json({error:'method_not_allowed'}, 405);
             } catch (error) {
+                if(error instanceof PlacesError){if(error.status===429)headers.set('Retry-After','60');return json({error:error.code},error.status);}
+                if(error instanceof RoutingError){if(error.status===429)headers.set('Retry-After','60');return json({error:error.code},error.status);}
                 return json({ error:error instanceof HttpError ? error.code : 'database_unavailable' }, error instanceof HttpError ? error.status : 503);
             }
         }

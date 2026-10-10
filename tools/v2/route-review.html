@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V2 路線驗證室</title><link rel="stylesheet" href="/route-review.css"><script src="/route-review.js" defer></script></head>
+<body>
+<header><a class="brand" href="/">↗ <span>高雄機車安全預警</span></a><a href="/sensors">感測測試 ↗</a></header>
+<main>
+ <div class="eyebrow">V2 · 開發驗證</div><h1>讓路線選擇，有依據。</h1>
+ <p class="intro">比較時間與歷史資料暴露，先看清楚取捨。</p>
+ <div class="notice">這是公開地標的離線研究快照，不能用來導航。道路合法性與事故對應仍待核對。</div>
+ <label class="case-label" for="caseSelect">測試行程</label><select id="caseSelect" disabled><option>載入研究資料…</option></select>
+ <p id="state" role="status" aria-live="polite">正在讀取本機快照…</p>
+ <section id="review" hidden>
+  <div class="strategies" id="strategies" aria-label="比較路線策略"></div>
+  <div class="comparison">
+   <section class="diagram-card"><div class="section-heading"><h2>路線形狀比較</h2><span>示意圖 · 非導航地圖</span></div>
+    <svg id="diagram" viewBox="0 0 620 430" role="img" aria-label="候選路線形狀比較"></svg>
+    <p class="caption">藍色為目前選擇；灰線為其他候選。圖形以真實折線繪製，沒有底圖或即時交通資訊。</p>
+   </section>
+   <aside class="detail-card"><div class="eyebrow">目前選擇</div><h2 id="chosenTitle"></h2><p id="chosenSummary"></p>
+    <div class="counts" id="counts"></div><div class="warning" id="roadStatus"></div>
+    <p class="caption">A1、A2 是靠近路線的原始資料筆數，並非獨立事故數或發生機率。權重與 30 公尺半徑尚未校準。</p>
+    <details><summary>道路核對進度</summary><p id="roadDetails"></p><p id="riskDetails"></p></details>
+   </aside>
+  </div>
+  <details class="method"><summary>資料來源與比較限制</summary><p id="sourceDetails"></p><p>三種策略只比較目前取得的候選，並未搜尋全路網的最佳解。若選到同一條路線，會明確顯示，不產生假的替代路線。通報避讓與真機感測尚未驗收，這個快照沒有即時通報。</p></details>
+ </section>
+</main><footer>僅在本機執行 · 不收集位置、不登入、不呼叫 AI 或外部路由服務</footer>
+</body></html>

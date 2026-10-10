@@ -60,6 +60,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
 
                 map.closePopup();
                 window.userReportedData = window.userReportedData.filter(report => report.id !== id);
+                if(window.routingReports)window.routingReports=window.routingReports.filter(report=>report.id!==id);
                 setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
                 if (window.userReportLayer) window.userReportLayer.removeLayer(marker);
                 marker.remove(); 
