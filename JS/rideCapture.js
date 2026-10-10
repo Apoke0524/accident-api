@@ -83,5 +83,5 @@
  el('rideHistoryBtn').onclick=()=>void showHistory();el('rideHistoryClose').onclick=()=>el('rideHistoryDialog').close();el('rideDeleteCancel').onclick=()=>el('rideDeleteDialog').close();el('rideRetry').onclick=()=>{if(current){current.retryAt=0;void upload(current);}};
  document.addEventListener('visibilitychange',()=>{if(current&&!current.ended){current.recorder.visibility(document.visibilityState,Date.now());if(document.visibilityState!=='visible'){status('背景中斷 · 返回後續記同一行程');collect(true);}}});
  root.addEventListener('pagehide',()=>finish('page_exit'));
- root.RideCapture={requestStart,position,finish,reset,cancelStart:()=>closeConsent(false)};
+ root.RideCapture={requestStart,position,finish,reset,clearTrack(){track?.remove();track=null;},cancelStart:()=>closeConsent(false)};
 })(window);

@@ -2,16 +2,29 @@
 import {createRequire} from 'node:module';
 import {prepareDatabase} from '../../workers/api/tests/fixtures';
 import {createApp,type Database,type Env} from '../../workers/api/src/index';
+import {analyseRide,analysisConfig} from '../../workers/api/src/rideAnalysis';
 const {createServer}=createRequire(import.meta.url)('./serve-route-app.cjs');
 async function main(){
 const pg=await prepareDatabase();
 await pg.query("INSERT INTO auth_user (id,name,email,created_at,updated_at) VALUES ('local-route-review','路線測試','review@example.invalid',now(),now())");
 const store:Database={query:async(text,values=[]) => (await pg.query(text,values)).rows as Record<string,unknown>[]};
-const app=createApp(()=>store,()=>({handler:async()=>new Response(null,{status:404}),api:{getSession:async()=>({user:{id:'local-route-review',name:'路線測試',email:'review@example.invalid'},session:{id:'local-only'}})}}));
-const env:Env={RIDES_ENABLED:'1'};
+// Deliberately fake provider in this isolated database: never calls Google or needs a real key.
+const send:typeof fetch=async()=>new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({tips:[{category:'braking',text:'提早觀察前方並平順減速，減少突然煞車。'},{category:'cornering',text:'入彎前調整速度，過彎保持平順操作。'}]})}]}}]}));
+const app=createApp(()=>store,()=>({handler:async()=>new Response(null,{status:404}),api:{getSession:async()=>({user:{id:'local-route-review',name:'路線測試',email:'review@example.invalid'},session:{id:'local-only'}})}}),send);
+const env:Env={RIDES_ENABLED:'1',GEMINI_ENABLED:'1',GEMINI_API_KEY:'test-only-not-a-credential'};
+if(process.argv.includes('--report-review')){
+ const start=Date.now()-61000,gps:number[][]=[],motion:number[][]=[],id='4c23b71b-6952-421a-9b62-02d6329cb101';
+ for(let s=0;s<=60;s++)gps.push([start+s*1000,22.639+s*.00006,120.3028,5,s===10?12:s===11?8:s===12?4:8,0,s===0?1:0]);
+ for(let ms=0;ms<=60000;ms+=40)motion.push([start+ms,ms>=10000&&ms<=12000?5:0,0,0,ms>=10000&&ms<=12000?50:0,0,0]);
+ const payload={gps,motion,gaps:[]},analysis=analyseRide([payload],start,start+60000,'granted',{...analysisConfig,calibrated:true});
+ await pg.query("INSERT INTO rider_trip(id,user_id,started_at,ended_at,permission,status,summary) VALUES($1,'local-route-review',to_timestamp($2/1000.0),to_timestamp($3/1000.0),'granted','complete',$4::jsonb)",[id,start,start+60000,JSON.stringify({reasons:[]})]);
+ await pg.query('INSERT INTO rider_trip_chunk VALUES($1,0,$2::jsonb)',[id,JSON.stringify(payload)]);
+ await pg.query('INSERT INTO rider_trip_report(trip_id,analysis) VALUES($1,$2::jsonb)',[id,JSON.stringify(analysis)]);
+}
 const server=createServer({rides:(request:Request)=>app.fetch(request,env)});
 const cleanup=setInterval(()=>void app.scheduled({},env),3600000);
-server.listen(8795,'127.0.0.1',()=>console.log('Isolated rider-data preview: http://127.0.0.1:8795/?theme=light'));
+const port=process.argv.includes('--report-review')?8796:8795;
+server.listen(port,'127.0.0.1',()=>console.log('Isolated rider-data preview: http://127.0.0.1:'+port+'/?theme=light'));
 process.on('SIGTERM',()=>{clearInterval(cleanup);server.close(()=>void pg.close());});
 }
 void main().catch(()=>{console.error('Cannot start isolated rider preview.');process.exitCode=1;});

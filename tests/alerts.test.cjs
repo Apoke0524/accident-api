@@ -104,8 +104,8 @@ test('rapid location updates coalesce queued report warnings', async () => {
     assert.match(app.plays[1].src, /user_report/);
     app.audio[0].emit('ended');
     await flush();
-    assert.equal(app.plays.length, 3);
-    assert.match(app.plays[2].src, /accident_hotspot/);
+    assert.equal(app.plays.length, 2,'one mixed risk zone does not play a second historical warning');
+    assert.equal(app.run('Object.keys(hotspotCooldowns).length'),1);
 });
 
 test('welcome finishes on the actual ended event, not after a guessed delay', async () => {
@@ -186,4 +186,15 @@ test('voice priming runs synchronously, reuses the player, and a stalled prime c
 test('a queued alert is discarded when a new GPS fix has unknown speed',async()=>{
  const app=setup();await app.context.playWarningVoice('hello');app.run('checkAndPlayAlerts();latestPosition={coords:{accuracy:5,heading:0}};currentSpeed=null;latestUsable=true;');
  app.audio[0].emit('ended');await flush();assert.equal(app.plays.length,1);assert.equal(app.run('Object.keys(hotspotCooldowns).length'),0);
+});
+
+test('single A2 areas below map priority still warn; dense forward areas share one cooldown',async()=>{
+ const app=setup();app.run("currentSpeed=5;accidentPoints=[];voiceHistoryPoints=[{id:'a',lat:22.7002,lng:120.3,a1:0,a2:1},{id:'b',lat:22.7003,lng:120.3,a1:0,a2:2}];checkAndPlayAlerts()");
+ await flush();assert.equal(app.plays.length,1);assert.match(app.plays[0].src,/accident_hotspot/);assert.equal(app.run('Object.keys(hotspotCooldowns).length'),2);
+ app.audio[0].emit('ended');app.advance(90000);app.run('lastGpsTime=Date.now();checkAndPlayAlerts()');await flush();assert.equal(app.plays.length,1);
+});
+test('navigation ignores nearby hazards away from route, behind rider and resolved reports',async()=>{
+ const app=setup();app.context.RouteRisk=require('../JS/routeRisk.js');app.context.getActiveRouteCoordinates=()=>[[120.305,22.7],[120.305,22.71]];
+ app.run("currentSpeed=5;userReportedData=[{id:1,lat:22.7001,lng:120.3,status:'resolved'}];checkAndPlayAlerts()");await flush();assert.equal(app.plays.length,0);
+ app.context.getActiveRouteCoordinates=()=>null;app.run("accidentPoints=[{id:'behind',lat:22.6998,lng:120.3}];checkAndPlayAlerts()");await flush();assert.equal(app.plays.length,0);
 });

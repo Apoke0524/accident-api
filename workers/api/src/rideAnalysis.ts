@@ -2,7 +2,7 @@
 // These experimental thresholds must remain gated until mounted-phone validation.
 export interface AnalysisConfig {version:string;calibrated:boolean;brakeMps2:number;cornerDegS:number;minimumSpeedMps:number;holdMs:number;cooldownMs:number}
 export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-1',calibrated:false,brakeMps2:3,cornerDegS:35,minimumSpeedMps:3,holdMs:400,cooldownMs:3000});
-export interface RideEvent {type:'braking'|'cornering';at:number;latitude:number;longitude:number;intensity:number;detail:string}
+export interface RideEvent {type:'braking'|'cornering';at:number;latitude:number;longitude:number;intensity:number;detail:string;measurements?:{speedKmh:number;durationMs:number;decelerationMps2?:number;rotationDegS?:number}}
 export interface Analysis {version:string;durationSeconds:number;distanceKm:number;gpsSamples:number;motionSamples:number;reasons:string[];scoreReady:boolean;score:number|null;brakingScore:number|null;corneringScore:number|null;events:RideEvent[];counts:{braking:number|null;cornering:number|null};}
 const distance=(a:number[],b:number[])=>{const r=Math.PI/180,x=(b[1]-a[1])*r,y=(b[2]-a[2])*r;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(x/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(y/2)**2)));};
 export function analyseRide(chunks:{gps:number[][];motion:number[][];gaps:{at:number;reason:string}[]}[],startedAt:number,endedAt:number,permission:string,config:AnalysisConfig={...analysisConfig}) : Analysis {
@@ -36,8 +36,8 @@ export function analyseRide(chunks:{gps:number[][];motion:number[][];gaps:{at:nu
   const corner=speedKnown&&b[4]>=config.minimumSpeedMps&&rotation>=config.cornerDegS;
   brakeStart=braking?(brakeStart??a[0]):null;cornerStart=corner?(cornerStart??a[0]):null;
   if(!braking)brakeRecorded=false;if(!corner)cornerRecorded=false;
-  if(!brakeRecorded&&brakeStart!==null&&b[0]-brakeStart>=config.holdMs&&b[0]-lastBrake>=config.cooldownMs){brakeRecorded=true;lastBrake=b[0];result.events.push({type:'braking',at:b[0],latitude:b[1],longitude:b[2],intensity:Math.min(3,(a[4]-b[4])/dt/config.brakeMps2),detail:'持續減速，動作資料相符'});}
-  if(!cornerRecorded&&cornerStart!==null&&b[0]-cornerStart>=config.holdMs&&b[0]-lastCorner>=config.cooldownMs){cornerRecorded=true;lastCorner=b[0];result.events.push({type:'cornering',at:b[0],latitude:b[1],longitude:b[2],intensity:Math.min(3,rotation/config.cornerDegS),detail:'轉向／傾斜動作較急'});}
+  if(!brakeRecorded&&brakeStart!==null&&b[0]-brakeStart>=config.holdMs&&b[0]-lastBrake>=config.cooldownMs){brakeRecorded=true;lastBrake=b[0];result.events.push({type:'braking',at:b[0],latitude:b[1],longitude:b[2],intensity:Math.min(3,(a[4]-b[4])/dt/config.brakeMps2),detail:'持續減速，動作資料相符',measurements:{speedKmh:Math.round(b[4]*36)/10,durationMs:b[0]-brakeStart,decelerationMps2:Math.round((a[4]-b[4])/dt*100)/100}});}
+  if(!cornerRecorded&&cornerStart!==null&&b[0]-cornerStart>=config.holdMs&&b[0]-lastCorner>=config.cooldownMs){cornerRecorded=true;lastCorner=b[0];result.events.push({type:'cornering',at:b[0],latitude:b[1],longitude:b[2],intensity:Math.min(3,rotation/config.cornerDegS),detail:'轉向／傾斜動作較急',measurements:{speedKmh:Math.round(b[4]*36)/10,durationMs:b[0]-cornerStart,rotationDegS:Math.round(rotation*10)/10}});}
  }
  // Blend event rates per km and per minute; trip length alone never incurs a penalty.
  const score=(type:RideEvent['type'])=>{const severity=result.events.filter(e=>e.type===type).reduce((n,e)=>n+e.intensity,0);return Math.round(Math.max(0,100-10*(severity/Math.max(.1,result.distanceKm)+severity/Math.max(.5,seconds/60))/2));};

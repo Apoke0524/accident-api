@@ -5,6 +5,12 @@
     let routePlan=null,selectedRoute=null,preference='safe',active=false,offRouteUpdates=0,lastReplan=0,pendingReplan=false;
     const labels={fastest:'最快',safe:'安全優先',balanced:'平衡'};
     const minutes=seconds=>(seconds/60).toFixed(1);
+    function emission(route){const fuel=root.FuelEconomy,bike=root.BikePreferences?.read(root.currentAccount?.id);return fuel?.catalog?fuel.estimate(fuel.catalog,bike,route.distance/1000):null;}
+    function emissionText(value){return value?'估算 CO₂e：約 '+value.kg.toFixed(2)+' kg':'估算 CO₂e：待補油耗資料';}
+    function showEmission(){if(!selectedRoute)return;const value=emission(selectedRoute);el('routeEmission').textContent=emissionText(value);el('routeEmissionDetails').hidden=!value;
+        if(value)el('routeEmissionMethod').textContent='採用'+value.source+' '+value.kmL+' km/L；距離 ÷ 油耗 × 2.3210 kg CO₂e/L。汽油使用端估算，不含製造、燃料上游排放或額外怠速；實際油耗依路況不同。';}
+    root.FuelEconomy?.ready.then(()=>{if(routePlan){renderChoices();choose(selectedRoute,preference,false);}});
+    root.addEventListener?.('fuel-preferences-changed',()=>{if(routePlan){renderChoices();choose(selectedRoute,preference,false);}});
     function sources() {
         if(!Array.isArray(root.routingHistory)||!Array.isArray(root.routingReports)||!root.routingReportsReady)throw Error('歷史資料或通報尚未完整載入，請更新資料後重試。');
         const snapshot={history:root.routingHistory,reports:root.routingReports},quality=root.RouteRisk.sources(snapshot.history,snapshot.reports).quality;
@@ -31,6 +37,7 @@
     }
     function choose(route,nextPreference,fit=true) {
         selectedRoute=route;preference=nextPreference;drawRoute(route,fit);el('routePreference').value=preference;
+        showEmission();
         for(const button of el('routeChoices').children)button.setAttribute('aria-pressed',String(button.dataset.routeId===route.id));
         el('routeStartBtn').textContent=active?'結束導航':'開始導航 · '+labels[preference];
     }
@@ -42,7 +49,8 @@
             title.textContent=roles.map(r=>r.label).join(' / ')+'   '+minutes(route.duration)+' 分';
             stats.textContent=(route.distance/1000).toFixed(2)+' 公里 · A1:'+route.counts.A1+'  A2:'+route.counts.A2;
             note.textContent='通報:'+route.counts.report+' · '+(route.duration===routePlan.selection.fastest.duration?'以預估抵達時間為優先':'比最快多 '+minutes(route.duration-routePlan.selection.fastest.duration)+' 分');
-            button.append(title,stats,note);button.addEventListener('click',()=>{if(routeRequest)return;choose(route,roles.some(r=>r.preference===preference)?preference:roles[0].preference,!active);});
+            const carbon=document.createElement('small');carbon.className='route-carbon';carbon.textContent=emissionText(emission(route));
+            button.append(title,stats,note,carbon);button.addEventListener('click',()=>{if(routeRequest)return;choose(route,roles.some(r=>r.preference===preference)?preference:roles[0].preference,!active);});
             el('routeChoices').append(button);
         }
         el('routePreferenceLabel').hidden=!routePlan.choices.some(c=>c.roles.length>1);
@@ -82,7 +90,7 @@
         root.isFollowMode=false;el('routeDestination').textContent=name;el('routePanel').hidden=false;
         document.body.classList.add('route-planning-open');
         el('routePanel').querySelector('.route-actions').hidden=false;
-        el('routeEmission').hidden=true;el('routeChangeOriginBtn').hidden=true;el('routePreferenceLabel').hidden=true;
+        el('routeEmission').hidden=true;el('routeEmissionDetails').hidden=true;el('routeChangeOriginBtn').hidden=true;el('routePreferenceLabel').hidden=true;
         message('使用目前位置，或在地圖上選擇起點。');el('routeGpsBtn').focus();
     };
     function begin() {
@@ -108,6 +116,7 @@
     el('routeChangeOriginBtn').addEventListener('click',()=>{root.RideCapture?.finish();active=false;document.body.classList.remove('route-navigation-active');el('routePanel').querySelector('.route-actions').hidden=false;el('routeGpsBtn').focus();});
     el('routePreference').addEventListener('change',()=>{if(!routePlan||routeRequest)return;const next=el('routePreference').value;if(labels[next])choose(routePlan.selection[next],next,!active);});
     root.getNavigationState=()=>({active,preference,selectedId:selectedRoute?.id||null,planning:Boolean(routeRequest),picking});
+    root.getActiveRouteCoordinates=()=>active?selectedRoute?.coordinates:null;
     root.onNavigationPosition=position=>{
         if(!active||routeRequest||!destination)return;
         const distance=root.RoutePlanning.deviation(position,selectedRoute);

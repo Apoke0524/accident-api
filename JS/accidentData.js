@@ -1,6 +1,7 @@
 let markers = null;
 let historicalAreas = [];
 window.accidentPoints = [];
+window.voiceHistoryPoints = [];
 window.userReportedData = [];
 window.routingHistory = null;
 window.routingReportsReady = false;
@@ -117,6 +118,7 @@ async function loadAccidentData() {
         historicalAreas = window.HistoryAreas.group(accidents);
         window.historyExcludedCount=accidents.length-historicalAreas.reduce((n,a)=>n+a.count,0);
         window.accidentPoints = historicalAreas.filter(area=>area.eligible);
+        window.voiceHistoryPoints = historicalAreas.filter(area=>area.a1>0||area.a2>0);
         renderHistoricalAreas();
 
         setDataState('historyState', `歷史紀錄 ${accidents.length.toLocaleString()} 筆`, 'ready');

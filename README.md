@@ -8,6 +8,8 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)已部署，Vercel 與 main 仍為第一版；[PRD 與分階段進度](docs/v2/progress.md)列出待驗收項目。騎乘紀錄與基本報告可試用，完整評分／AI 行為建議仍需真機校準，不能把合成測試當成正式驗收。
 
+本輪補齊報告子分數／事件地圖、117 筆官方油耗型式與個人油耗覆蓋、路線 CO₂e 估算，以及 A2／密集風險合併提醒；[實作與驗收限制](docs/v2/report-fuel-voice-completion.md)。完整分數與 AI 建議仍保持真機校準門檻，彎道速度過快和機車合法路網尚未驗收。
+
 ### V2 Gemini 免費 API 試用與後續方案
 
 依 2026-10-10 的決定，騎乘後「一鍵生成報告」先採 **Gemini API Free Tier 試用**，API 專案由 XW 帳號管理。已建立不連結帳單的專案、保存加密 Secret，並以合成匿名摘要驗證 `gemini-3.1-flash-lite` 真實呼叫。Google AI Pro／學生訂閱的網頁使用額度不等於本 App 的 API 額度；不因額度耗盡自動啟用付費或切換付費模型。[Google AI 訂閱與 API 的區別](https://ai.google.dev/gemini-api/docs/google-ai-plans)、[API 免費方案與計費](https://ai.google.dev/gemini-api/docs/billing)。目前真實行程未完成校準，完整分數與 AI 建議仍關閉。

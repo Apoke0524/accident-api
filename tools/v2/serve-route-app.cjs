@@ -16,7 +16,7 @@ function createServer(options={}){return http.createServer(async(req,res)=>{
  const localOrigin='http://'+req.headers.host;
  const allowedHost=/^(127\.0\.0\.1|localhost):\d+$/.test(req.headers.host||'');
  if(!allowedHost){json(403,{error:'invalid_host'});return;}
- if(options.rides&&(url.pathname==='/api/rides'||url.pathname.startsWith('/api/rides/'))){
+ if(options.rides&&(url.pathname==='/api/rides'||url.pathname.startsWith('/api/rides/')||url.pathname==='/api/profile')){
   try{const body=req.method==='POST'?await read(192*1024):undefined;
    const request=new Request(localOrigin+req.url,{method:req.method,headers:{...(req.headers.origin?{Origin:req.headers.origin}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
    const response=await options.rides(request);json(response.status,await response.json());

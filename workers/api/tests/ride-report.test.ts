@@ -13,6 +13,9 @@ test('experimental scoring requires corroboration and sustained movement, never 
  const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=50;}
  f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=8;f.chunks[0].gps[12][4]=4;
  const a=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true});assert.equal(a.counts.braking,1);assert.equal(a.counts.cornering,1);assert.ok(a.score!<100);
+ const braking=a.events.find(e=>e.type==='braking')!,corner=a.events.find(e=>e.type==='cornering')!;
+ assert.ok(braking.measurements!.decelerationMps2!>=analysisConfig.brakeMps2);assert.ok(braking.measurements!.durationMs>=analysisConfig.holdMs);
+ assert.ok(corner.measurements!.rotationDegS!>=analysisConfig.cornerDegS);assert.ok(corner.measurements!.speedKmh>=analysisConfig.minimumSpeedMps*3.6);
  for(const p of f.chunks[0].gps)p[4]=0;assert.equal(analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true}).counts.cornering,0);
 });
 test('Gemini request allowlists anonymous aggregates and validates grounded JSON tips, limits and failures',async()=>{
@@ -39,9 +42,10 @@ test('private report lease deduplicates concurrent Gemini requests, retains repo
  assert.equal((await call('coach','POST',{consent:true})).status,422);assert.equal(calls,0);
  // Only this isolated test row is considered calibrated. Production config remains false.
  const analysed=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true});await pg.query('UPDATE rider_trip_report SET analysis=$2::jsonb WHERE trip_id=$1',[id,JSON.stringify(analysed)]);
- const first=createRideCoach(db,id,'test-user',{consent:true},env,send);while(!release)await new Promise(r=>setImmediate(r));
- await assert.rejects(()=>createRideCoach(db,id,'test-user',{consent:true},env,send),/coach_in_progress/);release();await first;
- await createRideCoach(db,id,'test-user',{consent:true},env,send);assert.equal(calls,1);
+ assert.equal((await call('coach','POST',{consent:false})).status,400);assert.equal(calls,0);
+ const first=call('coach','POST',{consent:true});while(!release)await new Promise(r=>setImmediate(r));
+ assert.equal((await call('coach','POST',{consent:true})).status,409);release();const response=await first;assert.equal(response.status,200);assert.equal((await response.json() as any).coach_status,'ready');
+ assert.equal((await call('coach','POST',{consent:true})).status,200);assert.equal(calls,1);
  await pg.exec("UPDATE rider_trip SET expires_at=now()-interval '1 second'");await app.scheduled({},env);assert.equal((await readRideReport(db,id,'test-user')).coach_status,'ready');
  await assert.rejects(()=>readRideReport(db,id,'other'),/not_found/);
  await pg.query('DELETE FROM rider_trip WHERE id=$1',[id]);assert.equal((await pg.query('SELECT * FROM rider_trip_report')).rows.length,0);

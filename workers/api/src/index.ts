@@ -211,19 +211,21 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                         catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_profile');}
                         const body=profileBody(value);
                         await store.query(`WITH saved AS (
-                            INSERT INTO rider_profile(user_id,commute_out,commute_back,motorcycle_brand,motorcycle_model,motorcycle_age)
-                            VALUES($1,$3,$4,$5,$6,$7) ON CONFLICT(user_id) DO UPDATE SET
+                            INSERT INTO rider_profile(user_id,commute_out,commute_back,motorcycle_brand,motorcycle_model,motorcycle_age,fuel_option_id,fuel_economy_kml)
+                            VALUES($1,$3,$4,$5,$6,$7,$9,$10) ON CONFLICT(user_id) DO UPDATE SET
                             commute_out=EXCLUDED.commute_out,commute_back=EXCLUDED.commute_back,
                             motorcycle_brand=EXCLUDED.motorcycle_brand,motorcycle_model=EXCLUDED.motorcycle_model,
-                            motorcycle_age=CASE WHEN $8 THEN EXCLUDED.motorcycle_age ELSE rider_profile.motorcycle_age END,updated_at=now()
+                            motorcycle_age=CASE WHEN $8 THEN EXCLUDED.motorcycle_age ELSE rider_profile.motorcycle_age END,
+                            fuel_option_id=CASE WHEN $11 THEN EXCLUDED.fuel_option_id WHEN rider_profile.motorcycle_brand=$5 AND rider_profile.motorcycle_model=$6 THEN rider_profile.fuel_option_id ELSE '' END,
+                            fuel_economy_kml=CASE WHEN $12 THEN EXCLUDED.fuel_economy_kml WHEN rider_profile.motorcycle_brand=$5 AND rider_profile.motorcycle_model=$6 THEN rider_profile.fuel_economy_kml ELSE NULL END,updated_at=now()
                             RETURNING user_id)
                             UPDATE auth_user SET name=$2,updated_at=now() WHERE id=$1 AND EXISTS(SELECT 1 FROM saved)`,
-                            [identity.user.id,body.nickname,body.commuteOut,body.commuteBack,body.motorcycleBrand,body.motorcycleModel,body.motorcycleAge??null,body.motorcycleAge!==undefined]);
+                            [identity.user.id,body.nickname,body.commuteOut,body.commuteBack,body.motorcycleBrand,body.motorcycleModel,body.motorcycleAge??null,body.motorcycleAge!==undefined,body.fuelOptionId??'',body.fuelEconomyKmL??null,body.fuelOptionId!==undefined,body.fuelEconomyKmL!==undefined]);
                     }
                     const rows=await store.query(`SELECT u.name AS nickname,u.email,
                         COALESCE(p.commute_out,'') AS "commuteOut",COALESCE(p.commute_back,'') AS "commuteBack",
                         COALESCE(p.motorcycle_brand,'') AS "motorcycleBrand",COALESCE(p.motorcycle_model,'') AS "motorcycleModel",
-                        p.motorcycle_age::float AS "motorcycleAge",COALESCE(p.avatar_key<>'',false) AS "hasAvatar",COALESCE(p.avatar_updated_at::text,'') AS "avatarVersion"
+                        p.motorcycle_age::float AS "motorcycleAge",COALESCE(p.fuel_option_id,'') AS "fuelOptionId",p.fuel_economy_kml::float AS "fuelEconomyKmL",COALESCE(p.avatar_key<>'',false) AS "hasAvatar",COALESCE(p.avatar_updated_at::text,'') AS "avatarVersion"
                         FROM auth_user u LEFT JOIN rider_profile p ON p.user_id=u.id WHERE u.id=$1`,[identity.user.id]);
                     if(!rows.length)return json({error:'sign_in_required'},401);
                     return json(rows[0]);

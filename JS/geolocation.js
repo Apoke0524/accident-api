@@ -168,35 +168,30 @@ function getAngleDiff(angle1, angle2) {
     return diff > 180 ? 360 - diff : diff;
 }
 
-function findCollisionRisk(lat, lng, heading) {
-    if (!window.accidentPoints || window.accidentPoints.length === 0) return null;
-
-    const voiceDelay = 3.7;
-    const reactionTime = (isRaining ? 3.0 : 2.5) + voiceDelay;
-    let warningDist = Math.max(currentSpeed * reactionTime, 60); 
-    const VIEW_ANGLE = 45; // 左右各45度，形成前方90度扇形偵測區
-    const now = Date.now();
-
-    for (let point of window.accidentPoints) {
-        let dist = map.distance([lat, lng], [point.lat, point.lng]);
-        
-        if (dist < warningDist) {
-            // 時速大於 5km/h (1.38 m/s) 時，嚴格要求熱點必須在車頭扇形視角內
-            if (currentSpeed > 1.38) { 
-                let targetBearing = getBearing(lat, lng, point.lat, point.lng);
-                if (getAngleDiff(heading, targetBearing) > VIEW_ANGLE) continue; 
-            }
-            
-            // 獨立冷卻機制：該座標 60 秒內不重複發報
-            let pointKey = point.id || `${point.lat},${point.lng}`;
-            if (occupiedHotspots.has(pointKey)) continue;
-            if (hotspotCooldowns[pointKey] && (now - hotspotCooldowns[pointKey] < 60000)) continue; 
-
-            console.log(`⚠️ 進入事故熱點！距離: ${Math.round(dist)}m`);
-            return { point, key: pointKey };
-        } else if (dist > warningDist+40) occupiedHotspots.delete(point.id || `${point.lat},${point.lng}`);
-    }
-    return null;
+function voiceHistory(){return window.voiceHistoryPoints?.length?window.voiceHistoryPoints:window.accidentPoints||[];}
+function findCollisionRisk(lat,lng,heading){
+ const warningDist=Math.max(currentSpeed*((isRaining?3:2.5)+3.7),60),now=Date.now(),candidates=[];
+ const coordinates=window.getActiveRouteCoordinates?.();
+ const nearRoute=(p)=>!coordinates||!window.RouteRisk||coordinates.some((q,i)=>i>0&&window.RouteRisk.segmentDistanceM([p.lng,p.lat],coordinates[i-1],q)<=30);
+ const consider=(point,key,kind)=>{
+  const dist=map.distance([lat,lng],[point.lat,point.lng]);
+  if(dist>warningDist+40)occupiedHotspots.delete(key);
+  if(!Number.isFinite(point.lat)||!Number.isFinite(point.lng)||dist>=warningDist||!nearRoute(point))return;
+  if(currentSpeed>1.38&&getAngleDiff(heading,getBearing(lat,lng,point.lat,point.lng))>45)return;
+  const cooldown=kind==='report'?userReportCooldowns[key]:hotspotCooldowns[key];
+  if(occupiedHotspots.has(key)||cooldown&&now-cooldown<60000)return;
+  candidates.push({point,key,kind,dist});
+ };
+ for(const point of voiceHistory())consider(point,point.id||point.lat+','+point.lng,'history');
+ for(const report of window.userReportedData||[]){
+  if(report.status==='resolved'||report.active===false)continue;
+  const point={lat:Number(report.lat??report.latitude),lng:Number(report.lng??report.longitude)};
+  consider(point,'report:'+(report.id||point.lat+','+point.lng),'report');
+ }
+ candidates.sort((a,b)=>a.dist-b.dist||a.key.localeCompare(b.key));
+ const nearest=candidates[0];if(!nearest)return null;
+ const members=candidates.filter(c=>map.distance([nearest.point.lat,nearest.point.lng],[c.point.lat,c.point.lng])<=100);
+ return {...nearest,members,voice:members.some(c=>c.kind==='report')?'user_report':'accident_hotspot'};
 }
 
 window.checkCollisionRisk = (lat, lng, heading) => Boolean(findCollisionRisk(lat, lng, heading));
@@ -223,62 +218,20 @@ function checkAndPlayAlerts() {
         }
     }
 
-    // Request hazards before overspeed; points enter cooldown only after playback starts.
-    const risk = findCollisionRisk(currentLat, currentLng, currentHeading);
-    if (risk) {
-        requestAlert('accident_hotspot', () => {
-            const currentRisk = findCollisionRisk(currentLat, currentLng, currentHeading);
-            return currentRisk?.key === risk.key && alertPositionReady();
-        }, () => {
-            for(const point of window.accidentPoints) {
-                if(map.distance([risk.point.lat,risk.point.lng],[point.lat,point.lng])<=100) {
-                    const key=point.id||`${point.lat},${point.lng}`;
-                    hotspotCooldowns[key]=Date.now();
-                    occupiedHotspots.add(key);
-                }
-            }
-            window.triggerScreenWarning();
-        });
-    }
-
-    // 4. 觸發民眾即時通報警告
-    if (typeof window.userReportedData !== 'undefined' && window.userReportedData.length > 0) {
-        const now = Date.now();
-        const reactionTime = (isRaining ? 3.0 : 2.5) + 2.0;
-        let reportWarningDist = Math.max(currentSpeed * reactionTime, 60); 
-        
-        for (let report of window.userReportedData) {
-            let rLat = report.lat || report.latitude;
-            let rLng = report.lng || report.longitude;
-            if (!rLat || !rLng) continue; 
-
-            let dist = map.distance([currentLat, currentLng], [rLat, rLng]);
-            let targetBearing = getBearing(currentLat, currentLng, rLat, rLng);
-            let angleDiff = getAngleDiff(currentHeading, targetBearing);
-            let reportKey = `${rLat},${rLng}`; 
-            
-            if (dist < reportWarningDist) {
-                if (currentSpeed > 1.38 && angleDiff > 45) continue; 
-                if (userReportCooldowns[reportKey] && (now - userReportCooldowns[reportKey] < 30000)) continue; 
-
-                if (typeof window.playWarningVoice === 'function') {
-                    requestAlert('user_report', () => {
-                        if (!alertPositionReady()) return false;
-                        if (!window.userReportedData.some(item => `${item.lat || item.latitude},${item.lng || item.longitude}` === reportKey)) return false;
-                        const distance = map.distance([currentLat, currentLng], [rLat, rLng]);
-                        const angle = getAngleDiff(currentHeading, getBearing(currentLat, currentLng, rLat, rLng));
-                        return distance < Math.max(currentSpeed * reactionTime, 60) && (currentSpeed <= 1.38 || angle <= 45);
-                    }, () => {
-                        userReportCooldowns[reportKey] = Date.now();
-                        window.triggerScreenWarning();
-                    });
-                }
-                break; 
-            }
+    // A nearby mixed zone produces one warning. Cooldown begins only when playback starts.
+    const risk=findCollisionRisk(currentLat,currentLng,currentHeading);
+    if(risk)requestAlert(risk.voice,()=>{
+        const next=findCollisionRisk(currentLat,currentLng,currentHeading);
+        return alertPositionReady()&&next?.key===risk.key&&next.voice===risk.voice;
+    },()=>{
+        const next=findCollisionRisk(currentLat,currentLng,currentHeading);
+        if(!next)return;
+        for(const member of next.members){
+            (member.kind==='report'?userReportCooldowns:hotspotCooldowns)[member.key]=Date.now();
+            occupiedHotspots.add(member.key);
         }
-    } else {
-        if (updateCount % 50 === 0) console.warn("⚠️ 雷達未偵測到任何民眾通報資料 (陣列為空)");
-    }
+        window.triggerScreenWarning();
+    });
     if (currentSpeed > (currentRoadSpeedLimit / 3.6) + 1) {
         requestAlert('over_speed', () => alertPositionReady()
             && currentSpeed > (currentRoadSpeedLimit / 3.6) + 1);
