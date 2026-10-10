@@ -9,6 +9,7 @@ import {PlacesError,placesConfig,placesInput,searchPlaces,createPlacesLimiter,ty
 import {cleanupRides,handleRides} from './rides';
 import {type CoachEnv} from './rideCoach';
 import {authMailEnabled,tokenIdentifier,type AuthMailEnv} from './authMail';
+import {issueSignupCode,consumeSignupCode} from './signupCode';
 
 export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
@@ -95,7 +96,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     return json({error:'database_maintenance'},503);
                 }
                 if(url.pathname==='/api/auth/config'&&request.method==='GET')return json({
-                    emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:authMailEnabled(env),emailVerificationEnabled:authMailEnabled(env)});
+                    emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),signupCodeEnabled:authMailEnabled(env)&&Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:authMailEnabled(env),emailVerificationEnabled:authMailEnabled(env)});
                 if(url.pathname==='/api/account/security'&&request.method==='GET'){
                     const store=connect(env),identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
                     if(!identity)return json({error:'sign_in_required'},401);
@@ -153,6 +154,20 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     return json(await routeCandidates(input,env,routeFetch,request.signal));
                 }
                 if(url.pathname.startsWith('/api/auth/')) {
+                    if(url.pathname==='/api/auth/signup-code'||url.pathname==='/api/auth/sign-up/email'){
+                        if(request.method!=='POST')return json({error:'method_not_allowed'},405);
+                        if(!origin)return json({error:'origin_required'},403);
+                        let body:Record<string,unknown>;
+                        try{body=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}
+                        catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_auth_request');}
+                        const store=connect(env),ip=request.headers.get('cf-connecting-ip')||'unknown';
+                        if(url.pathname==='/api/auth/signup-code')return json(await issueSignupCode(env,store,body.email,ip,routeFetch));
+                        const credentials=await consumeSignupCode(env,store,body,ip);
+                        const internal=new Request(request.url,{method:'POST',headers:request.headers,body:JSON.stringify(credentials)});
+                        const response=await authFactory(env,internal,store,{verifiedSignup:true}).handler(internal);
+                        const authHeaders=new Headers(response.headers);authHeaders.set('Cache-Control','no-store');authHeaders.set('X-Content-Type-Options','nosniff');
+                        return new Response(response.body,{status:response.status,headers:authHeaders});
+                    }
                     const mailEndpoint=/^\/api\/auth\/(?:request-password-reset|reset-password|send-verification-email|verify-email)$/.test(url.pathname);
                     if(!mailEndpoint&&!/^\/api\/auth\/(?:sign-up\/email|sign-in\/email|sign-in\/social|get-session|sign-out|callback\/google)$/.test(url.pathname))return json({error:'feature_not_available'},501);
                     if(mailEndpoint&&!authMailEnabled(env))return json({error:'auth_mail_not_configured'},503);

@@ -17,7 +17,9 @@
         if(quality.invalid||quality.unknown||quality.conflictingReports)throw Error('風險資料品質異常，請更新資料後重試。');
         return snapshot;
     }
-    const message=text=>el('routeMessage').textContent=text;
+    const message=(text,attention=false)=>{el('routeMessage').textContent=text;el('routeMessage').dataset.attention=String(attention);};
+    function routeDetails(open){document.body.classList.toggle('route-details-expanded',open);el('routeDetailsToggle').setAttribute('aria-expanded',String(open));el('routeDetailsToggle').textContent=open?'收起詳情':'詳情';}
+    el('routeDetailsToggle').addEventListener('click',()=>routeDetails(el('routeDetailsToggle').getAttribute('aria-expanded')!=='true'));
     function cancelPicking(){picking=false;map.getContainer().classList.remove('pick-route-origin');document.body.classList.remove('route-origin-picking');el('routeOriginPin').hidden=true;el('routePickActions').hidden=true;el('routePickBtn').setAttribute('aria-pressed','false');}
     function cancelRequest(){routeRevision++;routeRequest?.abort();routeRequest=null;cancelPicking();el('routeTimeDialog')?.close();el('routeStartBtn').disabled=false;}
     function directions(){el('googleDirections').href=services.googleDirections(destination,origin);}
@@ -27,13 +29,14 @@
         destination=null;origin=null;el('routePanel').hidden=true;
         routePlan=null;selectedRoute=null;active=false;offRouteUpdates=0;pendingReplan=false;
         el('routeChoices').replaceChildren();el('routeStartBtn').hidden=true;el('routeOverLimitBtn').hidden=true;
-        document.body.classList.remove('route-planning-open','route-navigation-active');
+        document.body.classList.remove('route-planning-open','route-navigation-active','route-choices-ready');routeDetails(false);
     };
     function drawRoute(route,fit=true) {
         routeLine?.remove();originMarker?.remove();
         routeLine=L.polyline(route.coordinates.map(([lng,lat])=>[lat,lng]),{color:'#1764c0',weight:5,opacity:.9}).addTo(map);
         originMarker=L.circleMarker([origin.lat,origin.lng],{radius:6,color:'#fff',weight:2,fillColor:'#1764c0',fillOpacity:1}).addTo(map).bindTooltip('規劃起點');
-        if(fit)map.fitBounds(routeLine.getBounds(),{paddingTopLeft:[24,110],paddingBottomRight:[70,Math.min(480,el('routePanel').offsetHeight+24)],maxZoom:16});
+        if(fit){const mobile=root.matchMedia?.('(max-width:768px)').matches;
+            map.fitBounds(routeLine.getBounds(),{paddingTopLeft:mobile?[24,96]:[el('routePanel').offsetWidth+40,110],paddingBottomRight:mobile?[24,el('routePanel').offsetHeight+36]:[70,40],maxZoom:16});}
     }
     function choose(route,nextPreference,fit=true) {
         selectedRoute=route;preference=nextPreference;drawRoute(route,fit);el('routePreference').value=preference;
@@ -46,17 +49,22 @@
         for(const choice of routePlan.choices) {
             const {route,roles}=choice,button=document.createElement('button'),title=document.createElement('strong'),stats=document.createElement('span'),note=document.createElement('small');
             button.type='button';button.className='route-choice';button.dataset.routeId=route.id;
-            title.textContent=roles.map(r=>r.label).join(' / ')+'   '+minutes(route.duration)+' 分';
-            stats.textContent=(route.distance/1000).toFixed(2)+' 公里 · A1:'+route.counts.A1+'  A2:'+route.counts.A2;
+            const time=document.createElement('span');time.className='route-choice-time';time.textContent=minutes(route.duration)+' 分';
+            title.append(roles.map(r=>r.label).join(' / ')+' ',time);
+            const distance=document.createElement('span'),risk=document.createElement('span');distance.className='route-choice-distance';risk.className='route-choice-risk';distance.textContent=(route.distance/1000).toFixed(2)+' 公里';risk.textContent=' · A1:'+route.counts.A1+'  A2:'+route.counts.A2;stats.append(distance,risk);
+            button.setAttribute('aria-label',roles.map(r=>r.label).join('／')+'，'+time.textContent+'，'+distance.textContent+'，A1 '+route.counts.A1+'，A2 '+route.counts.A2+'，民眾通報 '+route.counts.report);
             note.textContent='通報:'+route.counts.report+' · '+(route.duration===routePlan.selection.fastest.duration?'以預估抵達時間為優先':'比最快多 '+minutes(route.duration-routePlan.selection.fastest.duration)+' 分');
             const carbon=document.createElement('small');carbon.className='route-carbon';carbon.textContent=emissionText(emission(route));
-            button.append(title,stats,note,carbon);button.addEventListener('click',()=>{if(routeRequest)return;choose(route,roles.some(r=>r.preference===preference)?preference:roles[0].preference,!active);});
+            const mini=document.createElement('span');mini.className='route-choice-counts';
+            for(const [label,count]of [['A1',route.counts.A1],['A2',route.counts.A2],['通報',route.counts.report]]){const item=document.createElement('span');item.textContent=label+':'+count;mini.append(item);}
+            button.append(title,stats,mini,note,carbon);button.addEventListener('click',()=>{if(routeRequest)return;choose(route,roles.some(r=>r.preference===preference)?preference:roles[0].preference,!active);});
             el('routeChoices').append(button);
         }
         el('routePreferenceLabel').hidden=!routePlan.choices.some(c=>c.roles.length>1);
         el('routeEmission').hidden=false;el('routeStartBtn').hidden=false;el('routeChangeOriginBtn').hidden=false;
         el('routeOverLimitBtn').hidden=!routePlan.selection.overLimitOption;
         el('routePanel').querySelector('.route-actions').hidden=true;
+        document.body.classList.add('route-choices-ready');
     }
     function showTimeChoice() {
         const choice=routePlan?.selection.overLimitOption;if(!choice)return;
@@ -67,7 +75,7 @@
         el('routeTimeDialog').showModal();
     }
     async function plan(point,replanning=false) {
-        cancelRequest();const previousOrigin=origin;origin=point;directions();
+        cancelRequest();routeDetails(false);const previousOrigin=origin;origin=point;directions();
         const revision=routeRevision,controller=new AbortController();routeRequest=controller;
         const timeout=setTimeout(()=>controller.abort(),35000);message(replanning?'偏離路線，正在依「'+labels[preference]+'」重新規劃…':'正在比較機車路線…');el('routeStartBtn').disabled=!active;
         try {
@@ -81,7 +89,7 @@
         } catch(error) {
             if(revision!==routeRevision)return;
             origin=previousOrigin;directions();
-            message((error.name==='AbortError'?'路線等候逾時，請重試或開啟 Google Maps。':error.message||'無法連線到路線服務，請重試。')+(routeLine?' 保留上一條參考路線。':''));
+            message((error.name==='AbortError'?'路線等候逾時，請重試或開啟 Google Maps。':error.message||'無法連線到路線服務，請重試。')+(routeLine?' 保留上一條參考路線。':''),true);
         } finally {clearTimeout(timeout);if(revision===routeRevision){routeRequest=null;el('routeStartBtn').disabled=false;}}
     }
     root.startNavigation=function(lat,lng,name='選定目的地') {
@@ -95,7 +103,7 @@
     };
     function begin() {
         if(!selectedRoute||routeRequest||picking)return;
-        try{sources();}catch(error){message(error.message);return;}
+        try{sources();}catch(error){message(error.message,true);return;}
         const target=destination;
         const activate=()=>{if(destination!==target||!selectedRoute||routeRequest||picking)return;active=true;pendingReplan=false;offRouteUpdates=0;root.isFollowMode=true;document.body.classList.add('route-navigation-active');
             el('routeStartBtn').textContent='結束導航';root.followCurrentLocation?.();

@@ -19,30 +19,69 @@ async function fixture(){
   sent.push(decode(JSON.parse(String(options?.body)).raw));return Response.json({id:'fixture-only'});
  };
  const env:Env={...mailEnv,AUTH_SECRET:'isolated-mail-tests-secret-at-least-32-characters',DATABASE_URL:'isolated',ALLOWED_ORIGINS:'https://worker.test'};
- const app=createApp(()=>store,(env,request,store)=>createAuthWithDatabase(env,request,store,db,send));
+ const app=createApp(()=>store,(env,request,store,options)=>createAuthWithDatabase(env,request,store,db,send,options),send);
  const call=(path:string,body?:unknown,cookie?:string,ip='fixture-ip')=>app.fetch(new Request('https://worker.test'+path,{method:body===undefined?'GET':'POST',headers:{Origin:'https://worker.test','cf-connecting-ip':ip,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env);
  const credentials={email:'mail-rider@example.invalid',password:'original-test-password',name:'Rider'};
- const signup=await call('/api/auth/sign-up/email',credentials);assert.equal(signup.status,200);const cookie=signup.headers.get('set-cookie')!.split(';')[0];
+ const issued=await call('/api/auth/signup-code',{email:credentials.email});assert.equal(issued.status,200);
+ const challenge=(await issued.json() as {challenge:string}).challenge,code=sent.at(-1)!.match(/驗證碼是：([0-9]{6})/)![1];
+ const signup=await call('/api/auth/sign-up/email',{...credentials,challenge,code});assert.equal(signup.status,200);const cookie=signup.headers.get('set-cookie')!.split(';')[0];
  const signupMail=sent.splice(0);
  return {pg,store,sent,signupMail,env,send,call,credentials,cookie,fail(){failing=true;},recover(){failing=false;},async clearLimits(){await pg.exec('DELETE FROM auth_rate_limit');}};
 }
 const lastToken=(sent:string[],kind:string)=>new URLSearchParams(new URL(sent.at(-1)!.match(/https:\/\/worker\.test\/#[^\s]+/)![0]).hash.slice(1)).get(kind)!;
-test('Signup automatically sends verification to the entered email; mail outages preserve the created account and allow resend',async()=>{
+test('Signup verifies before account creation and mail outages never create accounts',async()=>{
  const f=await fixture();try{
-  assert.equal(f.signupMail.length,1);assert.ok(lastToken(f.signupMail,'verify-email'));
-  assert.match(Buffer.from(mailContent(f.credentials.email,'verify','https://worker.test/'),'base64url').toString(),/To: mail-rider@example\.invalid\r\n/);
-  await f.clearLimits();f.fail();
-  const credentials={email:'second-rider@example.invalid',password:'second-test-password',name:'Rider 2'};
-  const signup=await f.call('/api/auth/sign-up/email',credentials);assert.equal(signup.status,200);
-  assert.ok(signup.headers.get('set-cookie'));assert.equal(f.sent.length,0);
-  assert.equal((await f.call('/api/auth/sign-in/email',credentials)).status,200);
-  const row=(await f.pg.query<{email_verified:boolean}>('SELECT email_verified FROM auth_user WHERE email=$1',[credentials.email])).rows[0];assert.equal(row.email_verified,false);
-  f.recover();await f.clearLimits();
-  const secondCookie=signup.headers.get('set-cookie')!.split(';')[0];
-  assert.equal((await f.call('/api/auth/send-verification-email',{email:credentials.email},secondCookie)).status,200);
-  assert.equal(f.sent.length,1);assert.ok(lastToken(f.sent,'verify-email'));
+  assert.equal(f.signupMail.length,1);assert.match(f.signupMail[0],/驗證碼是：[0-9]{6}/);assert.doesNotMatch(f.signupMail[0],/verify-email/);
+  assert.equal((await f.pg.query<{email_verified:boolean}>('SELECT email_verified FROM auth_user WHERE email=$1',[f.credentials.email])).rows[0].email_verified,true);
+  await f.clearLimits();f.fail();const credentials={email:'second-rider@example.invalid',password:'12345678',name:'Rider 2'};
+  assert.equal((await f.call('/api/auth/signup-code',{email:credentials.email})).status,503);
+  assert.equal((await f.pg.query('SELECT id FROM auth_user WHERE email=$1',[credentials.email])).rows.length,0);
+  assert.equal((await f.call('/api/auth/sign-up/email',{...credentials,emailVerified:true})).status,400);
+  assert.equal((await f.call('/api/auth/sign-in/email',credentials)).status,401);
  }finally{await f.pg.close();}
 });
+
+test('Codes bind the email, expire, reject replay and permit only five guesses; 8-character passwords work',async()=>{
+ const f=await fixture();try{
+  await f.clearLimits();const email='code-rider@example.invalid',credentials={email,password:'12345678'};
+  const issue=await f.call('/api/auth/signup-code',{email});assert.equal(issue.status,200);assert.equal(issue.headers.has('set-cookie'),false);
+  const {challenge}=await issue.json() as {challenge:string},code=f.sent.at(-1)!.match(/驗證碼是：([0-9]{6})/)![1];
+  assert.equal((await f.pg.query('SELECT id FROM auth_user WHERE email=$1',[email])).rows.length,0);
+  const rows=(await f.pg.query<{value:string;identifier:string}>('SELECT identifier,value FROM auth_verification')).rows;
+  assert.ok(rows.every(r=>!r.value.includes(code)&&!r.value.includes(credentials.password)&&!r.identifier.includes(challenge)));
+  assert.equal((await f.call('/api/auth/signup-code',{email})).status,429);
+  assert.equal((await f.call('/api/auth/sign-up/email',{...credentials,challenge,code,password:'1234567'})).status,400);
+  assert.equal((await f.call('/api/auth/sign-up/email',{...credentials,challenge,code,email:'other@example.invalid'})).status,400);
+  const responses=await Promise.all([1,2].map(()=>f.call('/api/auth/sign-up/email',{...credentials,challenge,code})));
+  assert.deepEqual(responses.map(r=>r.status).sort(),[200,400]);
+  const success=responses.find(r=>r.status===200)!;assert.ok(success.headers.get('set-cookie'));
+  assert.equal((await success.json() as {user:{emailVerified:boolean}}).user.emailVerified,true);
+  assert.equal((await f.call('/api/auth/sign-up/email',{...credentials,challenge,code})).status,400);
+  await f.clearLimits();
+  const expired=await (await f.call('/api/auth/signup-code',{email:'expired@example.invalid'})).json() as {challenge:string};
+  const expiredCode=f.sent.at(-1)!.match(/驗證碼是：([0-9]{6})/)![1];
+  await f.pg.exec("UPDATE auth_verification SET expires_at=now()-interval '1 second'");
+  assert.equal((await f.call('/api/auth/sign-up/email',{email:'expired@example.invalid',password:'12345678',challenge:expired.challenge,code:expiredCode})).status,400);
+  const pending=await (await f.call('/api/auth/signup-code',{email:'attempts@example.invalid'})).json() as {challenge:string};
+  const correct=f.sent.at(-1)!.match(/驗證碼是：([0-9]{6})/)![1],wrong=correct==='000000'?'111111':'000000';
+  for(let i=0;i<5;i++)assert.equal((await f.call('/api/auth/sign-up/email',{email:'attempts@example.invalid',password:'12345678',challenge:pending.challenge,code:wrong})).status,400);
+  assert.equal((await f.call('/api/auth/sign-up/email',{email:'attempts@example.invalid',password:'12345678',challenge:pending.challenge,code:correct})).status,400);
+  assert.equal((await f.pg.query('SELECT id FROM auth_user WHERE email=$1',['attempts@example.invalid'])).rows.length,0);
+ }finally{await f.pg.close();}
+});
+
+test('Resending invalidates the older challenge without creating accounts; unconfigured mail cannot bypass verification',async()=>{
+ const f=await fixture();try{
+  await f.clearLimits();const email='resend@example.invalid';
+  const first=await (await f.call('/api/auth/signup-code',{email})).json() as {challenge:string},firstCode=f.sent.at(-1)!.match(/驗證碼是：([0-9]{6})/)![1];
+  await f.clearLimits();const second=await (await f.call('/api/auth/signup-code',{email})).json() as {challenge:string},secondCode=f.sent.at(-1)!.match(/驗證碼是：([0-9]{6})/)![1];
+  assert.equal((await f.call('/api/auth/sign-up/email',{email,password:'12345678',challenge:first.challenge,code:firstCode})).status,400);
+  f.env.AUTH_MAIL_ENABLED='0';
+  assert.equal((await f.call('/api/auth/sign-up/email',{email,password:'12345678',challenge:second.challenge,code:secondCode})).status,503);
+  assert.equal((await f.pg.query('SELECT id FROM auth_user WHERE email=$1',[email])).rows.length,0);
+ }finally{await f.pg.close();}
+});
+
 test('Gmail sender uses server-only refresh credentials, Unicode-safe MIME and refuses malformed recipients or redirects',async()=>{
  assert.equal(authMailEnabled({...mailEnv,GMAIL_REFRESH_TOKEN:''}),false);
  assert.equal(authMailEnabled({...mailEnv,AUTH_MAIL_AUTHORIZED_UNTIL:'2000-01-01T00:00:00Z'}),false);
@@ -59,6 +98,7 @@ test('Gmail sender uses server-only refresh credentials, Unicode-safe MIME and r
 });
 test('Email verification is private, explicit, single-use and never creates a login session',async()=>{
  const f=await fixture();try{
+  await f.pg.query('UPDATE auth_user SET email_verified=false WHERE email=$1',[f.credentials.email]);
   const status=await (await f.call('/api/account/security',undefined,f.cookie)).json();assert.deepEqual(status,{emailVerified:false,passwordAccount:true,mailEnabled:true});
   assert.equal((await f.call('/api/auth/send-verification-email',{email:f.credentials.email})).status,401);
   assert.equal((await f.call('/api/auth/send-verification-email',{email:'other@example.invalid'},f.cookie)).status,403);

@@ -35,8 +35,8 @@ test('routing uses the configured backend and validates candidates without a car
 });
 function ui() {
  const nodes={},events={},lines=[],pending=[],controls=[];let center=start;
- const node=()=>({dataset:{},children:[],hidden:true,offsetHeight:400,setAttribute(key,value){this[key]=value;},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},querySelector(){return this.actions||(this.actions=node());},focus(){},close(){this.open=false;},showModal(){this.open=true;},classList:{add(){},remove(){}}});
- for(const id of ['routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status','routeChoices','routeStartBtn','routeOverLimitBtn','routeTimeDialog','routePreference','routePreferenceLabel','routeEmission','routeEmissionDetails','routeEmissionMethod','routeChangeOriginBtn','routeTimeExplanation','routeTimeFast','routeTimeSafe','routeTimeAccept','routeTimeCancel','routeOriginPin','routePickActions','routePickConfirm','routePickCancel'])nodes[id]=node();
+ const node=()=>({dataset:{},children:[],hidden:true,offsetHeight:400,setAttribute(key,value){this[key]=value;},getAttribute(key){return this[key];},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},querySelector(){return this.actions||(this.actions=node());},focus(){},close(){this.open=false;},showModal(){this.open=true;},classList:{add(){},remove(){},toggle(){}}});
+ for(const id of ['routeDetailsToggle','routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status','routeChoices','routeStartBtn','routeOverLimitBtn','routeTimeDialog','routePreference','routePreferenceLabel','routeEmission','routeEmissionDetails','routeEmissionMethod','routeChangeOriginBtn','routeTimeExplanation','routeTimeFast','routeTimeSafe','routeTimeAccept','routeTimeCancel','routeOriginPin','routePickActions','routePickConfirm','routePickCancel'])nodes[id]=node();
  const planner=require('../JS/routePlanning.js');
  const root={routingHistory:[],routingReports:[],routingReportsReady:true,RouteRisk:require('../JS/routeRisk.js'),RoutePlanning:{...planner,plan:args=>planner.plan({...args,pause:async()=>{}})},NavigationServices:{pointValid:()=>true,routeOrigin:()=>null,googleDirections:()=>'',routeCandidates:(_,__,___,signal)=>new Promise((resolve,reject)=>pending.push({resolve,reject,signal})),search:()=>new Promise(resolve=>pending.push({resolve}))}};
  const layer=()=>{const l={remove(){this.removed=true;},addTo(){return this;},getBounds(){return[];},bindTooltip(){return this;}};return l;};
@@ -48,6 +48,12 @@ function ui() {
 }
 const routeResult={candidates:[{coordinates:[[120.3,22.73],[120.28,22.74]],distance:2000,duration:180}]};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('route cards expose labeled A1, A2 and citizen report counts for the selected path',async()=>{
+ const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');app.pending[0].resolve(routeResult);await flush();
+ const card=app.nodes.routeChoices.children[0],counts=card.children.find(x=>x.className==='route-choice-counts');
+ assert.deepEqual(Array.from(counts.children,x=>x.textContent),['A1:0','A2:0','通報:0']);assert.match(card['aria-label'],/民眾通報 0/);assert.equal(card['aria-pressed'],'true');
+});
 test('ending navigation during replanning remains available and aborts the late route',async()=>{
  const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');app.pending[0].resolve(routeResult);await flush();await app.fire('routeStartBtn');
  let ended=0;app.root.RideCapture={finish(){ended++;}};

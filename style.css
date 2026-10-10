@@ -1282,6 +1282,44 @@ dialog#status:not([open]) { display:none; }
  .route-navigation-active #routePanel { right:84px; max-height:30dvh; }
  .route-planning-open #layersBtn { display:none; }
 }
+/* Map panes and attributions stay in their own stacking context, below overlays. */
+#map { isolation:isolate; z-index:0; }
+#routeDetailsToggle { display:none; }
+.route-choice .route-choice-time { color:inherit; font:inherit; }
+.route-choice .route-choice-counts { display:none; }
+.signup-code-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+#signupCode { font-size:24px; letter-spacing:8px; text-align:center; }
+#signupCodeGroup[hidden],#authCredentials[hidden],#accountSecuritySection[hidden] { display:none; }
+#accountDialog .account-footer { justify-content:space-between; }
+#accountDialog .account-security { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px; border:1px solid var(--dialog-border); border-radius:14px; background:var(--dialog-field); }
+#accountDialog .account-security>p { margin:0; flex:1; min-width:0; font-size:12px; line-height:1.6; }
+#accountDialog .account-security-actions { display:flex; flex-shrink:0; justify-content:flex-end; gap:6px; margin:0; flex-wrap:wrap; max-width:60%; }
+#accountDialog .account-security-actions button { margin:0; min-height:40px; padding:8px 12px; border-radius:10px; font-size:12px; }
+#accountDialog #accountSecuritySection[hidden] { display:none; }
+@media(max-width:768px) {
+ .route-choices-ready:not(.route-navigation-active):not(.route-origin-picking) #routePanel { display:grid; grid-template-columns:minmax(0,1fr) 68px; gap:6px; padding:10px 12px; max-height:calc(100dvh - 104px); border-radius:20px; }
+ .route-choices-ready #routePanel>* { grid-column:1 / -1; }
+ .route-choices-ready #routePanel .route-heading { margin:0; min-height:32px; gap:8px; }
+ .route-choices-ready #routeDestination { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; font-size:13px; }
+ .route-choices-ready #routeCloseBtn { width:32px; height:32px; min-height:32px; flex-shrink:0; }
+ .route-choices-ready #routeChoices { grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:6px; margin:0; }
+ .route-choices-ready .route-choice { min-height:80px; padding:7px 4px; gap:2px; align-items:center; justify-content:center; text-align:center; border-color:var(--v2-line); border-radius:13px; }
+ .route-choices-ready .route-choice strong { font-size:11px; line-height:16px; }
+ .route-choices-ready .route-choice-time { display:block; font-size:19px; font-weight:700; line-height:26px; color:var(--v2-ink); }
+ .route-choices-ready .route-choice-distance { font-size:11px; line-height:16px; }
+ .route-choices-ready .route-choice-counts { display:flex; flex-wrap:wrap; justify-content:space-evenly; width:100%; gap:2px; margin-top:2px; }
+ .route-choices-ready .route-choice-counts>span { font-size:9px; line-height:14px; white-space:nowrap; color:var(--v2-muted); }
+ .route-choices-ready:not(.route-details-expanded) .route-choice-risk,.route-choices-ready:not(.route-details-expanded) .route-choice small { display:none; }
+ .route-choices-ready #routePanel #routeStartBtn { grid-column:1; min-height:44px; margin:0; padding:8px; border-radius:12px; }
+ .route-choices-ready #routeDetailsToggle { display:block; grid-column:2; min-height:44px; border:0; border-radius:12px; color:var(--v2-accent); background:var(--v2-soft); font:12px system-ui; cursor:pointer; }
+ .route-choices-ready #routeTitle { display:none; }
+ .route-choices-ready:not(.route-details-expanded) #routeMessage,.route-choices-ready:not(.route-details-expanded) #routePreferenceLabel,.route-choices-ready:not(.route-details-expanded) #routeEmission,.route-choices-ready:not(.route-details-expanded) #routeEmissionDetails,.route-choices-ready:not(.route-details-expanded) #routeOverLimitBtn,.route-choices-ready:not(.route-details-expanded) #routeChangeOriginBtn,.route-choices-ready:not(.route-details-expanded) #routePanel>.route-note,.route-choices-ready:not(.route-details-expanded) .route-method,.route-choices-ready:not(.route-details-expanded) #googleDirections { display:none; }
+ .route-details-expanded #routePanel { max-height:65dvh!important; }
+ .route-choices-ready:not(.route-details-expanded) #routeMessage[data-attention=true] { display:block; margin:0; font-size:11px; }
+ .route-origin-picking #routeMessage { display:block!important; }
+ .route-origin-picking #routeDetailsToggle,.route-navigation-active #routeDetailsToggle { display:none; }
+}
+@media(max-width:360px) { .route-choices-ready .route-choice-counts>span { font-size:8.5px; } }
 @media(prefers-color-scheme:dark) {
  #routePanel,.route-time-dialog { --v2-surface:#202d3b; --v2-ink:#e8f0f5; --v2-muted:#a7bbcb; --v2-accent:#80baff; --v2-soft:#233f5e; --v2-on-accent:#142d46; --v2-line:#3c5265; }
 }

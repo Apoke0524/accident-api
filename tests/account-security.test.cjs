@@ -28,3 +28,8 @@ test('unconfigured mail never sends reset requests or claims a message was deliv
 test('late account security responses cannot expose previous account actions after switching or closing',async()=>{
  let resolve;const pending=new Promise(r=>resolve=r),s=await setup({security:()=>pending});s.el('accountAvatar').handlers.click();s.root.currentAccount={id:'second',email:'other@example.invalid'};resolve(Response.json({passwordAccount:true,emailVerified:false,mailEnabled:true}));await flush();assert.equal(s.el('sendEmailVerificationBtn').hidden,true);
 });
+
+test('Google-only profiles omit email verification and password-reset controls',async()=>{
+ const s=await setup({security:()=>Response.json({passwordAccount:false,emailVerified:true,mailEnabled:true})});s.el('accountAvatar').handlers.click();await flush();
+ assert.equal(s.el('accountSecuritySection').hidden,true);assert.equal(s.el('accountSecurityStatus').textContent,'');assert.equal(s.el('sendEmailVerificationBtn').hidden,true);assert.equal(s.el('accountResetPasswordBtn').hidden,true);
+});
