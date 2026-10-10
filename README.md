@@ -2,11 +2,11 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-正式前端已發布 **2026-10-08 無 AI 更新版**，PR #2、`codex/account-avatar-motorcycles`／PR #3 均已合併至 `main`（本轮合併 `208686a`，功能來源 `4b1cf46`），並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端持續維護，最新預覽版本見下方發布紀錄；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
+本輪發布 **2026-10-10 V2 更新**：三種路線偏好、私人騎乘紀錄與報告、油耗／CO₂e 估算、沿線風險提醒，以及 Email 驗證與密碼重設試行。使用者已授權將 `codex/v2-feasibility` 合併 `main` 並發布 [Vercel 正式站](https://accident-api.vercel.app/)，[發布與驗收紀錄](docs/releases/2026-10-10-v2-main-vercel/README.md)記錄來源、CI、正式部署與保留限制。後端為 Cloudflare、資料存 Neon、照片存 KV、歷史資料以靜態版本供應；Render 保持停用。
 
 ## 看版本與進度
 
-V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)已部署，Vercel 與 main 仍為第一版；[PRD 與分階段進度](docs/v2/progress.md)列出待驗收項目。騎乘紀錄與基本報告可試用，完整評分／AI 行為建議仍需真機校準，不能把合成測試當成正式驗收。
+V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)與 [Vercel 正式入口](https://accident-api.vercel.app/)共用後端；[PRD 與分階段進度](docs/v2/progress.md)列出待驗收項目。騎乘紀錄與基本報告可試用，完整評分／AI 行為建議仍需真機校準，不能把合成測試當成正式驗收。Vercel 只發布建置後公開資產，後端程式、設定、研究與本機測試工具不作為網站靜態檔案發布。
 
 本輪補齊報告子分數／事件地圖、117 筆官方油耗型式與個人油耗覆蓋、路線 CO₂e 估算，以及 A2／密集風險合併提醒；[實作與驗收限制](docs/v2/report-fuel-voice-completion.md)。完整分數與 AI 建議仍保持真機校準門檻，彎道速度過快和機車合法路網尚未驗收。
 
@@ -28,7 +28,7 @@ V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)
 |---|---|
 | [Cloudflare 公開預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) | Neon、KV 圖片、靜態歷史資料已接通並實測 |
 | [Vercel 分支預覽](https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app/) | 部署成功；需 Vercel 登入 |
-| [Vercel 正式站](https://accident-api.vercel.app/) | 2026-10-08 更新版已發布，main／同源 API／Google 返回與手機畫面已驗證 |
+| [Vercel 正式站](https://accident-api.vercel.app/) | V2 發布入口；來源、正式部署與驗收結果見本輪版本紀錄 |
 | [PR #1](https://github.com/Apoke0524/accident-api/pull/1) | 已合併，保留改版與驗證歷史 |
 | [PR #2](https://github.com/Apoke0524/accident-api/pull/2) | 已合併 main；手機地圖、搜尋／路線、登入文字、通報治理與重點規則已正式發布 |
 | [PR #3](https://github.com/Apoke0524/accident-api/pull/3) | 已合併 main；頭貼／機車偏好、藍色定位箭頭、速度縮放與手機底部遮擋修正已正式發布 |
@@ -40,7 +40,7 @@ V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)
 
 同版已發布：[帳號頭貼、機車選單與車齡](docs/releases/2026-10-08-account-avatar-motorcycles/README.md)，分支 `codex/account-avatar-motorcycles`。圓形可更換頭貼、三品牌連動選單、車齡、向左斜側面官方車圖與未選車型的虛線輪廓；圖片走靜態檔案，選擇存 DB 並在裝置分帳號快取。已隨 PR #3 合併 main 並正式發布。
 
-最新正式交付：[2026-10-08 main／Vercel 發布與驗收](docs/releases/2026-10-08-main-vercel/README.md)。本輪 main CI 112 項通過，正式靜態檔案、同源 API、既有通報與照片一致；390／320px 定位鈕與帳號彈窗已驗證。沿用目前版本，沒有新增 V2；下方預覽 README 保留當時狀態。
+最新交付：[2026-10-10 V2 main／Vercel 發布與驗收](docs/releases/2026-10-10-v2-main-vercel/README.md)。前版 [2026-10-08 發布紀錄](docs/releases/2026-10-08-main-vercel/README.md)保留當時狀態；最新內容與限制以本輪紀錄為準。
 
 最新視覺修正：[精簡群聚提示與移除標記黑圈](docs/releases/2026-10-08-compact-cluster-tooltip/README.md)。取消深色雙圈與描邊陰影；提示縮為 `A1：5 · A2：6`，有通報／未分類才追加。已發布 Cloudflare `94bf480`，1024px／390px 瀏覽器驗證通過，原門檻與配色保留。
 

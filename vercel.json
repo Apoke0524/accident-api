@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node workers/api/tools/build-preview.cjs",
+  "outputDirectory": "workers/api/public-preview",
   "headers": [
     {
       "source": "/assets/motorcycles/:path*",
