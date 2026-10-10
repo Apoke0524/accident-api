@@ -8,6 +8,16 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 V2 本機開發：[PRD 與分階段進度](docs/v2/progress.md)。目前完成 B1 盤點，進行路由／油耗／感測可行性驗證；研究工具未接入正式網站，AI 功能尚未發布。
 
+### V2 Gemini 免費 API 試用與後續方案
+
+依 2026-10-10 的決定，騎乘後「一鍵生成報告」先採 **Gemini API Free Tier 試用**，API 專案由 XW 帳號管理。Google AI Pro／學生訂閱的網頁使用額度不等於本 App 的 API 額度；不因額度耗盡自動啟用付費或切換付費模型。[Google AI 訂閱與 API 的區別](https://ai.google.dev/gemini-api/docs/google-ai-plans)、[API 免費方案與計費](https://ai.google.dev/gemini-api/docs/billing)。此為串接方向，尚不代表 AI 報告已發布。
+
+**免費額度可能不足以支撐正式多人使用，後續必須重新評估更適合的運行方案。** 限制依模型、專案與當時官方規則而異，不在 README 承諾固定免費次數；實際可用量以 AI Studio 的 Rate Limit 頁為準。額度不足或供應商失敗時，基本騎乘紀錄與固定演算法報告應仍可使用，AI 建議顯示稍後重試。
+
+後續評估包含較省用量的模型、同趟報告快取與防重複呼叫，以及有明確預算上限的付費 API 或其他供應商；依實際試用品質、用量、成本與資料處理條件比較，再決定正式方案。Gemini 只將已分析的事件摘要轉成建議，騎乘分數仍由固定演算法計算；資料不足不生成完整分數或 AI 建議。
+
+金鑰只存 Cloudflare 後端 Secret，不放前端、原始碼、GitHub、README 或日誌。免費方案的輸入／輸出可能用於改善 Google 產品，正式串接前須清楚告知使用者並取得同意；規劃只傳必要的去識別化行為摘要，不傳完整 GPS、姓名或 Email。[Gemini API 資料使用條件](https://ai.google.dev/gemini-api/terms)。
+
 已發布：[手機浮動視窗、亮暗配色及光陽／三陽年款](docs/releases/2026-10-09-mobile-dialogs-year-photos/README.md)。經使用者確認，PR #6 已合併 main 並發布 Vercel；捲軸隱藏但仍可滑動。三品牌排氣量資料已記錄，沒有加入 AI 或碳排計算。
 
 | 入口 | 狀態 |
