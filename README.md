@@ -6,6 +6,8 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 看版本與進度
 
+2026-10-11 更新：Email 新註冊改為當場輸入 6 位驗證碼後才建立帳號，密碼改為 8–128 字元；手機選路縮成底部卡片，保留 A1／A2／通報數量與詳情，桌面選路版型沿用原設計。個人檔案移除 Google 驗證提示，密碼帳號的 Email 狀態與重設按鈕改為左右排列，地圖來源標示維持在彈窗之下。詳見 [本輪發布與驗證](docs/releases/2026-10-11-signup-code-mobile-routes/README.md)。
+
 V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)與 [Vercel 正式入口](https://accident-api.vercel.app/)共用後端；[PRD 與分階段進度](docs/v2/progress.md)列出待驗收項目。騎乘紀錄與基本報告可試用，完整評分／AI 行為建議仍需真機校準，不能把合成測試當成正式驗收。Vercel 只發布建置後公開資產，後端程式、設定、研究與本機測試工具不作為網站靜態檔案發布。
 
 本輪補齊報告子分數／事件地圖、117 筆官方油耗型式與個人油耗覆蓋、路線 CO₂e 估算，以及 A2／密集風險合併提醒；[實作與驗收限制](docs/v2/report-fuel-voice-completion.md)。完整分數與 AI 建議仍保持真機校準門檻，彎道速度過快和機車合法路網尚未驗收。

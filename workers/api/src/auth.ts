@@ -11,7 +11,7 @@ export interface AuthService {
     handler(request:Request):Promise<Response>;
     api:{getSession(context:{headers:Headers;query?:{disableCookieCache:boolean}}):Promise<Identity|null>};
 }
-export type AuthFactory=(env:Env,request:Request,store:Database)=>AuthService;
+export type AuthFactory=(env:Env,request:Request,store:Database,options?:{verifiedSignup:boolean})=>AuthService;
 export async function passwordInput(password:string):Promise<string> {
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(password));
     return btoa(String.fromCharCode(...new Uint8Array(digest)));
@@ -47,11 +47,11 @@ export async function consumeLimit(store:Database,key:string,rule:{window:number
 export function authOrigins(env:Env,request:Request) {
     return [...new Set([new URL(request.url).origin,...(env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean)])];
 }
-export const createAuth:AuthFactory=(env,request,store)=>{
+export const createAuth:AuthFactory=(env,request,store,options)=>{
     if(!env.AUTH_SECRET||env.AUTH_SECRET.length<32||!env.DATABASE_URL)throw new HttpError(503,'auth_not_configured');
-    return createAuthWithDatabase(env,request,store,drizzle(neon(env.DATABASE_URL)));
+    return createAuthWithDatabase(env,request,store,drizzle(neon(env.DATABASE_URL)),fetch,options);
 };
-export function createAuthWithDatabase(env:Env,request:Request,store:Database,database:Parameters<typeof drizzleAdapter>[0],mailFetch:typeof fetch=fetch):AuthService {
+export function createAuthWithDatabase(env:Env,request:Request,store:Database,database:Parameters<typeof drizzleAdapter>[0],mailFetch:typeof fetch=fetch,options?:{verifiedSignup:boolean}):AuthService {
     if(!env.AUTH_SECRET||env.AUTH_SECRET.length<32)throw new HttpError(503,'auth_not_configured');
     const origins=authOrigins(env,request);
     // Vercel's exact-host rewrite keeps cookies first-party. Never accept arbitrary forwarded hosts.
@@ -63,7 +63,8 @@ export function createAuthWithDatabase(env:Env,request:Request,store:Database,da
         appName:'高雄機車安全預警',baseURL:origin,basePath:'/api/auth',secret:env.AUTH_SECRET,
         database:drizzleAdapter(database,{provider:'pg',schema}),
         trustedOrigins:origins,
-        emailAndPassword:{enabled:true,minPasswordLength:12,maxPasswordLength:128,
+        databaseHooks:{user:{create:{before:async(user,context)=>options?.verifiedSignup&&context?.path==='/sign-up/email'?{data:{...user,emailVerified:true}}:undefined}}},
+        emailAndPassword:{enabled:true,minPasswordLength:8,maxPasswordLength:128,
             requireEmailVerification:false,autoSignIn:true,password:passwordFunctions(store),
             resetPasswordTokenExpiresIn:900,revokeSessionsOnPasswordReset:true,
             ...(mail?{sendResetPassword:async({user,token}:{user:{id:string;email:string};token:string})=>{
@@ -72,18 +73,16 @@ export function createAuthWithDatabase(env:Env,request:Request,store:Database,da
                 if(credential.length)await sendAuthMail(env,store,user.email,'reset',emailLink('password-reset',token),mailFetch);
             }}:{})},
         verification:{storeIdentifier:{default:'plain',overrides:{'reset-password:':'hashed'}}},
-        ...(mail?{emailVerification:{expiresIn:1800,sendOnSignUp:true,sendOnSignIn:false,autoSignInAfterVerification:false,
-            sendVerificationEmail:async({user,token}:{user:{id:string;email:string};token:string},source?:Request)=>{
-                // Account creation already succeeded before this callback. A mail outage
-                // must not report a failed signup or cause the user to create it again.
-                const signup=source&&new URL(source.url).pathname.endsWith('/sign-up/email');
+        ...(mail?{emailVerification:{expiresIn:1800,sendOnSignUp:false,sendOnSignIn:false,autoSignInAfterVerification:false,
+            // Legacy password accounts may explicitly request a verification link.
+            sendVerificationEmail:async({user,token}:{user:{id:string;email:string};token:string})=>{
                 const identifier=await tokenIdentifier(token);
                 try{
                     await store.query("INSERT INTO auth_verification(id,identifier,value,expires_at,created_at,updated_at) VALUES($1,$2,$3,now()+interval '30 minutes',now(),now())",[crypto.randomUUID(),identifier,user.id]);
                     await sendAuthMail(env,store,user.email,'verify',emailLink('verify-email',token),mailFetch);
                 }catch(error){
                     await store.query('DELETE FROM auth_verification WHERE identifier=$1',[identifier]).catch(()=>{});
-                    if(!signup)throw error;
+                    throw error;
                 }
             }}}:{}),
         socialProviders:env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET?{

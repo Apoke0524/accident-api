@@ -32,11 +32,12 @@
                 <p id="authSubtitle">登入帳號，開始使用地圖與語音提醒。</p>
                 <div class="auth-tabs" aria-label="登入或註冊"><button type="button" id="authLoginTab" aria-pressed="true">登入</button><button type="button" id="authRegisterTab" aria-pressed="false">註冊</button></div>
                 <form id="authForm">
-                    <label for="authEmail">Email</label><input id="authEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" maxlength="254" required>
+                    <div id="authCredentials"><label for="authEmail">Email</label><input id="authEmail" name="email" type="email" autocomplete="username" placeholder="you@example.com" maxlength="254" required>
                     <div class="auth-password-label"><label for="authPassword">密碼</label><button id="forgotPasswordBtn" type="button">忘記密碼？</button></div>
                     <div class="auth-password-field"><input id="authPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required><button id="togglePasswordBtn" type="button" aria-label="顯示密碼" aria-pressed="false">顯示</button></div>
-                    <p id="passwordHint" class="auth-hint" hidden>請使用 12–128 字元的密碼。</p>
+                    <p id="passwordHint" class="auth-hint" hidden>請使用 8–128 字元的密碼。</p>
                     <div id="confirmPasswordGroup" hidden><label for="authPasswordConfirm">確認密碼</label><input id="authPasswordConfirm" type="password" autocomplete="new-password" maxlength="128"></div>
+                    </div><div id="signupCodeGroup" hidden><p id="signupCodeRecipient" class="auth-hint"></p><label for="signupCode">Email 驗證碼</label><input id="signupCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6 位數字"><p class="auth-hint">10 分鐘內有效；驗證成功才會建立帳號。</p><div class="signup-code-actions"><button id="signupCodeResend" type="button" class="auth-text-button">重新寄送</button><button id="signupCodeBack" type="button" class="auth-text-button">修改 Email 或密碼</button></div></div>
                     <button id="authSubmitBtn" class="auth-primary" type="submit">登入並開啟地圖</button>
                 </form>
                 <p id="authMessage" role="status" aria-live="polite"></p>
@@ -77,6 +78,7 @@
         <details id="routeEmissionDetails" class="route-note" hidden><summary>碳排估算方式</summary><p id="routeEmissionMethod"></p><a href="https://service.cca.gov.tw/File/Get/cca/zh-tw/TNW6AjRp4XWTeGr" target="_blank" rel="noopener noreferrer">排放係數來源 ↗</a></details>
         <button id="routeOverLimitBtn" class="route-secondary" type="button" hidden>查看超過時間上限的較低暴露路線</button>
         <button id="routeStartBtn" class="route-primary" type="button" hidden>開始導航 · 安全優先</button>
+        <button id="routeDetailsToggle" type="button" aria-expanded="false">詳情</button>
         <button id="routeChangeOriginBtn" class="route-secondary" type="button" hidden>更換起點</button>
         <p class="route-note">A1、A2 與通報為資料筆數，非事故機率或安全保證。</p>
         <details class="route-method"><summary>路線與資料說明</summary><p>機車路由試行中，仍須依現場標誌行駛。以沿線 30 公尺內資料比较有限候選；無法辨識平行道路或不同車道。歷史期間不完整，通報不自動過期。</p></details>
@@ -164,15 +166,15 @@
             </fieldset>
             <p class="profile-privacy">只供你的帳號使用，不會顯示在公開通報上。</p><p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
         </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="moderationBtn" type="button" hidden>管理通報</button>
-        <div class="account-security"><p id="accountSecurityStatus" role="status">正在確認帳號安全設定…</p><div class="account-security-actions"><button id="sendEmailVerificationBtn" type="button" hidden>寄送驗證信</button><button id="accountResetPasswordBtn" type="button" hidden>重設密碼</button></div></div>
-        <div class="account-footer"><span>僅 Email／密碼帳號需要驗證與重設；Google 帳號使用 Google 登入。</span><button id="logoutBtn" type="button">登出</button></div>
+        <div id="accountSecuritySection" class="account-security" hidden><p id="accountSecurityStatus" role="status"></p><div class="account-security-actions"><button id="sendEmailVerificationBtn" type="button" hidden>寄送驗證信</button><button id="accountResetPasswordBtn" type="button" hidden>重設密碼</button></div></div>
+        <div class="account-footer"><span>帳號資料僅供本人使用。</span><button id="logoutBtn" type="button">登出</button></div>
     </dialog>
     <dialog id="securityDialog" class="map-dialog security-dialog" aria-labelledby="securityTitle">
         <button id="securityClose" type="button" class="dialog-close account-close" aria-label="關閉帳號安全視窗">×</button>
         <p class="dialog-kicker">安心使用你的帳號</p><h2 id="securityTitle">重設密碼</h2><p id="securityDescription" class="profile-privacy"></p>
         <form id="securityForm">
             <div id="securityEmailGroup"><label for="securityEmail">Email</label><input id="securityEmail" type="email" autocomplete="email" maxlength="254" required></div>
-            <div id="securityPasswordGroup" hidden><label for="securityPassword">新密碼</label><input id="securityPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128"><label for="securityPasswordConfirm">再次輸入新密碼</label><input id="securityPasswordConfirm" type="password" autocomplete="new-password" minlength="12" maxlength="128"></div>
+            <div id="securityPasswordGroup" hidden><label for="securityPassword">新密碼</label><input id="securityPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128"><label for="securityPasswordConfirm">再次輸入新密碼</label><input id="securityPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128"></div>
             <p id="securityMessage" role="status" aria-live="polite"></p><button id="securitySubmit" class="auth-primary" type="submit">寄送重設連結</button>
         </form><button id="securityDone" class="ride-secondary" type="button" hidden>回到登入</button>
     </dialog>

@@ -13,16 +13,17 @@
         el('securityEmailGroup').hidden=next!=='request';el('securityEmail').required=next==='request';el('securityEmail').value=next==='request'?value:'';
         el('securityPasswordGroup').hidden=next!=='reset';el('securityPassword').required=el('securityPasswordConfirm').required=next==='reset';
         el('securityTitle').textContent=next==='verify'?'確認你的 Email':next==='reset'?'設定新密碼':'重設密碼';
-        el('securityDescription').textContent=next==='verify'?'按下確認後，完成這個 Email 的驗證；不會自動登入。':next==='reset'?'請使用 12–128 字元的密碼。完成後所有裝置會登出，請重新登入。':'僅適用 Email／密碼帳號。Google 帳號請使用 Google 登入；重設連結 15 分鐘內有效。';
+        el('securityDescription').textContent=next==='verify'?'按下確認後，完成這個 Email 的驗證；不會自動登入。':next==='reset'?'請使用 8–128 字元的密碼。完成後所有裝置會登出，請重新登入。':'僅適用 Email／密碼帳號。Google 帳號請使用 Google 登入；重設連結 15 分鐘內有效。';
         el('securitySubmit').textContent=next==='verify'?'確認 Email':next==='reset'?'儲存新密碼':'寄送重設連結';
         if(el('accountDialog').open)el('accountDialog').close();dialog.showModal();
     }
     async function refresh(){
         const revision=++accountRevision,account=root.currentAccount?.id;
-        el('sendEmailVerificationBtn').hidden=el('accountResetPasswordBtn').hidden=true;el('accountSecurityStatus').textContent='正在確認帳號安全設定…';
+        el('accountSecuritySection').hidden=true;el('sendEmailVerificationBtn').hidden=el('accountResetPasswordBtn').hidden=true;el('accountSecurityStatus').textContent='';
         if(!account)return;
         try{const data=await request('/api/account/security');if(revision!==accountRevision||account!==root.currentAccount?.id)return;
-            el('accountSecurityStatus').textContent=data.passwordAccount?(data.emailVerified?'Email 已驗證。':'Email 尚未驗證。'):'此帳號使用 Google 登入，不需要重設本站密碼。';
+            el('accountSecuritySection').hidden=!data.passwordAccount;
+            el('accountSecurityStatus').textContent=data.passwordAccount?(data.emailVerified?'Email 已驗證。':'Email 尚未驗證。'):'';
             if(data.passwordAccount&&!data.mailEnabled)el('accountSecurityStatus').textContent+=' 寄信功能待 Gmail 授權完成後啟用。';
             el('sendEmailVerificationBtn').hidden=!data.passwordAccount||data.emailVerified||!data.mailEnabled;
             el('accountResetPasswordBtn').hidden=!data.passwordAccount||!data.mailEnabled;

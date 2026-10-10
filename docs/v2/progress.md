@@ -106,3 +106,7 @@ Cloudflare 試行部署版本 `17ec8fb0-6c5d-4cae-9948-70fa0baa1343`，來源標
 ## V2 合併 main 與 Vercel 正式發布
 
 2026-10-10 使用者明確授權正式發布，以上「main／Vercel 仍為 V1」為當時紀錄。[PR #7](https://github.com/Apoke0524/accident-api/pull/7)已合併 `fd04e6b`；來源 push／PR 與 main CI 通過。Vercel Production／Ready `74ZzdMKGdTPxVhw4Yy5bi9JMxBMx` 指向 https://accident-api.vercel.app/，37 個公開檔案／6 筆原通報／5,238 筆歷史快照核對通過；只發布公開 allowlist 建置目錄。正式 Google 返回、私人紀錄／資料不足報告、TomTom 銀行搜尋、手選起點與三種不同候選路線／平衡切換親自驗證通過。部署不代表真機校準完成；AI 與完整分數門檻、Gmail 試行期限照原設定保留。完整版本與回復證據见 [正式發布紀錄](../releases/2026-10-10-v2-main-vercel/README.md)。
+
+## 2026-10-11 註冊驗證碼與手機選路
+
+新 Email 註冊須在原畫面輸入 6 位驗證碼，驗證完成才建立帳號與登入；密碼改為 8–128 字元。手機路線卡片縮至底部約四分之一畫面，保留 A1／A2／通報數量與可展開詳情；桌面版沿用原設計。帳號安全列左右排列、Google-only 設定不顯示不適用的驗證資訊、來源標示保持在彈窗下方。使用者授權直接合併 main／Vercel；[驗證、部署與回復紀錄](../releases/2026-10-11-signup-code-mobile-routes/README.md)。Gmail 試行期限與真機校準限制保留。

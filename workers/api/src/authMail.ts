@@ -14,15 +14,16 @@ export async function tokenIdentifier(token:string){
     return 'email-confirm:'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
 }
 function encoded(text:string){return btoa(String.fromCharCode(...new TextEncoder().encode(text)));}
-export function mailContent(to:string,kind:'verify'|'reset',url:string){
+export function mailContent(to:string,kind:'verify'|'reset'|'signup-code',url:string){
     if(to.length>254||! /^[^\s<>\r\n@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to))throw new HttpError(400,'invalid_email');
-    const subject=kind==='verify'?'確認你的 Email · 高雄機車安全預警':'重設你的密碼 · 高雄機車安全預警';
-    const body=kind==='verify'?`請開啟以下連結，並在畫面按「確認 Email」。連結 30 分鐘內有效。\n\n${url}\n\n若不是你提出的要求，請忽略此信。`:`請開啟以下連結設定新密碼。連結 15 分鐘內有效且只能使用一次。完成後所有裝置會登出，請使用新密碼重新登入。\n\n${url}\n\n此功能僅適用 Email／密碼帳號；Google 帳號請使用 Google 登入。若不是你提出的要求，請忽略此信。`;
+    if(kind==='signup-code'&&!/^[0-9]{6}$/.test(url))throw new HttpError(400,'invalid_signup_code');
+    const subject=kind==='signup-code'?'你的註冊驗證碼 · 高雄機車安全預警':kind==='verify'?'確認你的 Email · 高雄機車安全預警':'重設你的密碼 · 高雄機車安全預警';
+    const body=kind==='signup-code'?`你的註冊驗證碼是：${url}\n\n請回到註冊畫面輸入這 6 位數字。10 分鐘內有效，最多可嘗試 5 次；驗證成功才會建立帳號。請勿將驗證碼告訴他人。\n\n若不是你提出的要求，請忽略此信。`:kind==='verify'?`請開啟以下連結，並在畫面按「確認 Email」。連結 30 分鐘內有效。\n\n${url}\n\n若不是你提出的要求，請忽略此信。`:`請開啟以下連結設定新密碼。連結 15 分鐘內有效且只能使用一次。完成後所有裝置會登出，請使用新密碼重新登入。\n\n${url}\n\n此功能僅適用 Email／密碼帳號；Google 帳號請使用 Google 登入。若不是你提出的要求，請忽略此信。`;
     const mime=`From: ${mailSender}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${encoded(subject)}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encoded(body).match(/.{1,76}/g)!.join('\r\n')}`;
     return encoded(mime).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 // Only the server receives OAuth secrets. Fixed endpoints; no redirects, logs or automatic retries.
-export async function sendAuthMail(env:AuthMailEnv,store:Database,to:string,kind:'verify'|'reset',url:string,send:typeof fetch=fetch){
+export async function sendAuthMail(env:AuthMailEnv,store:Database,to:string,kind:'verify'|'reset'|'signup-code',url:string,send:typeof fetch=fetch){
     if(!authMailEnabled(env))throw new HttpError(503,'auth_mail_not_configured');
     const raw=mailContent(to,kind,url);
     if(!(await consumeLimit(store,'auth-mail-day:'+new Date().toISOString().slice(0,10),{window:86400,max:50})).allowed)throw new HttpError(429,'auth_mail_quota');
