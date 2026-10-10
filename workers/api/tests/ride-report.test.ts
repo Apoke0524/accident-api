@@ -23,6 +23,7 @@ test('Gemini request allowlists anonymous aggregates and validates grounded JSON
  const body=JSON.parse(request.init.body);assert.equal(body.store,false);const input=JSON.parse(body.contents[0].parts[0].text);assert.deepEqual(input,coachInput(a));for(const key of ['events','latitude','longitude','startedAt','id','email','name','motion','gps'])assert.equal((input as Record<string,unknown>)[key],undefined);
  for(const tips of [[{category:'braking',text:'你急煞了。'}],[{category:'maintain',text:'<script>bad</script>'}],[],[{category:'speeding',text:'超速'}]])await assert.rejects(()=>generateCoach(a,env,async()=>respond(tips)),/coach_invalid_response/);
  await assert.rejects(()=>generateCoach(a,env,async()=>new Response('',{status:429})),/coach_quota_exceeded/);
+ for(const text of ['這趟有急煞。','你的過彎傾角太大。','你可能疲勞駕駛或超速。'])await assert.rejects(()=>generateCoach(a,env,async()=>respond([{category:'maintain',text}])),/coach_invalid_response/);
  await assert.rejects(()=>generateCoach(a,env,async()=>new Response('x'.repeat(40000))),/coach_invalid_response/);
  await assert.rejects(()=>generateCoach({...a,scoreReady:false},env,good),/coach_data_insufficient/);
 });

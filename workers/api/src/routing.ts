@@ -32,7 +32,7 @@ export async function routeCandidates(body:ReturnType<typeof routeInput>,env:Rou
         ...(body.excluded.length?{exclude_locations:body.excluded.map(([lon,lat])=>({lon,lat}))}:{})};
     let response:Response;
     try{response=await send(url,{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':env.ROUTING_CLIENT_ID||'accident-api-v2-pilot'},
-        body:JSON.stringify(payload),redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(14000)]):AbortSignal.timeout(14000)});}
+        body:JSON.stringify(payload),redirect:'manual',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(14000)]):AbortSignal.timeout(14000)});}
     catch{throw new RoutingError(503,'routing_unavailable');}
     if(!response.ok)throw new RoutingError(503,'routing_unavailable');
     // Bound the streamed response before parsing; don't trust Content-Length.

@@ -138,6 +138,10 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     try{value=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));}
                     catch(error){if(error instanceof HttpError)throw error;throw new RoutingError(400,'invalid_route_request');}
                     const input=routeInput(value);routingLimit(identity.user.id);
+                    // A shared database budget bounds the small public-demo pilot across isolates.
+                    const routeDay=new Date().toISOString().slice(0,10);
+                    const routeBudget=await consumeLimit(connect(env),'routing-pilot:'+routeDay,{window:86400,max:100});
+                    if(!routeBudget.allowed)throw new RoutingError(429,'routing_rate_limited');
                     // No location persistence or request logging; no cookie is forwarded.
                     return json(await routeCandidates(input,env,routeFetch,request.signal));
                 }

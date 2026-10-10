@@ -35,7 +35,12 @@
             catch(error){if(error.name==='AbortError')throw error;throw Error('搜尋服務暫時無法連線，請稍後重試。');}
             let data;try{data=await response.json();}catch{throw Error('搜尋服務回應異常，請重試。');}
             const errors={places_not_configured:'TomTom 搜尋尚未設定。',places_authorization_required:'TomTom 金鑰尚未取得搜尋權限，請檢查設定。',places_quota_exceeded:'搜尋額度已用完，請稍後再試。',places_rate_limited:'搜尋次數較多，請稍候一分鐘再試。',sign_in_required:'請先登入，再搜尋地點。'};
-            if(!response.ok)throw Error(errors[data?.error]||'搜尋服務暫時無法使用，請稍後重試。');
+            if(!response.ok){
+                // Log only a bounded service code; never the query, response body or credentials.
+                const code=['database_unavailable','invalid_places_response','places_attribution_unavailable','places_unavailable','places_timeout','places_network_error',...Object.keys(errors)].includes(data?.error)||/^places_upstream_[45][0-9]{2}$/.test(data?.error)?data.error:'unknown';
+                console.warn('Places service failure',response.status,code);
+                throw Error(errors[data?.error]||'搜尋服務暫時無法使用，請稍後重試。');
+            }
             if(data?.provider!=='tomtom'||!Array.isArray(data.items)||data.items.length>100)throw Error('搜尋服務回應異常，請重試。');
             const items=[],seen=new Set();
             for(const item of data.items) {

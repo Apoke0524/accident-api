@@ -6,13 +6,15 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 ## 看版本與進度
 
-V2 本機開發：[PRD 與分階段進度](docs/v2/progress.md)。目前完成 B1 盤點，進行路由／油耗／感測可行性驗證；研究工具未接入正式網站，AI 功能尚未發布。
+V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)已部署，Vercel 與 main 仍為第一版；[PRD 與分階段進度](docs/v2/progress.md)列出待驗收項目。騎乘紀錄與基本報告可試用，完整評分／AI 行為建議仍需真機校準，不能把合成測試當成正式驗收。
 
 ### V2 Gemini 免費 API 試用與後續方案
 
-依 2026-10-10 的決定，騎乘後「一鍵生成報告」先採 **Gemini API Free Tier 試用**，API 專案由 XW 帳號管理。Google AI Pro／學生訂閱的網頁使用額度不等於本 App 的 API 額度；不因額度耗盡自動啟用付費或切換付費模型。[Google AI 訂閱與 API 的區別](https://ai.google.dev/gemini-api/docs/google-ai-plans)、[API 免費方案與計費](https://ai.google.dev/gemini-api/docs/billing)。此為串接方向，尚不代表 AI 報告已發布。
+依 2026-10-10 的決定，騎乘後「一鍵生成報告」先採 **Gemini API Free Tier 試用**，API 專案由 XW 帳號管理。已建立不連結帳單的專案、保存加密 Secret，並以合成匿名摘要驗證 `gemini-3.1-flash-lite` 真實呼叫。Google AI Pro／學生訂閱的網頁使用額度不等於本 App 的 API 額度；不因額度耗盡自動啟用付費或切換付費模型。[Google AI 訂閱與 API 的區別](https://ai.google.dev/gemini-api/docs/google-ai-plans)、[API 免費方案與計費](https://ai.google.dev/gemini-api/docs/billing)。目前真實行程未完成校準，完整分數與 AI 建議仍關閉。
 
 **免費額度可能不足以支撐正式多人使用，後續必須重新評估更適合的運行方案。** 限制依模型、專案與當時官方規則而異，不在 README 承諾固定免費次數；實際可用量以 AI Studio 的 Rate Limit 頁為準。額度不足或供應商失敗時，基本騎乘紀錄與固定演算法報告應仍可使用，AI 建議顯示稍後重試。
+
+[免費試用容量與實測用量](docs/v2/gemini-trial-capacity.md)：Google 專案當日顯示 500 次／日，App 額外設全專案 2,000 次／月嘗試上限；這不是成功報告保證。模型可能產生錯誤建議，分數由程式计算，回應經格式與不存在事件檢查，介面明示僅供騎乘後參考。
 
 後續評估包含較省用量的模型、同趟報告快取與防重複呼叫，以及有明確預算上限的付費 API 或其他供應商；依實際試用品質、用量、成本與資料處理條件比較，再決定正式方案。Gemini 只將已分析的事件摘要轉成建議，騎乘分數仍由固定演算法計算；資料不足不生成完整分數或 AI 建議。
 

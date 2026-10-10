@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const git=(args)=>execFileSync('git',args,{cwd:root,maxBuffer:128*1024*1024});
-const patterns=[/postgres(?:ql)?:\/\/[^\s'"`/:]+:[^\s'"`@]+@/i,/\bgh[pousr]_[A-Za-z0-9]{25,}\b/,/\bgithub_pat_[A-Za-z0-9_]{30,}\b/,/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/\bAKIA[A-Z0-9]{16}\b/,/\bGOCSPX-[A-Za-z0-9_-]{20,}\b/,/\bAIza[A-Za-z0-9_-]{35}\b/];
+const patterns=[/postgres(?:ql)?:\/\/[^\s'"`/:]+:[^\s'"`@]+@/i,/\bgh[pousr]_[A-Za-z0-9]{25,}\b/,/\bgithub_pat_[A-Za-z0-9_]{30,}\b/,/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/\bAKIA[A-Z0-9]{16}\b/,/\bGOCSPX-[A-Za-z0-9_-]{20,}\b/,/\bAIza[A-Za-z0-9_-]{35}\b/,/\bAQ\.[A-Za-z0-9_.-]{30,}\b/];
 const findings=[];
 function inspect(name,bytes,version){
  if(/(^|\/)(\.env(?:\..*)?|\.dev\.vars(?:\..*)?|password|client_secret[^/]*\.json)$/.test(name)&&!name.endsWith('.example'))findings.push({file:name,version,kind:'credential file'});

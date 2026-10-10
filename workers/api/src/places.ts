@@ -21,14 +21,17 @@ export async function searchPlaces(input:ReturnType<typeof placesInput>,env:Plac
     // A fixed public city centre biases brand searches; the user's precise location is never sent.
     const payload={query:input.query,maxResults:20,filters:{countryCodesIso2:['TW'],types:['poi','address','street','intersection']},preferences:{geometry:{type:'point',coordinates:[120.3014,22.6273]}}};
     let response:Response;
-    try{response=await send('https://api.tomtom.com/maps/orbis/places/discover',{method:'POST',redirect:'error',
+    try{response=await send('https://api.tomtom.com/maps/orbis/places/discover',{method:'POST',redirect:'manual',
         headers:{'TomTom-Api-Key':env.TOMTOM_API_KEY,'TomTom-Api-Version':'3','Attributes':'results(id,type,title,subtitles,position(type,coordinates),address(countryCodeIso2,municipality,municipalitySubdivision,street,houseNumber))','Content-Type':'application/json','Accept-Language':'zh-TW,zh;q=0.9'},
         body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000)});}
-    catch{throw new PlacesError(503,'places_unavailable');}
-    if(!response.ok)throw new PlacesError(response.status===429?429:503,response.status===429?'places_quota_exceeded':response.status===401||response.status===403?'places_authorization_required':'places_unavailable');
+    catch(error){
+        const timeout=error instanceof Error&&['TimeoutError','AbortError'].includes(error.name);
+        throw new PlacesError(503,timeout?'places_timeout':'places_network_error');
+    }
+    if(!response.ok)throw new PlacesError(response.status===429?429:503,response.status===429?'places_quota_exceeded':response.status===401||response.status===403?'places_authorization_required':'places_upstream_'+response.status);
     // Generate the required attribution via TomTom's Copyright API; the key stays in headers.
     let attribution:string;
-    try{const copyright=await send('https://api.tomtom.com/maps/orbis/copyrights/caption',{redirect:'error',headers:{'TomTom-Api-Key':env.TOMTOM_API_KEY,'TomTom-Api-Version':'2','Accept':'application/json'},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(4000)]):AbortSignal.timeout(4000)});
+    try{const copyright=await send('https://api.tomtom.com/maps/orbis/copyrights/caption',{redirect:'manual',headers:{'TomTom-Api-Key':env.TOMTOM_API_KEY,'TomTom-Api-Version':'2','Accept':'application/json'},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(4000)]):AbortSignal.timeout(4000)});
         if(!copyright.ok){await copyright.body?.cancel();throw Error('copyright');}const text=await readBounded(copyright,2048);
         const value=JSON.parse(text).copyrightsCaption;if(typeof value!=='string'||!value.includes('TomTom')||value.length>200)throw Error('copyright');attribution=value;}
     catch{await response.body?.cancel();throw new PlacesError(503,'places_attribution_unavailable');}

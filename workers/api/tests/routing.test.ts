@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp,type Env} from '../src/index';
-import {fixtureAuth,writeHeaders} from './fixtures';
+import {fixtureAuth,writeHeaders,prepareDatabase} from './fixtures';
+import {createHash} from 'node:crypto';
 import {routeInput,routeCandidates,createRoutingLimiter} from '../src/routing';
 const payload={origin:{lat:22.639,lng:120.3028},destination:{lat:22.6512,lng:120.3494},excluded:[]};
 const env:Env={ROUTING_URL:'https://routing.example.invalid/route'};
@@ -9,11 +10,11 @@ const candidate={distance:2000,duration:180,geometry:{coordinates:[[120.3028,22.
 test('route provider receives scooter costing and bounded exclusions without credentials',async()=>{
  let seen:RequestInit|undefined;
  const send:typeof fetch=async(_,init)=>{seen=init;return Response.json({code:'Ok',routes:[candidate]});};
- const app=createApp(()=>({query:async()=>[]}),fixtureAuth,send);
+ const app=createApp(()=>({query:async()=>[{count:1,start_ms:Date.now()}]}),fixtureAuth,send);
  const response=await app.fetch(new Request('https://worker.test/api/routes/candidates',{method:'POST',headers:{...writeHeaders,'Content-Type':'application/json'},body:JSON.stringify(payload)}),env);
  assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'no-store');
  const body=JSON.parse(String(seen!.body));assert.equal(body.costing,'motor_scooter');assert.equal(body.costing_options.motor_scooter.use_highways,0);
- assert.equal(new Headers(seen!.headers).has('Cookie'),false);assert.equal(seen!.redirect,'error');
+ assert.equal(new Headers(seen!.headers).has('Cookie'),false);assert.equal(seen!.redirect,'manual');
  const result=await response.json() as {candidates:unknown[];legalNetworkVerified:boolean};
  assert.equal(result.candidates.length,1);assert.equal(result.legalNetworkVerified,false);
 });
@@ -40,4 +41,18 @@ test('malformed provider data, provider errors and oversized bodies never leak u
 test('per-user burst limiter has a bounded window and does not conflate users',()=>{
  let now=1;const limit=createRoutingLimiter(()=>now);
  for(let i=0;i<4;i++)limit('a');assert.throws(()=>limit('a'),/routing_rate_limited/);limit('b');now+=60000;limit('a');
+});
+test('shared pilot budget bounds concurrent requests across Worker instances and fails closed on database errors',async()=>{
+ const pg=await prepareDatabase();let calls=0;
+ try{
+  const bucket=createHash('sha256').update('routing-pilot:'+new Date().toISOString().slice(0,10)).digest('hex');
+  await pg.query('INSERT INTO auth_rate_limit(key,count,start_ms) VALUES($1,99,$2)',[bucket,Date.now()]);
+  const store={query:async(text:string,values:unknown[]=[]) => (await pg.query(text,values)).rows as Record<string,unknown>[]};
+  const send:typeof fetch=async()=>{calls++;return Response.json({code:'Ok',routes:[candidate]});};
+  const req=()=>new Request('https://worker.test/api/routes/candidates',{method:'POST',headers:writeHeaders,body:JSON.stringify(payload)});
+  const apps=[createApp(()=>store,fixtureAuth,send),createApp(()=>store,fixtureAuth,send)];
+  assert.deepEqual((await Promise.all(apps.map(app=>app.fetch(req(),env)))).map(r=>r.status).sort(),[200,429]);assert.equal(calls,1);
+  const failed=createApp(()=>({query:async()=>{throw Error('private database failure');}}),fixtureAuth,send);
+  assert.equal((await failed.fetch(req(),env)).status,503);assert.equal(calls,1);
+ }finally{await pg.close();}
 });
