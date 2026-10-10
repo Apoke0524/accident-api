@@ -4,9 +4,21 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-06",
   "workers_dev": true,
+  "triggers": { "crons": ["0 * * * *"] },
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "public-preview", "binding": "ASSETS", "run_worker_first": ["/api/*", "/health", "/health/*"] },
   "kv_namespaces": [{ "binding": "IMAGES", "id": "a1ac123152ba4549bcc3fd0e72d87b61" }],
-  "vars": { "ALLOWED_ORIGINS": "https://accident-api.vercel.app,https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app", "SOURCE_VERSION": "local-development" }
+  "vars": {
+    "ALLOWED_ORIGINS": "https://accident-api.vercel.app,https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app",
+    "SOURCE_VERSION": "v2-account-mail-2026-10-10",
+    "AUTH_MAIL_ENABLED": "1",
+    "AUTH_MAIL_AUTHORIZED_UNTIL": "2026-10-17T12:00:00Z",
+    "PLACES_PROVIDER": "tomtom",
+    "RIDES_ENABLED": "1",
+    "GEMINI_ENABLED": "1",
+    "GEMINI_MODEL": "gemini-3.1-flash-lite",
+    "ROUTING_URL": "https://valhalla1.openstreetmap.de/route",
+    "ROUTING_CLIENT_ID": "accident-api-pilot.xuanweilin805.workers.dev"
+  }
   // DATABASE_URL must be a Worker secret, never a committed var.
 }

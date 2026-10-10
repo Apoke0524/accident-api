@@ -1,7 +1,11 @@
 let markers = null;
 let historicalAreas = [];
 window.accidentPoints = [];
+window.voiceHistoryPoints = [];
 window.userReportedData = [];
+window.routingHistory = null;
+window.routingReportsReady = false;
+window.routingReports = null;
 window.userReportLayer = null; // Shared visual group; report data stays separate.
 
 const riderIcons = {
@@ -67,6 +71,7 @@ window.deleteUserReport = async function(element, reportId, event) {
 
         if (delRes.ok) {
             window.userReportedData = window.userReportedData.filter(r => r.id !== reportId);
+            if(window.routingReports)window.routingReports=window.routingReports.filter(r=>r.id!==reportId);
             setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
 
             // Remove only its public map marker; the server retains the report.
@@ -93,6 +98,7 @@ window.deleteUserReport = async function(element, reportId, event) {
 };
 
 async function loadAccidentData() {
+    window.routingHistory = null;
     void loadUserReports();
     setDataState('historyState', '歷史資料載入中', 'loading');
     markers = window.createReportLayer().addTo(map);
@@ -100,6 +106,7 @@ async function loadAccidentData() {
     try {
         // 1. 讀取靜態資料 (A1 紅色 / A2 藍色 實心小圓點)
         const { records: accidents, metadata } = await window.loadHistoricalRecords();
+        window.routingHistory = accidents;
         window.historyMetadata = metadata;
         const qualityNote=document.getElementById('historyQualityNote');
         if(qualityNote && metadata.quality) {
@@ -111,10 +118,12 @@ async function loadAccidentData() {
         historicalAreas = window.HistoryAreas.group(accidents);
         window.historyExcludedCount=accidents.length-historicalAreas.reduce((n,a)=>n+a.count,0);
         window.accidentPoints = historicalAreas.filter(area=>area.eligible);
+        window.voiceHistoryPoints = historicalAreas.filter(area=>area.a1>0||area.a2>0);
         renderHistoricalAreas();
 
         setDataState('historyState', `歷史紀錄 ${accidents.length.toLocaleString()} 筆`, 'ready');
     } catch (err) {
+        window.routingHistory = null;
         console.error(err);
         const statusDiv = document.getElementById('status');
         setDataState('historyState', '歷史資料載入失敗', 'error');
@@ -153,12 +162,16 @@ function setDataState(id, text, state) {
     }
 }
 async function loadUserReports() {
+    window.routingReportsReady = false;
+    window.routingReports = null;
     setDataState('reportState', '通報載入中', 'loading');
     try {
         const resR = await fetch(`${API_BASE_URL}/api/reports`, { signal: AbortSignal.timeout(35000) });
         if (!resR.ok) throw new Error(`通報讀取失敗 (${resR.status})`);
         const reportsData = await resR.json();
-        const reports = Array.isArray(reportsData) ? reportsData : (reportsData.data || []);
+        const reports = Array.isArray(reportsData) ? reportsData : reportsData?.data;
+        if(!Array.isArray(reports))throw Error('通報格式不完整');
+        const routingReports=reports.map(report=>({id:report?.id,status:report?.status||'active',latitude:report?.latitude??report?.lat??report?.y,longitude:report?.longitude??report?.lng??report?.x}));
 
         window.userReportedData = [];
 
@@ -177,6 +190,7 @@ async function loadUserReports() {
                 const reportId = report.id;
 
                 window.userReportedData.push({
+                    status: 'active',
                     id: reportId,
                     lat: rLat,
                     lng: rLng,
@@ -196,8 +210,11 @@ async function loadUserReports() {
 
             }
         });
+        window.routingReports = routingReports;
+        window.routingReportsReady = true;
         setDataState('reportState', `通報 ${reports.length} 筆`, 'ready');
     } catch (reportErr) {
+        window.routingReportsReady = false;
         setDataState('reportState', '通報暫時無法取得', 'error');
         console.warn("⚠️ 民眾通報載入失敗:", reportErr);
     }

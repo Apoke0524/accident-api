@@ -9,6 +9,9 @@ export async function prepareDatabase(){
     const pg=new PGlite({extensions:{pgcrypto}});
     await pg.exec('CREATE TABLE user_reports (id SERIAL PRIMARY KEY, accident_type TEXT, location_name TEXT, situation TEXT, description TEXT, image_url TEXT, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION)');
     for(const file of ['001-binary-photos.sql','002-auth.sql','003-owned-reports.sql','004-rider-profile.sql','005-report-resolution.sql','006-avatar-motorcycle-age.sql'])await pg.exec(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8'));
+    await pg.exec(await readFile(new URL('../migrations/007-rides.sql',import.meta.url),'utf8'));
+    await pg.exec(await readFile(new URL('../migrations/008-ride-reports.sql',import.meta.url),'utf8'));
+    await pg.exec(await readFile(new URL('../migrations/009-fuel-preferences.sql',import.meta.url),'utf8'));
     await pg.exec("INSERT INTO auth_user (id,name,email,created_at,updated_at) VALUES ('test-user','fixture','fixture@example.invalid',now(),now())");
     return pg;
 }

@@ -5,6 +5,9 @@
     <meta name="color-scheme" content="only light">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>高雄機車安全預警導航</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
@@ -62,15 +65,67 @@
         <div id="searchResults" hidden aria-label="搜尋結果" aria-live="polite"></div>
     </form>
     <section id="routePanel" hidden aria-label="路線規劃">
+        <h2 id="routeTitle">選擇你的路線</h2>
         <div class="route-heading"><strong id="routeDestination"></strong><button id="routeCloseBtn" type="button" aria-label="關閉路線規劃">×</button></div>
         <p id="routeMessage" role="status"></p>
+        <p id="rideStatus" class="ride-status" role="status" hidden></p>
         <div class="route-actions"><button id="routeGpsBtn" type="button">使用目前位置</button><button id="routePickBtn" type="button">地圖選起點</button></div>
-        <p class="route-note">站內為汽車參考路線，非機車導航；機車請使用下方選項，並依現場標誌行駛。</p>
+        <div id="routePickActions" hidden><button id="routePickConfirm" class="route-primary" type="button">確認這個起點</button><button id="routePickCancel" class="route-secondary" type="button">取消選點</button></div>
+        <div id="routeChoices" role="group" aria-label="比較路線"></div>
+        <label id="routePreferenceLabel" hidden for="routePreference">路線偏好<select id="routePreference"><option value="fastest">最快</option><option value="safe" selected>安全優先</option><option value="balanced">平衡</option></select></label>
+        <p id="routeEmission" class="route-note" hidden>估算 CO₂e：待補油耗資料</p>
+        <details id="routeEmissionDetails" class="route-note" hidden><summary>碳排估算方式</summary><p id="routeEmissionMethod"></p><a href="https://service.cca.gov.tw/File/Get/cca/zh-tw/TNW6AjRp4XWTeGr" target="_blank" rel="noopener noreferrer">排放係數來源 ↗</a></details>
+        <button id="routeOverLimitBtn" class="route-secondary" type="button" hidden>查看超過時間上限的較低暴露路線</button>
+        <button id="routeStartBtn" class="route-primary" type="button" hidden>開始導航 · 安全優先</button>
+        <button id="routeChangeOriginBtn" class="route-secondary" type="button" hidden>更換起點</button>
+        <p class="route-note">A1、A2 與通報為資料筆數，非事故機率或安全保證。</p>
+        <details class="route-method"><summary>路線與資料說明</summary><p>機車路由試行中，仍須依現場標誌行駛。以沿線 30 公尺內資料比较有限候選；無法辨識平行道路或不同車道。歷史期間不完整，通報不自動過期。</p></details>
         <a id="googleDirections" target="_blank" rel="noopener noreferrer">Google Maps 機車路線 ↗</a>
     </section>
+    <dialog id="rideConsentDialog" class="map-dialog ride-dialog" aria-labelledby="rideConsentTitle">
+        <button id="rideConsentCancel" type="button" class="dialog-close account-close" aria-label="取消開始導航">×</button>
+        <p class="dialog-kicker">你的騎乘，由你掌握</p><h2 id="rideConsentTitle">記錄這趟騎乘？</h2>
+        <p>保存實際 GPS 軌跡，搭配手機動作資料，供之後分析騎乘表現。</p>
+        <ul><li>手機請固定在車架，保持此頁開啟。</li><li>原始位置與動作資料保留 10 天；只有你能查看，可刪除整趟。</li><li>背景或鎖屏可能中斷記錄。目前不計分、不產生 AI 建議。</li></ul>
+        <p id="rideConsentNote" role="status"></p>
+        <button id="rideRecordMotion" type="button" class="auth-primary">記錄 GPS 與動作資料</button>
+        <button id="rideRecordGps" type="button" class="ride-secondary">只記錄 GPS</button>
+        <button id="rideSkip" type="button" class="auth-text-button">這次只導航，不保存行程</button>
+    </dialog>
+    <dialog id="rideHistoryDialog" class="map-dialog ride-dialog" aria-labelledby="rideHistoryTitle">
+        <button id="rideHistoryClose" type="button" class="dialog-close account-close" aria-label="關閉騎乘紀錄">×</button>
+        <p class="dialog-kicker">我的騎乘</p><h2 id="rideHistoryTitle">騎乘紀錄</h2>
+        <p id="rideHistoryMessage" role="status"></p><button id="rideRetry" class="ride-secondary" type="button" hidden>重試儲存上一趟</button>
+        <div id="rideHistoryList"></div><p class="profile-privacy">10 天後清除原始軌跡與動作資料，保留行程摘要。尚未校準，不提供騎乘分數。</p>
+    </dialog>
+    <dialog id="rideReportDialog" class="map-dialog ride-dialog" aria-labelledby="rideReportTitle">
+        <button id="rideReportClose" class="dialog-close account-close" type="button" aria-label="關閉騎乘報告">×</button>
+        <p class="dialog-kicker">每一趟，都多了解自己一點</p><h2 id="rideReportTitle">你的騎乘報告</h2>
+        <div id="rideReportBody" hidden>
+            <div class="ride-report-score"><strong id="rideReportScore">—</strong><span id="rideReportScoreNote"></span></div>
+            <div id="rideReportMetrics" class="ride-report-metrics"></div><p id="rideReportQuality" class="profile-privacy"></p>
+            <div id="rideReportSubscores" class="ride-report-metrics ride-report-subscores"></div>
+            <p class="profile-privacy">過彎項目只觀察轉向／傾斜動作；彎道速度過快尚未判定。分數與事件門檻須經手機架實測校準。</p>
+            <button id="rideReportMap" class="ride-secondary" type="button">查看軌跡與事件地圖</button>
+            <h3>事件明細</h3><div id="rideReportEvents"></div><h3>教練建議</h3><p class="profile-privacy">AI 建議可能有誤，供騎乘後參考；不判定違規或保證安全。</p><ul id="rideReportTips"></ul>
+            <label id="rideReportConsentWrap" class="ride-report-consent"><input id="rideReportConsent" type="checkbox">我同意將這趟的匿名行為摘要交給 Gemini 生成建議；免費服務可能使用輸入與回覆改善產品。不傳姓名、Email、時間或完整定位軌跡。</label>
+            <button id="rideReportGenerate" class="auth-primary" type="button">一鍵生成 AI 教練報告</button>
+        </div><p id="rideReportMessage" role="status"></p>
+    </dialog>
+    <aside id="rideMapReview" class="ride-map-review" hidden aria-label="騎乘事件地圖"><span id="rideMapCaption" role="status"></span><button id="rideMapReturn" type="button">返回報告</button><button id="rideMapClose" type="button" aria-label="關閉事件地圖">×</button></aside>
+    <dialog id="rideDeleteDialog" class="map-dialog ride-dialog" aria-labelledby="rideDeleteTitle"><h2 id="rideDeleteTitle">刪除整趟騎乘？</h2><p>這會清除行程、軌跡與所有關聯資料，無法復原。</p><button id="rideDeleteConfirm" class="auth-primary" type="button">確認刪除</button><button id="rideDeleteCancel" class="ride-secondary" type="button">保留紀錄</button></dialog>
+    <dialog id="routeTimeDialog" class="map-dialog route-time-dialog" aria-labelledby="routeTimeTitle">
+        <h2 id="routeTimeTitle">這條路線會多花一些時間</h2>
+        <p id="routeTimeExplanation"></p>
+        <div class="route-time-values"><div>最快<strong id="routeTimeFast"></strong></div><div>安全優先<strong id="routeTimeSafe"></strong></div></div>
+        <p>是否仍選擇這條較低暴露路線？系統不會自動替你選擇。</p>
+        <button id="routeTimeAccept" class="route-primary" type="button">仍選擇這條路線</button>
+        <button id="routeTimeCancel" class="route-secondary" type="button">返回比較 · 改選最快或平衡</button>
+        <p class="route-note">較低暴露不代表完全避開風險。</p>
+    </dialog>
     <div id="data-status" aria-live="polite"><span id="historyState">歷史資料載入中</span><span id="reportState">通報載入中</span></div>
     <p id="locationNotice" class="location-notice" role="status" hidden></p>
-        <div id="map"></div><div id="accountBar"><button id="accountAvatar" type="button" aria-label="開啟帳號設定" aria-haspopup="dialog"><span id="accountInitial" aria-hidden="true">人</span><img id="accountPhoto" alt="" hidden></button></div>
+        <div id="map"><div id="routeOriginPin" hidden aria-hidden="true"><span>起點</span><svg viewBox="0 0 32 42"><path d="M16 40S2 24 2 16a14 14 0 1 1 28 0c0 8-14 24-14 24Z"/><circle cx="16" cy="16" r="5"/></svg></div></div><div id="accountBar"><button id="accountAvatar" type="button" aria-label="開啟帳號設定" aria-haspopup="dialog"><span id="accountInitial" aria-hidden="true">人</span><img id="accountPhoto" alt="" hidden></button></div>
     <button id="enableVoiceBtn" type="button" hidden>啟用語音</button>
     <button id="layersBtn" type="button" aria-haspopup="dialog"><span aria-hidden="true">◉</span> 圖層與說明</button>
     <dialog id="map-legend" class="map-dialog" aria-labelledby="layersTitle">
@@ -101,8 +156,25 @@
         <form id="profileForm"><label for="profileNickname">暱稱</label><input id="profileNickname" name="nickname" maxlength="30" required autocomplete="nickname">
             <fieldset><legend>平常通勤時間 <small>選填</small></legend><div class="profile-grid"><div><label for="profileCommuteOut">出發</label><input id="profileCommuteOut" name="commuteOut" type="time"></div><div><label for="profileCommuteBack">返程</label><input id="profileCommuteBack" name="commuteBack" type="time"></div></div></fieldset>
             <fieldset><legend>我的機車 <small>選填</small></legend><div class="profile-grid motorcycle-fields"><div><label for="profileBrand">品牌</label><select id="profileBrand" name="motorcycleBrand"><option value="">選擇品牌</option></select></div><div><label for="profileAge">車齡（年）</label><input id="profileAge" name="motorcycleAge" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="例如 3"></div><div class="motorcycle-model-field"><label for="profileModel">車型</label><select id="profileModel" name="motorcycleModel"><option value="">先選擇品牌</option></select></div></div></fieldset>
+            <fieldset class="fuel-settings"><legend>油耗與碳排 <small>選填</small></legend>
+                <label for="profileFuelOption">官方測試型式</label><select id="profileFuelOption"><option value="">先選擇機車</option></select>
+                <p id="profileFuelEvidence" class="profile-privacy">請依車身或手冊的型式確認，不由車齡自動套用。</p>
+                <label for="profileFuelEconomy">我的實測油耗（公里／公升）</label><input id="profileFuelEconomy" type="number" min="5" max="150" step="any" inputmode="decimal" placeholder="例如 40">
+                <p class="profile-privacy">行駛公里數 ÷ 加油公升數；填寫後優先使用此數值。官方測試值通常比實際行車油耗高。</p>
+            </fieldset>
             <p class="profile-privacy">只供你的帳號使用，不會顯示在公開通報上。</p><p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
-        </form><button id="moderationBtn" type="button" hidden>管理通報</button><div class="account-footer"><span>Email 驗證與密碼重設尚未開放</span><button id="logoutBtn" type="button">登出</button></div>
+        </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="moderationBtn" type="button" hidden>管理通報</button>
+        <div class="account-security"><p id="accountSecurityStatus" role="status">正在確認帳號安全設定…</p><div class="account-security-actions"><button id="sendEmailVerificationBtn" type="button" hidden>寄送驗證信</button><button id="accountResetPasswordBtn" type="button" hidden>重設密碼</button></div></div>
+        <div class="account-footer"><span>僅 Email／密碼帳號需要驗證與重設；Google 帳號使用 Google 登入。</span><button id="logoutBtn" type="button">登出</button></div>
+    </dialog>
+    <dialog id="securityDialog" class="map-dialog security-dialog" aria-labelledby="securityTitle">
+        <button id="securityClose" type="button" class="dialog-close account-close" aria-label="關閉帳號安全視窗">×</button>
+        <p class="dialog-kicker">安心使用你的帳號</p><h2 id="securityTitle">重設密碼</h2><p id="securityDescription" class="profile-privacy"></p>
+        <form id="securityForm">
+            <div id="securityEmailGroup"><label for="securityEmail">Email</label><input id="securityEmail" type="email" autocomplete="email" maxlength="254" required></div>
+            <div id="securityPasswordGroup" hidden><label for="securityPassword">新密碼</label><input id="securityPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128"><label for="securityPasswordConfirm">再次輸入新密碼</label><input id="securityPasswordConfirm" type="password" autocomplete="new-password" minlength="12" maxlength="128"></div>
+            <p id="securityMessage" role="status" aria-live="polite"></p><button id="securitySubmit" class="auth-primary" type="submit">寄送重設連結</button>
+        </form><button id="securityDone" class="ride-secondary" type="button" hidden>回到登入</button>
     </dialog>
     <dialog id="generationDialog" class="map-dialog" aria-labelledby="generationTitle" aria-describedby="generationHint">
         <button id="generationCancel" type="button" class="dialog-close" aria-label="返回帳號設定">×</button>
@@ -249,7 +321,13 @@
     <script src="JS/dataSource.js"></script>
     <script src="JS/historyAreas.js"></script>
     <script src="JS/accidentData.js"></script>
+    <script src="JS/routeRisk.js"></script>
+    <script src="JS/routePlanning.js"></script>
     <script src="JS/navigationServices.js"></script>
+    <script src="JS/sensorQuality.js"></script>
+    <script src="JS/rideRecorder.js"></script>
+    <script src="JS/rideCapture.js"></script>
+    <script src="JS/rideReport.js"></script>
     <script src="JS/navigation.js"></script>
     <script src="JS/speedCameras.js"></script>  
     <script src="JS/voiceAlert.js"></script> 
@@ -265,8 +343,10 @@
     <script src="JS/motorcycleGenerations.js"></script>
     <script src="JS/motorcycleGenerationPicker.js"></script>
     <script src="JS/bikePreferences.js"></script>
+    <script src="JS/fuelEconomy.js"></script>
     <script src="JS/avatarProcessing.js"></script>
     <script src="JS/account.js"></script>
+    <script src="JS/accountSecurity.js"></script>
     <script src="JS/moderation.js"></script>
 </body>
 </html>

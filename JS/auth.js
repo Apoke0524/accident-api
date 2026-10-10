@@ -60,7 +60,7 @@
         const show=el('authPassword').type==='password';el('authPassword').type=show?'text':'password';
         el('togglePasswordBtn').textContent=show?'隱藏':'顯示';el('togglePasswordBtn').setAttribute('aria-label',show?'隱藏密碼':'顯示密碼');el('togglePasswordBtn').setAttribute('aria-pressed',String(show));
     });
-    el('forgotPasswordBtn').addEventListener('click',()=>{el('forgotPasswordNote').hidden=false;});
+    el('forgotPasswordBtn').addEventListener('click',()=>{if(root.AccountSecurity)root.AccountSecurity.requestReset(el('authEmail').value);else el('forgotPasswordNote').hidden=false;});
     async function logout(){
         if(busy)return;setBusy(true);
         try{await api('sign-out',{});root.stopTracking?.();root.stopVoicePlayback?.();user=null;root.currentAccount=null;root.systemStarted=false;

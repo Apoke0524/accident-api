@@ -1,0 +1,39 @@
+import {HttpError,type Database} from './index';
+import {consumeLimit} from './auth';
+
+export interface AuthMailEnv { AUTH_MAIL_ENABLED?:string; AUTH_MAIL_AUTHORIZED_UNTIL?:string; GMAIL_CLIENT_ID?:string; GMAIL_CLIENT_SECRET?:string; GMAIL_REFRESH_TOKEN?:string }
+export const mailSender='accidentapi.notify@gmail.com';
+export function authMailEnabled(env:AuthMailEnv){
+    // Testing grants expire after seven days. Hide unavailable mail actions at
+    // the configured cutoff; production grants can omit this optional limit.
+    const cutoff=env.AUTH_MAIL_AUTHORIZED_UNTIL;
+    return env.AUTH_MAIL_ENABLED==='1'&&Boolean(env.GMAIL_CLIENT_ID&&env.GMAIL_CLIENT_SECRET&&env.GMAIL_REFRESH_TOKEN)&&(!cutoff||Date.parse(cutoff)>Date.now());
+}
+export async function tokenIdentifier(token:string){
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+    return 'email-confirm:'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function encoded(text:string){return btoa(String.fromCharCode(...new TextEncoder().encode(text)));}
+export function mailContent(to:string,kind:'verify'|'reset',url:string){
+    if(to.length>254||! /^[^\s<>\r\n@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to))throw new HttpError(400,'invalid_email');
+    const subject=kind==='verify'?'確認你的 Email · 高雄機車安全預警':'重設你的密碼 · 高雄機車安全預警';
+    const body=kind==='verify'?`請開啟以下連結，並在畫面按「確認 Email」。連結 30 分鐘內有效。\n\n${url}\n\n若不是你提出的要求，請忽略此信。`:`請開啟以下連結設定新密碼。連結 15 分鐘內有效且只能使用一次。完成後所有裝置會登出，請使用新密碼重新登入。\n\n${url}\n\n此功能僅適用 Email／密碼帳號；Google 帳號請使用 Google 登入。若不是你提出的要求，請忽略此信。`;
+    const mime=`From: ${mailSender}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${encoded(subject)}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encoded(body).match(/.{1,76}/g)!.join('\r\n')}`;
+    return encoded(mime).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+// Only the server receives OAuth secrets. Fixed endpoints; no redirects, logs or automatic retries.
+export async function sendAuthMail(env:AuthMailEnv,store:Database,to:string,kind:'verify'|'reset',url:string,send:typeof fetch=fetch){
+    if(!authMailEnabled(env))throw new HttpError(503,'auth_mail_not_configured');
+    const raw=mailContent(to,kind,url);
+    if(!(await consumeLimit(store,'auth-mail-day:'+new Date().toISOString().slice(0,10),{window:86400,max:50})).allowed)throw new HttpError(429,'auth_mail_quota');
+    try{
+        const refresh=await send('https://oauth2.googleapis.com/token',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.GMAIL_CLIENT_ID!,client_secret:env.GMAIL_CLIENT_SECRET!,refresh_token:env.GMAIL_REFRESH_TOKEN!,grant_type:'refresh_token'})});
+        if(!refresh.ok)throw Error();
+        const data=await refresh.json() as {access_token?:string;token_type?:string};
+        if(typeof data.access_token!=='string'||!data.access_token||data.token_type?.toLowerCase()!=='bearer')throw Error();
+        const response=await send('https://gmail.googleapis.com/gmail/v1/users/'+encodeURIComponent(mailSender)+'/messages/send',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),headers:{Authorization:'Bearer '+data.access_token,'Content-Type':'application/json'},body:JSON.stringify({raw})});
+        if(!response.ok)throw Error();
+        // Do not retain the message identifier or provider response.
+        await response.body?.cancel();
+    }catch{throw new HttpError(503,'auth_mail_unavailable');}
+}

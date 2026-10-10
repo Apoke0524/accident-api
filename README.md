@@ -2,9 +2,25 @@
 
 Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近為試行範圍，利用歷史紀錄、民眾通報與 GPS 提供地圖與語音提醒。
 
-正式前端已發布 **2026-10-08 無 AI 更新版**，PR #2、`codex/account-avatar-motorcycles`／PR #3 均已合併至 `main`（本轮合併 `208686a`，功能來源 `4b1cf46`），並發布到 [Vercel 正式站](https://accident-api.vercel.app/)。共用 Cloudflare 後端持續維護，最新預覽版本見下方發布紀錄；資料存專案帳號 Neon、照片存 KV、歷史資料以靜態版本供應。新舊 Render 均已停用並保留設定，正式站不依賴 Render。本版尚無 AI 計算、騎乘評分或替代路線推薦。
+本輪發布 **2026-10-10 V2 更新**：三種路線偏好、私人騎乘紀錄與報告、油耗／CO₂e 估算、沿線風險提醒，以及 Email 驗證與密碼重設試行。使用者已授權將 `codex/v2-feasibility` 合併 `main` 並發布 [Vercel 正式站](https://accident-api.vercel.app/)，[發布與驗收紀錄](docs/releases/2026-10-10-v2-main-vercel/README.md)記錄來源、CI、正式部署與保留限制。後端為 Cloudflare、資料存 Neon、照片存 KV、歷史資料以靜態版本供應；Render 保持停用。
 
 ## 看版本與進度
+
+V2 [Cloudflare 試行站](https://accident-api-pilot.xuanweilin805.workers.dev/)與 [Vercel 正式入口](https://accident-api.vercel.app/)共用後端；[PRD 與分階段進度](docs/v2/progress.md)列出待驗收項目。騎乘紀錄與基本報告可試用，完整評分／AI 行為建議仍需真機校準，不能把合成測試當成正式驗收。Vercel 只發布建置後公開資產，後端程式、設定、研究與本機測試工具不作為網站靜態檔案發布。
+
+本輪補齊報告子分數／事件地圖、117 筆官方油耗型式與個人油耗覆蓋、路線 CO₂e 估算，以及 A2／密集風險合併提醒；[實作與驗收限制](docs/v2/report-fuel-voice-completion.md)。完整分數與 AI 建議仍保持真機校準門檻，彎道速度過快和機車合法路網尚未驗收。
+
+### V2 Gemini 免費 API 試用與後續方案
+
+依 2026-10-10 的決定，騎乘後「一鍵生成報告」先採 **Gemini API Free Tier 試用**，API 專案由 XW 帳號管理。已建立不連結帳單的專案、保存加密 Secret，並以合成匿名摘要驗證 `gemini-3.1-flash-lite` 真實呼叫。Google AI Pro／學生訂閱的網頁使用額度不等於本 App 的 API 額度；不因額度耗盡自動啟用付費或切換付費模型。[Google AI 訂閱與 API 的區別](https://ai.google.dev/gemini-api/docs/google-ai-plans)、[API 免費方案與計費](https://ai.google.dev/gemini-api/docs/billing)。目前真實行程未完成校準，完整分數與 AI 建議仍關閉。
+
+**免費額度可能不足以支撐正式多人使用，後續必須重新評估更適合的運行方案。** 限制依模型、專案與當時官方規則而異，不在 README 承諾固定免費次數；實際可用量以 AI Studio 的 Rate Limit 頁為準。額度不足或供應商失敗時，基本騎乘紀錄與固定演算法報告應仍可使用，AI 建議顯示稍後重試。
+
+[免費試用容量與實測用量](docs/v2/gemini-trial-capacity.md)：Google 專案當日顯示 500 次／日，App 額外設全專案 2,000 次／月嘗試上限；這不是成功報告保證。模型可能產生錯誤建議，分數由程式计算，回應經格式與不存在事件檢查，介面明示僅供騎乘後參考。
+
+後續評估包含較省用量的模型、同趟報告快取與防重複呼叫，以及有明確預算上限的付費 API 或其他供應商；依實際試用品質、用量、成本與資料處理條件比較，再決定正式方案。Gemini 只將已分析的事件摘要轉成建議，騎乘分數仍由固定演算法計算；資料不足不生成完整分數或 AI 建議。
+
+金鑰只存 Cloudflare 後端 Secret，不放前端、原始碼、GitHub、README 或日誌。免費方案的輸入／輸出可能用於改善 Google 產品，正式串接前須清楚告知使用者並取得同意；規劃只傳必要的去識別化行為摘要，不傳完整 GPS、姓名或 Email。[Gemini API 資料使用條件](https://ai.google.dev/gemini-api/terms)。
 
 已發布：[手機浮動視窗、亮暗配色及光陽／三陽年款](docs/releases/2026-10-09-mobile-dialogs-year-photos/README.md)。經使用者確認，PR #6 已合併 main 並發布 Vercel；捲軸隱藏但仍可滑動。三品牌排氣量資料已記錄，沒有加入 AI 或碳排計算。
 
@@ -12,7 +28,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 |---|---|
 | [Cloudflare 公開預覽](https://accident-api-pilot.xuanweilin805.workers.dev/) | Neon、KV 圖片、靜態歷史資料已接通並實測 |
 | [Vercel 分支預覽](https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app/) | 部署成功；需 Vercel 登入 |
-| [Vercel 正式站](https://accident-api.vercel.app/) | 2026-10-08 更新版已發布，main／同源 API／Google 返回與手機畫面已驗證 |
+| [Vercel 正式站](https://accident-api.vercel.app/) | V2 發布入口；來源、正式部署與驗收結果見本輪版本紀錄 |
 | [PR #1](https://github.com/Apoke0524/accident-api/pull/1) | 已合併，保留改版與驗證歷史 |
 | [PR #2](https://github.com/Apoke0524/accident-api/pull/2) | 已合併 main；手機地圖、搜尋／路線、登入文字、通報治理與重點規則已正式發布 |
 | [PR #3](https://github.com/Apoke0524/accident-api/pull/3) | 已合併 main；頭貼／機車偏好、藍色定位箭頭、速度縮放與手機底部遮擋修正已正式發布 |
@@ -24,7 +40,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 
 同版已發布：[帳號頭貼、機車選單與車齡](docs/releases/2026-10-08-account-avatar-motorcycles/README.md)，分支 `codex/account-avatar-motorcycles`。圓形可更換頭貼、三品牌連動選單、車齡、向左斜側面官方車圖與未選車型的虛線輪廓；圖片走靜態檔案，選擇存 DB 並在裝置分帳號快取。已隨 PR #3 合併 main 並正式發布。
 
-最新正式交付：[2026-10-08 main／Vercel 發布與驗收](docs/releases/2026-10-08-main-vercel/README.md)。本輪 main CI 112 項通過，正式靜態檔案、同源 API、既有通報與照片一致；390／320px 定位鈕與帳號彈窗已驗證。沿用目前版本，沒有新增 V2；下方預覽 README 保留當時狀態。
+最新交付：[2026-10-10 V2 main／Vercel 發布與驗收](docs/releases/2026-10-10-v2-main-vercel/README.md)。前版 [2026-10-08 發布紀錄](docs/releases/2026-10-08-main-vercel/README.md)保留當時狀態；最新內容與限制以本輪紀錄為準。
 
 最新視覺修正：[精簡群聚提示與移除標記黑圈](docs/releases/2026-10-08-compact-cluster-tooltip/README.md)。取消深色雙圈與描邊陰影；提示縮為 `A1：5 · A2：6`，有通報／未分類才追加。已發布 Cloudflare `94bf480`，1024px／390px 瀏覽器驗證通過，原門檻與配色保留。
 
@@ -57,7 +73,7 @@ Java 課程期末專題的後續改版，以高雄市、尤其高雄大學附近
 依 2026-10-08 使用者確認，以 50 m 錨點彙整、至少 1 筆 A1 或 3 筆 A2 列重點，正式與預覽目前 1,168 重點；124 筆試行外框外座標不顯示，完整快照保留。規則套用全份高雄資料，但不是官方行政邊界篩選，也不能辨識平行道路／車道；筆數未去重，並非事故機率。正式前端已使用相同新重點門檻。
 
 - 個別歷史區域：含 A1 為橘色、A2 為藍色，數字仍含全部紀錄；詳情分列死亡事故 A1 與受傷等事故 A2，說明 A2 也包含超過 24 小時死亡。定位卡改為白色簡潔樣式，原有權限與過期判斷保留。
-已部署：[Email／Google 登入版本紀錄](docs/releases/2026-10-07-account-login/README.md)。Email 註冊／登入／登出、Google 真正回呼、照片與本人解除已公開驗證；忘記密碼仍僅保留說明。Google 返回後按繼續開啟地圖啟用語音。
+已部署：[Email／Google 登入版本紀錄](docs/releases/2026-10-07-account-login/README.md)。Email 註冊／登入／登出、Google 真正回呼、照片與本人解除已公開驗證；V2 試行新增 [Email 驗證與密碼重設](docs/auth-mail-deployment.md)，專用 Gmail 授權與實際收件測試通過。Google 仍為 Testing，寄信試行至台灣時間 2026-10-17 20:00；長期寄信的品牌／網域驗證仍待完成。Google 返回後按繼續開啟地圖啟用語音。
 
 - 本輪新增右上角首字頭像與私人騎乘設定；圖層資訊改響應式彈窗。群聚 56–72px、A1 46px、A2 34px，A1 只顯示「A1」。[設定與驗收紀錄](docs/releases/2026-10-07-profile-map-controls/README.md)。
 

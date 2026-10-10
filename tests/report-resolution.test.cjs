@@ -7,7 +7,7 @@ function setup(owned=false,hasVoted=false){
     const marker={on(){},remove(){removed++;}};
     const root={document:{createElement:()=>content},API_BASE_URL:'https://worker.test',AbortSignal,
         escapeMapText:s=>String(s),setDataState(){},alert(){},map:{on(){},closePopup(){closed++;}},
-        userReportedData:[{id:54}],userReportLayer:{removeLayer(){}},fetch:(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}))};
+        userReportedData:[{id:54}],routingReports:[{id:54},{id:55}],userReportLayer:{removeLayer(){}},fetch:(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}))};
     root.window=root;vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../JS/mapDisplay.js'),'utf8'),root);
     root.createBeautifulPopup(54,'施工','description','',marker,owned,{canVote:true,hasVoted,resolutionVotes:hasVoted?1:0,resolutionThreshold:3});
     return {root,control,requests,removed:()=>removed,closed:()=>closed,click:()=>control('.resolve-btn').handlers.click()};
@@ -26,6 +26,7 @@ test('failed or malformed results retain the report and allow retry; confirmed t
     action=s.click();s.requests[1].resolve(Response.json({status:'resolved'}));await action;assert.equal(s.removed(),0);
     action=s.click();s.requests[2].resolve(Response.json({status:'resolved',resolutionVotes:3,hasVoted:true}));await action;
     assert.equal(s.removed(),1);assert.equal(s.closed(),1);assert.equal(s.root.userReportedData.length,0);
+    assert.deepEqual(s.root.routingReports.map(report=>report.id),[55]);
 });
 test('owners retain their direct resolution action even after voting; cancelled confirmation sends nothing',async()=>{
     const s=setup(true,true);assert.equal(s.control('.resolve-btn').disabled,false);

@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V2 手機感測可行性驗證</title>
+<style>html{color-scheme:light dark}body{font:16px system-ui;max-width:720px;margin:24px auto;padding:0 20px}button{font:inherit;padding:12px 18px;border-radius:12px;margin:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#70809018;border-radius:12px}p{line-height:1.6}</style></head><body>
+<h1>手機感測可行性驗證</h1><p>隔離工具，不連正式 API。資料只留在本頁記憶體；下載僅含樣本數、頻率與缺口，不含 GPS 座標或原始動作數值。這不是騎乘評分，也沒有 AI 呼叫。請由乘客或停車時操作。</p>
+<p>需要可信 HTTPS 或 localhost。授權後先觀察至少 30 秒，再測試切換 App、鎖屏及返回。手機架校準、電量消耗與實際騎乘事件仍待另行驗收。</p>
+<button id="start">開始並請求感測授權</button><button id="stop" disabled>停止</button><button id="download" disabled>下載品質摘要</button>
+<p id="status" role="status">尚未開始</p><pre id="result">尚未收集資料</pre>
+<script src="sensor-quality.js"></script><script src="sensor-probe.js"></script></body></html>

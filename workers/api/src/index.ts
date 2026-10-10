@@ -1,11 +1,16 @@
 import { neon } from '@neondatabase/serverless';
 import {imageKey, saveMultipart, type ImageStore} from './photos';
-import {createAuth,type AuthFactory} from './auth';
+import {createAuth,consumeLimit,type AuthFactory} from './auth';
 import {profileBody} from './profile';
 import {storeAvatar} from './avatar';
 import {resolutionThreshold,isModerator,voteResolved,changeReportState} from './moderation';
+import {RoutingError,routeInput,routeCandidates,providerURL,createRoutingLimiter,type RoutingEnv} from './routing';
+import {PlacesError,placesConfig,placesInput,searchPlaces,createPlacesLimiter,type PlacesEnv} from './places';
+import {cleanupRides,handleRides} from './rides';
+import {type CoachEnv} from './rideCoach';
+import {authMailEnabled,tokenIdentifier,type AuthMailEnv} from './authMail';
 
-export interface Env { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string }
+export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
 export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -63,8 +68,11 @@ export function reportId(value: string): number {
     return Number(value);
 }
 
-export function createApp(connect: (env: Env) => Database = database,authFactory:AuthFactory=createAuth) {
+export function createApp(connect: (env: Env) => Database = database,authFactory:AuthFactory=createAuth,routeFetch:typeof fetch=fetch) {
+    const routingLimit=createRoutingLimiter();
+    const placesLimit=createPlacesLimiter();
     return {
+        async scheduled(_event:unknown,env:Env){if(env.RIDES_ENABLED==='1'&&env.DATABASE_MAINTENANCE!=='1')await cleanupRides(connect(env));},
         async fetch(request: Request, env: Env): Promise<Response> {
             const origin = request.headers.get('Origin');
             const allowed = [...(env.ALLOWED_ORIGINS || 'https://accident-api.vercel.app').split(',').map(item => item.trim()), new URL(request.url).origin];
@@ -82,17 +90,109 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 // Session reads can update expiration dates; pause them during a database cutover too.
                 if(env.DATABASE_MAINTENANCE==='1'&&url.pathname.startsWith('/api/')&&(
                     (url.pathname.startsWith('/api/auth/')&&url.pathname!=='/api/auth/config')||
-                    url.pathname.startsWith('/api/profile')||url.pathname.startsWith('/api/moderation/')||!['GET','HEAD'].includes(request.method))) {
+                    url.pathname.startsWith('/api/profile')||url.pathname.startsWith('/api/account/')||url.pathname.startsWith('/api/moderation/')||url.pathname.startsWith('/api/rides')||!['GET','HEAD'].includes(request.method))) {
                     headers.set('Retry-After','60');
                     return json({error:'database_maintenance'},503);
                 }
                 if(url.pathname==='/api/auth/config'&&request.method==='GET')return json({
-                    emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:false});
+                    emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:authMailEnabled(env),emailVerificationEnabled:authMailEnabled(env)});
+                if(url.pathname==='/api/account/security'&&request.method==='GET'){
+                    const store=connect(env),identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    const rows=await store.query("SELECT u.email_verified,EXISTS(SELECT 1 FROM auth_account a WHERE a.user_id=u.id AND a.provider_id='credential' AND a.password IS NOT NULL) AS has_password FROM auth_user u WHERE u.id=$1",[identity.user.id]);
+                    return json({emailVerified:rows[0]?.email_verified===true,passwordAccount:rows[0]?.has_password===true,mailEnabled:authMailEnabled(env)});
+                }
+                if(url.pathname==='/api/places/config'&&request.method==='GET')return json(placesConfig(env));
+                if(url.pathname==='/api/rides/config'&&request.method==='GET')return json({enabled:env.RIDES_ENABLED==='1',retentionDays:10});
+                if(url.pathname==='/api/rides'||url.pathname.startsWith('/api/rides/')){
+                    if(env.RIDES_ENABLED!=='1')return json({error:'rides_not_enabled'},503);
+                    if(!['GET','POST','DELETE'].includes(request.method))return json({error:'method_not_allowed'},405);
+                    if(request.method!=='GET'&&!origin)return json({error:'origin_required'},403);
+                    const store=connect(env),identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    if(request.method==='POST'){
+                        const budget=await consumeLimit(store,'ride-write:'+identity.user.id,{window:60,max:20});
+                        if(!budget.allowed)return json({error:'ride_rate_limit'},429);
+                        if(url.pathname==='/api/rides'&&!(await consumeLimit(store,'ride-create:'+identity.user.id,{window:86400,max:20})).allowed)return json({error:'ride_rate_limit'},429);
+                    }
+                    let body:unknown;
+                    if(request.method==='POST'){try{body=JSON.parse(new TextDecoder().decode(await limitedBody(request,192*1024)));}catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_ride_request');}}
+                    return json(await handleRides(store,identity.user.id,url.pathname,request.method,body,env,routeFetch));
+                }
+                if(url.pathname==='/api/places/search'){
+                    if(request.method!=='POST'){headers.set('Allow','POST');return json({error:'method_not_allowed'},405);}
+                    if(!origin)return json({error:'origin_required'},403);
+                    if(!placesConfig(env).enabled||env.PLACES_PROVIDER!=='tomtom')throw new PlacesError(503,'places_not_configured');
+                    const store=connect(env);
+                    const identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    let value:unknown;
+                    try{value=JSON.parse(new TextDecoder().decode(await limitedBody(request,1024)));}
+                    catch(error){if(error instanceof HttpError)throw error;throw new PlacesError(400,'invalid_search_request');}
+                    const input=placesInput(value);placesLimit(identity.user.id);
+                    // Atomic project-wide calendar-month ceiling, below the published 5K free allowance.
+                    const budget=await consumeLimit(store,'places-discover:'+new Date().toISOString().slice(0,7),{window:32*86400,max:4900});
+                    if(!budget.allowed)throw new PlacesError(429,'places_quota_exceeded');
+                    return json(await searchPlaces(input,env,routeFetch,request.signal));
+                }
+                if(url.pathname==='/api/routes/candidates') {
+                    if(request.method!=='POST'){headers.set('Allow','POST');return json({error:'method_not_allowed'},405);}
+                    if(!origin)return json({error:'origin_required'},403);
+                    providerURL(env);
+                    const identity=await authFactory(env,request,connect(env)).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                    if(!identity)return json({error:'sign_in_required'},401);
+                    let value:unknown;
+                    try{value=JSON.parse(new TextDecoder().decode(await limitedBody(request,4096)));}
+                    catch(error){if(error instanceof HttpError)throw error;throw new RoutingError(400,'invalid_route_request');}
+                    const input=routeInput(value);routingLimit(identity.user.id);
+                    // A shared database budget bounds the small public-demo pilot across isolates.
+                    const routeDay=new Date().toISOString().slice(0,10);
+                    const routeBudget=await consumeLimit(connect(env),'routing-pilot:'+routeDay,{window:86400,max:100});
+                    if(!routeBudget.allowed)throw new RoutingError(429,'routing_rate_limited');
+                    // No location persistence or request logging; no cookie is forwarded.
+                    return json(await routeCandidates(input,env,routeFetch,request.signal));
+                }
                 if(url.pathname.startsWith('/api/auth/')) {
-                    if(!/^\/api\/auth\/(?:sign-up\/email|sign-in\/email|sign-in\/social|get-session|sign-out|callback\/google)$/.test(url.pathname))return json({error:'feature_not_available'},501);
+                    const mailEndpoint=/^\/api\/auth\/(?:request-password-reset|reset-password|send-verification-email|verify-email)$/.test(url.pathname);
+                    if(!mailEndpoint&&!/^\/api\/auth\/(?:sign-up\/email|sign-in\/email|sign-in\/social|get-session|sign-out|callback\/google)$/.test(url.pathname))return json({error:'feature_not_available'},501);
+                    if(mailEndpoint&&!authMailEnabled(env))return json({error:'auth_mail_not_configured'},503);
+                    if(mailEndpoint&&request.method!=='POST')return json({error:'method_not_allowed'},405);
                     if(request.method==='POST'&&(!origin||!allowed.includes(origin)))return json({error:'origin_required'},403);
                     await limitedBody(request.clone(),16*1024);
-                    const response=await authFactory(env,request,connect(env)).handler(request);
+                    const store=connect(env),auth=authFactory(env,request,store);
+                    let authRequest=request;
+                    if(mailEndpoint){
+                        let body:Record<string,unknown>;
+                        try{body=await request.clone().json();if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{throw new HttpError(400,'invalid_auth_request');}
+                        if(!(await consumeLimit(store,'auth-mail-ip:'+ (request.headers.get('cf-connecting-ip')||'unknown'),{window:3600,max:10})).allowed)return json({error:'auth_rate_limit'},429);
+                        if(url.pathname.endsWith('/request-password-reset')||url.pathname.endsWith('/send-verification-email')){
+                            if(typeof body.email!=='string'||body.email.length>254||! /^[^\s<>\r\n@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(body.email))throw new HttpError(400,'invalid_email');
+                            if(!(await consumeLimit(store,'auth-mail-target:'+body.email.toLowerCase(),{window:600,max:2})).allowed)return json({error:'auth_rate_limit'},429);
+                            // No client-chosen redirects: mail links return to this app's root using a fragment.
+                            if(body.redirectTo!==undefined||body.callbackURL!==undefined)throw new HttpError(400,'invalid_auth_redirect');
+                        }
+                        if(url.pathname.endsWith('/send-verification-email')){
+                            const identity=await auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+                            if(!identity)return json({error:'sign_in_required'},401);
+                            if(body.email!==identity.user.email)return json({error:'email_mismatch'},403);
+                            const credential=await store.query("SELECT id FROM auth_account WHERE user_id=$1 AND provider_id='credential' AND password IS NOT NULL",[identity.user.id]);
+                            if(!credential.length)return json({error:'password_account_required'},400);
+                        }
+                        if(url.pathname.endsWith('/verify-email')){
+                            if(typeof body.token!=='string'||body.token.length>4096)throw new HttpError(400,'invalid_auth_token');
+                            const consumed=await store.query('DELETE FROM auth_verification WHERE identifier=$1 AND expires_at>now() RETURNING value',[await tokenIdentifier(body.token)]);
+                            if(!consumed.length)return json({error:'invalid_auth_token'},400);
+                            const internal=new URL(request.url);internal.search='';internal.searchParams.set('token',body.token);
+                            authRequest=new Request(internal,{method:'GET',headers:request.headers});
+                        }
+                        if(url.pathname.endsWith('/request-password-reset')){
+                            // Same response for absent accounts, Google-only accounts and provider failures.
+                            // Do not claim guaranteed delivery or reveal which addresses are registered.
+                            try{await auth.handler(authRequest);}catch{}
+                            return json({status:true,message:'If a password account exists, delivery will be attempted.'});
+                        }
+                    }
+                    const response=await auth.handler(authRequest);
                     const authHeaders=new Headers(response.headers);
                     authHeaders.set('Cache-Control','no-store');authHeaders.set('X-Content-Type-Options','nosniff');
                     // Passwords and authentication responses are never written to logs.
@@ -154,19 +254,21 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                         catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_profile');}
                         const body=profileBody(value);
                         await store.query(`WITH saved AS (
-                            INSERT INTO rider_profile(user_id,commute_out,commute_back,motorcycle_brand,motorcycle_model,motorcycle_age)
-                            VALUES($1,$3,$4,$5,$6,$7) ON CONFLICT(user_id) DO UPDATE SET
+                            INSERT INTO rider_profile(user_id,commute_out,commute_back,motorcycle_brand,motorcycle_model,motorcycle_age,fuel_option_id,fuel_economy_kml)
+                            VALUES($1,$3,$4,$5,$6,$7,$9,$10) ON CONFLICT(user_id) DO UPDATE SET
                             commute_out=EXCLUDED.commute_out,commute_back=EXCLUDED.commute_back,
                             motorcycle_brand=EXCLUDED.motorcycle_brand,motorcycle_model=EXCLUDED.motorcycle_model,
-                            motorcycle_age=CASE WHEN $8 THEN EXCLUDED.motorcycle_age ELSE rider_profile.motorcycle_age END,updated_at=now()
+                            motorcycle_age=CASE WHEN $8 THEN EXCLUDED.motorcycle_age ELSE rider_profile.motorcycle_age END,
+                            fuel_option_id=CASE WHEN $11 THEN EXCLUDED.fuel_option_id WHEN rider_profile.motorcycle_brand=$5 AND rider_profile.motorcycle_model=$6 THEN rider_profile.fuel_option_id ELSE '' END,
+                            fuel_economy_kml=CASE WHEN $12 THEN EXCLUDED.fuel_economy_kml WHEN rider_profile.motorcycle_brand=$5 AND rider_profile.motorcycle_model=$6 THEN rider_profile.fuel_economy_kml ELSE NULL END,updated_at=now()
                             RETURNING user_id)
                             UPDATE auth_user SET name=$2,updated_at=now() WHERE id=$1 AND EXISTS(SELECT 1 FROM saved)`,
-                            [identity.user.id,body.nickname,body.commuteOut,body.commuteBack,body.motorcycleBrand,body.motorcycleModel,body.motorcycleAge??null,body.motorcycleAge!==undefined]);
+                            [identity.user.id,body.nickname,body.commuteOut,body.commuteBack,body.motorcycleBrand,body.motorcycleModel,body.motorcycleAge??null,body.motorcycleAge!==undefined,body.fuelOptionId??'',body.fuelEconomyKmL??null,body.fuelOptionId!==undefined,body.fuelEconomyKmL!==undefined]);
                     }
                     const rows=await store.query(`SELECT u.name AS nickname,u.email,
                         COALESCE(p.commute_out,'') AS "commuteOut",COALESCE(p.commute_back,'') AS "commuteBack",
                         COALESCE(p.motorcycle_brand,'') AS "motorcycleBrand",COALESCE(p.motorcycle_model,'') AS "motorcycleModel",
-                        p.motorcycle_age::float AS "motorcycleAge",COALESCE(p.avatar_key<>'',false) AS "hasAvatar",COALESCE(p.avatar_updated_at::text,'') AS "avatarVersion"
+                        p.motorcycle_age::float AS "motorcycleAge",COALESCE(p.fuel_option_id,'') AS "fuelOptionId",p.fuel_economy_kml::float AS "fuelEconomyKmL",COALESCE(p.avatar_key<>'',false) AS "hasAvatar",COALESCE(p.avatar_updated_at::text,'') AS "avatarVersion"
                         FROM auth_user u LEFT JOIN rider_profile p ON p.user_id=u.id WHERE u.id=$1`,[identity.user.id]);
                     if(!rows.length)return json({error:'sign_in_required'},401);
                     return json(rows[0]);
@@ -243,6 +345,8 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 headers.set('Allow', 'GET, POST, DELETE, OPTIONS');
                 return json({error:'method_not_allowed'}, 405);
             } catch (error) {
+                if(error instanceof PlacesError){if(error.status===429)headers.set('Retry-After','60');return json({error:error.code},error.status);}
+                if(error instanceof RoutingError){if(error.status===429)headers.set('Retry-After','60');return json({error:error.code},error.status);}
                 return json({ error:error instanceof HttpError ? error.code : 'database_unavailable' }, error instanceof HttpError ? error.status : 503);
             }
         }

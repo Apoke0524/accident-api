@@ -1,0 +1,2213 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-10-10",
+  "gasolineFactorKgCO2ePerL": 2.321,
+  "factorSourceUrl": "https://service.cca.gov.tw/File/Get/cca/zh-tw/TNW6AjRp4XWTeGr",
+  "scope": "汽油使用端估算，不含製造與燃料上游排放；官方油耗為實驗室測試值，非實際行車結果。",
+  "entries": [
+    {
+      "id": "yamaha-cygnus-x-gqr125ab",
+      "brand": "Yamaha",
+      "model": "CYGNUS X",
+      "compatibleModels": [
+        "CYGNUS X",
+        "CYGNUS GRYPHUS",
+        "勁戰",
+        "勁戰（世代待確認）",
+        "勁戰（第1代）",
+        "勁戰（第2代）",
+        "勁戰（第3代）",
+        "勁戰（第4代）",
+        "勁戰（第5代）",
+        "勁戰（第6代）",
+        "勁戰（第6.5代）",
+        "勁戰（第7代）"
+      ],
+      "testModel": "GQR125AB",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 44.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025 全新世代候選；官方未在能源資料中註明 ABS/UBS 對應此型式碼",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-cygnus-x-gqr125cb",
+      "brand": "Yamaha",
+      "model": "CYGNUS X",
+      "compatibleModels": [
+        "CYGNUS X",
+        "CYGNUS GRYPHUS",
+        "勁戰",
+        "勁戰（世代待確認）",
+        "勁戰（第1代）",
+        "勁戰（第2代）",
+        "勁戰（第3代）",
+        "勁戰（第4代）",
+        "勁戰（第5代）",
+        "勁戰（第6代）",
+        "勁戰（第6.5代）",
+        "勁戰（第7代）"
+      ],
+      "testModel": "GQR125CB",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 44.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025 全新世代候選；官方未在能源資料中註明 ABS/UBS 對應此型式碼",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-cygnus-gryphus-gqr125aa",
+      "brand": "Yamaha",
+      "model": "CYGNUS X",
+      "compatibleModels": [
+        "CYGNUS X",
+        "CYGNUS GRYPHUS",
+        "勁戰",
+        "勁戰（世代待確認）",
+        "勁戰（第1代）",
+        "勁戰（第2代）",
+        "勁戰（第3代）",
+        "勁戰（第4代）",
+        "勁戰（第5代）",
+        "勁戰（第6代）",
+        "勁戰（第6.5代）",
+        "勁戰（第7代）"
+      ],
+      "testModel": "GQR125AA",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 47.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "CYGNUS GRYPHUS ABS；Y-Connect標示2022年後，目前適用2023 ABS版；跨本 app 的2020／2023代別界線",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-cygnus-gryphus-gqr125ca",
+      "brand": "Yamaha",
+      "model": "CYGNUS X",
+      "compatibleModels": [
+        "CYGNUS X",
+        "CYGNUS GRYPHUS",
+        "勁戰",
+        "勁戰（世代待確認）",
+        "勁戰（第1代）",
+        "勁戰（第2代）",
+        "勁戰（第3代）",
+        "勁戰（第4代）",
+        "勁戰（第5代）",
+        "勁戰（第6代）",
+        "勁戰（第6.5代）",
+        "勁戰（第7代）"
+      ],
+      "testModel": "GQR125CA",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 47.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "CYGNUS GRYPHUS；代別／配備版本未由型式碼來源確認",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-cygnus-gryphus-gqr125cd",
+      "brand": "Yamaha",
+      "model": "CYGNUS X",
+      "compatibleModels": [
+        "CYGNUS X",
+        "CYGNUS GRYPHUS",
+        "勁戰",
+        "勁戰（世代待確認）",
+        "勁戰（第1代）",
+        "勁戰（第2代）",
+        "勁戰（第3代）",
+        "勁戰（第4代）",
+        "勁戰（第5代）",
+        "勁戰（第6代）",
+        "勁戰（第6.5代）",
+        "勁戰（第7代）"
+      ],
+      "testModel": "GQR125CD",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 47.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "CYGNUS GRYPHUS；代別／配備版本未由型式碼來源確認",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-cygnus-xr-gqr155",
+      "brand": "Yamaha",
+      "model": "CYGNUS XR",
+      "compatibleModels": [
+        "CYGNUS XR"
+      ],
+      "testModel": "GQR155",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 46.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "GQR155",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-cygnus-xr-gqr155d",
+      "brand": "Yamaha",
+      "model": "CYGNUS XR",
+      "compatibleModels": [
+        "CYGNUS XR"
+      ],
+      "testModel": "GQR155D",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 46.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "DX版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-nmax-gpd155b",
+      "brand": "Yamaha",
+      "model": "NMAX",
+      "compatibleModels": [
+        "NMAX",
+        "NMAX（世代待確認）",
+        "NMAX（2020 年款）",
+        "NMAX（2022 改款）",
+        "NMAX（2025 改款）"
+      ],
+      "testModel": "GPD155B",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 48.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2022–2024 ABS",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-nmax-gpd155da",
+      "brand": "Yamaha",
+      "model": "NMAX",
+      "compatibleModels": [
+        "NMAX",
+        "NMAX（世代待確認）",
+        "NMAX（2020 年款）",
+        "NMAX（2022 改款）",
+        "NMAX（2025 改款）"
+      ],
+      "testModel": "GPD155DA",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 44.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025新世代 YECVT ABS；政府認證型式原文無連字號",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-r15-yzf155b",
+      "brand": "Yamaha",
+      "model": "YZF-R15",
+      "compatibleModels": [
+        "YZF-R15",
+        "YZF-R15（世代待確認）",
+        "YZF-R15（2021 年款）",
+        "YZF-R15（第4代）"
+      ],
+      "testModel": "YZF155B",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 51.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2022年後 R15",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-r15m-yzf155db",
+      "brand": "Yamaha",
+      "model": "YZF-R15",
+      "compatibleModels": [
+        "YZF-R15",
+        "YZF-R15（世代待確認）",
+        "YZF-R15（2021 年款）",
+        "YZF-R15（第4代）"
+      ],
+      "testModel": "YZF155DB",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 51.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2022年後 R15M",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-mt15-mtn155b",
+      "brand": "Yamaha",
+      "model": "MT-15",
+      "compatibleModels": [
+        "MT-15"
+      ],
+      "testModel": "MTN155B",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 53.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "MT-15；Yamaha Motor On列於2023年後機種",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-augur-gqv155",
+      "brand": "Yamaha",
+      "model": "AUGUR",
+      "compatibleModels": [
+        "AUGUR"
+      ],
+      "testModel": "GQV155",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 43.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "GQV155",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-force-2-gqz155a",
+      "brand": "Yamaha",
+      "model": "FORCE 2.0",
+      "compatibleModels": [
+        "FORCE 2.0"
+      ],
+      "testModel": "GQZ155A",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 44.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "GQZ155A",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-force-2-gqz155c",
+      "brand": "Yamaha",
+      "model": "FORCE 2.0",
+      "compatibleModels": [
+        "FORCE 2.0"
+      ],
+      "testModel": "GQZ155C",
+      "displacementCc": 155,
+      "fuelEconomyKmL": 43.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "GQZ155C",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-rs-neo-lsr125ma",
+      "brand": "Yamaha",
+      "model": "RS NEO",
+      "compatibleModels": [
+        "RS NEO"
+      ],
+      "testModel": "LSR125MA",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "LSR125MA",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-limi-lsc125m",
+      "brand": "Yamaha",
+      "model": "Limi",
+      "compatibleModels": [
+        "Limi"
+      ],
+      "testModel": "LSC125M",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 58.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "LSC125M；能源署型式未標示 Deluxe 配備",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-limi-lsc125ma",
+      "brand": "Yamaha",
+      "model": "Limi",
+      "compatibleModels": [
+        "Limi"
+      ],
+      "testModel": "LSC125MA",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 58.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2024年後 Limi 125 Deluxe 候選",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-vinoora-lsf125",
+      "brand": "Yamaha",
+      "model": "Vinoora",
+      "compatibleModels": [
+        "Vinoora"
+      ],
+      "testModel": "LSF125",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "Vinoora；LSF125",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-vinoora-lsf125a",
+      "brand": "Yamaha",
+      "model": "Vinoora",
+      "compatibleModels": [
+        "Vinoora"
+      ],
+      "testModel": "LSF125A",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "Vinoora；LSF125A",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-vinoora-lsf125b",
+      "brand": "Yamaha",
+      "model": "Vinoora",
+      "compatibleModels": [
+        "Vinoora"
+      ],
+      "testModel": "LSF125B",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "Vinoora；LSF125B",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-vinoora-lsf125c",
+      "brand": "Yamaha",
+      "model": "Vinoora",
+      "compatibleModels": [
+        "Vinoora"
+      ],
+      "testModel": "LSF125C",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "Vinoora；LSF125C",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-vinoora-lsf125y",
+      "brand": "Yamaha",
+      "model": "Vinoora",
+      "compatibleModels": [
+        "Vinoora"
+      ],
+      "testModel": "LSF125Y",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "Vinoora M；LSF125Y",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-vinoora-lsf125ya",
+      "brand": "Yamaha",
+      "model": "Vinoora",
+      "compatibleModels": [
+        "Vinoora"
+      ],
+      "testModel": "LSF125YA",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "Vinoora M；LSF125YA",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-vinoora-lsf125yb",
+      "brand": "Yamaha",
+      "model": "Vinoora",
+      "compatibleModels": [
+        "Vinoora"
+      ],
+      "testModel": "LSF125YB",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "Vinoora M；LSF125YB",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-bws-gqx125a",
+      "brand": "Yamaha",
+      "model": "BW'S",
+      "compatibleModels": [
+        "BW'S"
+      ],
+      "testModel": "GQX125A",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 47.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "GQX125A",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-bws-gqx125b",
+      "brand": "Yamaha",
+      "model": "BW'S",
+      "compatibleModels": [
+        "BW'S"
+      ],
+      "testModel": "GQX125B",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 47.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "GQX125B",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-axis-z-lts125ce",
+      "brand": "Yamaha",
+      "model": "AXIS Z / Zii",
+      "compatibleModels": [
+        "AXIS Z / Zii"
+      ],
+      "testModel": "LTS125CE",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 58.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "AXIS Z；LTS125CE",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-axis-zii-lts125cd",
+      "brand": "Yamaha",
+      "model": "AXIS Z / Zii",
+      "compatibleModels": [
+        "AXIS Z / Zii"
+      ],
+      "testModel": "LTS125CD",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 56.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "AXIS Zii；LTS125CD",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-axis-zii-lts125cf",
+      "brand": "Yamaha",
+      "model": "AXIS Z / Zii",
+      "compatibleModels": [
+        "AXIS Z / Zii"
+      ],
+      "testModel": "LTS125CF",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 58.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "AXIS Zii；LTS125CF",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "yamaha-jog-lsa125",
+      "brand": "Yamaha",
+      "model": "JOG",
+      "compatibleModels": [
+        "JOG"
+      ],
+      "testModel": "LSA125",
+      "displacementCc": 125,
+      "fuelEconomyKmL": 57.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "JOG 125；LSA125",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-lt-fm11w7",
+      "brand": "SYM",
+      "model": "Fiddle LT",
+      "compatibleModels": [
+        "Fiddle LT",
+        "Fiddle LT（世代待確認）",
+        "Fiddle LT（2020 ABS）",
+        "Fiddle LT（現行 CBS）"
+      ],
+      "testModel": "FM11W7",
+      "displacementCc": 115.6,
+      "fuelEconomyKmL": 58.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FM11W7；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-lt-fm11w8",
+      "brand": "SYM",
+      "model": "Fiddle LT",
+      "compatibleModels": [
+        "Fiddle LT",
+        "Fiddle LT（世代待確認）",
+        "Fiddle LT（2020 ABS）",
+        "Fiddle LT（現行 CBS）"
+      ],
+      "testModel": "FM11W8",
+      "displacementCc": 115.6,
+      "fuelEconomyKmL": 58.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FM11W8；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-lt-fm11w9",
+      "brand": "SYM",
+      "model": "Fiddle LT",
+      "compatibleModels": [
+        "Fiddle LT",
+        "Fiddle LT（世代待確認）",
+        "Fiddle LT（2020 ABS）",
+        "Fiddle LT（現行 CBS）"
+      ],
+      "testModel": "FM11W9",
+      "displacementCc": 115.6,
+      "fuelEconomyKmL": 61.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FM11W9；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-lt-fm11wa",
+      "brand": "SYM",
+      "model": "Fiddle LT",
+      "compatibleModels": [
+        "Fiddle LT",
+        "Fiddle LT（世代待確認）",
+        "Fiddle LT（2020 ABS）",
+        "Fiddle LT（現行 CBS）"
+      ],
+      "testModel": "FM11WA",
+      "displacementCc": 115.6,
+      "fuelEconomyKmL": 61.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FM11WA；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-woo-115-hj11u2",
+      "brand": "SYM",
+      "model": "Woo 115",
+      "compatibleModels": [
+        "Woo 115"
+      ],
+      "testModel": "HJ11U2",
+      "displacementCc": 115.6,
+      "fuelEconomyKmL": 58.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 HJ11U2；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-woo-115-hj11u3",
+      "brand": "SYM",
+      "model": "Woo 115",
+      "compatibleModels": [
+        "Woo 115"
+      ],
+      "testModel": "HJ11U3",
+      "displacementCc": 115.6,
+      "fuelEconomyKmL": 59.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 HJ11U3；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-wolf-pa12mb",
+      "brand": "SYM",
+      "model": "野狼",
+      "compatibleModels": [
+        "野狼"
+      ],
+      "testModel": "PA12MB",
+      "displacementCc": 124,
+      "fuelEconomyKmL": 45.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 PA12MB；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-legend-pa12ma",
+      "brand": "SYM",
+      "model": "野狼傳奇",
+      "compatibleModels": [
+        "野狼傳奇"
+      ],
+      "testModel": "PA12MA",
+      "displacementCc": 124,
+      "fuelEconomyKmL": 44.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 PA12MA；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-4mica-125-al12w1",
+      "brand": "SYM",
+      "model": "4MICA 125",
+      "compatibleModels": [
+        "4MICA 125"
+      ],
+      "testModel": "AL12W1",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 49.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "125cc 碟煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-4mica-125-al12w2",
+      "brand": "SYM",
+      "model": "4MICA 125",
+      "compatibleModels": [
+        "4MICA 125"
+      ],
+      "testModel": "AL12W2",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 49.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "125cc ABS",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jet-sl-fk12wc",
+      "brand": "SYM",
+      "model": "JET SL",
+      "compatibleModels": [
+        "JET SL",
+        "JET SL 125",
+        "JET SL 125（世代待確認）",
+        "JET SL 125（2021 ABS）",
+        "JET SL 125（現行款）"
+      ],
+      "testModel": "FK12WC",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 48.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FK12WC；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jet-sl-fk12wd",
+      "brand": "SYM",
+      "model": "JET SL",
+      "compatibleModels": [
+        "JET SL",
+        "JET SL 125",
+        "JET SL 125（世代待確認）",
+        "JET SL 125（2021 ABS）",
+        "JET SL 125（現行款）"
+      ],
+      "testModel": "FK12WD",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 47.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "125cc Super C",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jet-sl-fk12we",
+      "brand": "SYM",
+      "model": "JET SL",
+      "compatibleModels": [
+        "JET SL",
+        "JET SL 125",
+        "JET SL 125（世代待確認）",
+        "JET SL 125（2021 ABS）",
+        "JET SL 125（現行款）"
+      ],
+      "testModel": "FK12WE",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 48.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FK12WE；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jet-sl-fkb12t1",
+      "brand": "SYM",
+      "model": "JET SL",
+      "compatibleModels": [
+        "JET SL",
+        "JET SL 125",
+        "JET SL 125（世代待確認）",
+        "JET SL 125（2021 ABS）",
+        "JET SL 125（現行款）"
+      ],
+      "testModel": "FKB12T1",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 48.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FKB12T1；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jet-sr-fk12w1",
+      "brand": "SYM",
+      "model": "JET SR",
+      "compatibleModels": [
+        "JET SR",
+        "JET S",
+        "JET S / SR（世代待確認）",
+        "JET S / SR（2015 JET S）",
+        "JET S / SR（2020 JET SR）"
+      ],
+      "testModel": "FK12W1",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 45.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FK12W1；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jet-sr-fk12w2",
+      "brand": "SYM",
+      "model": "JET SR",
+      "compatibleModels": [
+        "JET SR",
+        "JET S",
+        "JET S / SR（世代待確認）",
+        "JET S / SR（2015 JET S）",
+        "JET S / SR（2020 JET SR）"
+      ],
+      "testModel": "FK12W2",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 45.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FK12W2；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-vivo-125-fx12t5",
+      "brand": "SYM",
+      "model": "活力 125",
+      "compatibleModels": [
+        "活力 125"
+      ],
+      "testModel": "FX12T5",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 59.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FX12T5；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-vivo-125-fx12t6",
+      "brand": "SYM",
+      "model": "活力 125",
+      "compatibleModels": [
+        "活力 125"
+      ],
+      "testModel": "FX12T6",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 59.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FX12T6；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-vivo-125-fx12v7",
+      "brand": "SYM",
+      "model": "活力 125",
+      "compatibleModels": [
+        "活力 125"
+      ],
+      "testModel": "FX12V7",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 59.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FX12V7；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-vivo-125-fx12v8",
+      "brand": "SYM",
+      "model": "活力 125",
+      "compatibleModels": [
+        "活力 125"
+      ],
+      "testModel": "FX12V8",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 59.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FX12V8；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-z1-attila-fr12v7",
+      "brand": "SYM",
+      "model": "Z1 attila",
+      "compatibleModels": [
+        "Z1 attila",
+        "Z1 attila 125",
+        "Z1 attila（世代待確認）",
+        "Z1 attila（2017 年款）",
+        "Z1 attila（現行款）"
+      ],
+      "testModel": "FR12V7",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 48.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FR12V7；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-z1-attila-fr12v9",
+      "brand": "SYM",
+      "model": "Z1 attila",
+      "compatibleModels": [
+        "Z1 attila",
+        "Z1 attila 125",
+        "Z1 attila（世代待確認）",
+        "Z1 attila（2017 年款）",
+        "Z1 attila（現行款）"
+      ],
+      "testModel": "FR12V9",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 48.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FR12V9；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-duke-125-fc12te",
+      "brand": "SYM",
+      "model": "迪爵 125",
+      "compatibleModels": [
+        "迪爵 125",
+        "迪爵",
+        "DUKE",
+        "DUKE 125 CBS",
+        "迪爵125（世代待確認）",
+        "迪爵125（2022 CBS）",
+        "迪爵125（2026 CBS）"
+      ],
+      "testModel": "FC12TE",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 59.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FC12TE；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-duke-125-fc12tf",
+      "brand": "SYM",
+      "model": "迪爵 125",
+      "compatibleModels": [
+        "迪爵 125",
+        "迪爵",
+        "DUKE",
+        "DUKE 125 CBS",
+        "迪爵125（世代待確認）",
+        "迪爵125（2022 CBS）",
+        "迪爵125（2026 CBS）"
+      ],
+      "testModel": "FC12TF",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 58,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FC12TF；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-duke-125-fc12vg",
+      "brand": "SYM",
+      "model": "迪爵 125",
+      "compatibleModels": [
+        "迪爵 125",
+        "迪爵",
+        "DUKE",
+        "DUKE 125 CBS",
+        "迪爵125（世代待確認）",
+        "迪爵125（2022 CBS）",
+        "迪爵125（2026 CBS）"
+      ],
+      "testModel": "FC12VG",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 59.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FC12VG；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-clbcu-fya12d1",
+      "brand": "SYM",
+      "model": "CLBCU",
+      "compatibleModels": [
+        "CLBCU"
+      ],
+      "testModel": "FYA12D1",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 60.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FYA12D1；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-clbcu-fya12d2",
+      "brand": "SYM",
+      "model": "CLBCU",
+      "compatibleModels": [
+        "CLBCU"
+      ],
+      "testModel": "FYA12D2",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 60.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FYA12D2；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-clbcu-fya12d3",
+      "brand": "SYM",
+      "model": "CLBCU",
+      "compatibleModels": [
+        "CLBCU"
+      ],
+      "testModel": "FYA12D3",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 61.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "CBS 2.0",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-125-fa12wa",
+      "brand": "SYM",
+      "model": "Fiddle 125",
+      "compatibleModels": [
+        "Fiddle 125",
+        "Fiddle125",
+        "Fiddle 125（世代待確認）",
+        "Fiddle 125（2020 ABS）",
+        "Fiddle 125（2026 電驅款）"
+      ],
+      "testModel": "FA12WA",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FA12WA；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-125-fa12wc",
+      "brand": "SYM",
+      "model": "Fiddle 125",
+      "compatibleModels": [
+        "Fiddle 125",
+        "Fiddle125",
+        "Fiddle 125（世代待確認）",
+        "Fiddle 125（2020 ABS）",
+        "Fiddle 125（2026 電驅款）"
+      ],
+      "testModel": "FA12WC",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 57.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FA12WC；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-125-fa12wd",
+      "brand": "SYM",
+      "model": "Fiddle 125",
+      "compatibleModels": [
+        "Fiddle 125",
+        "Fiddle125",
+        "Fiddle 125（世代待確認）",
+        "Fiddle 125（2020 ABS）",
+        "Fiddle 125（2026 電驅款）"
+      ],
+      "testModel": "FA12WD",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 58.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FA12WD；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-125-fae12b1",
+      "brand": "SYM",
+      "model": "Fiddle 125",
+      "compatibleModels": [
+        "Fiddle 125",
+        "Fiddle125",
+        "Fiddle 125（世代待確認）",
+        "Fiddle 125（2020 ABS）",
+        "Fiddle 125（2026 電驅款）"
+      ],
+      "testModel": "FAE12B1",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 60.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FAE12B1；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-125-fae12d1",
+      "brand": "SYM",
+      "model": "Fiddle 125",
+      "compatibleModels": [
+        "Fiddle 125",
+        "Fiddle125",
+        "Fiddle 125（世代待確認）",
+        "Fiddle 125（2020 ABS）",
+        "Fiddle 125（2026 電驅款）"
+      ],
+      "testModel": "FAE12D1",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 60.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FAE12D1；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-krnbt-kr12w1",
+      "brand": "SYM",
+      "model": "KRNBT",
+      "compatibleModels": [
+        "KRNBT"
+      ],
+      "testModel": "KR12W1",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 49.4,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 KR12W1；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-clbcu-fya12d4",
+      "brand": "SYM",
+      "model": "CLBCU",
+      "compatibleModels": [
+        "CLBCU"
+      ],
+      "testModel": "FYA12D4",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 61.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FYA12D4；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-2022duke125-fu12t1",
+      "brand": "SYM",
+      "model": "全新迪爵 125",
+      "compatibleModels": [
+        "全新迪爵 125",
+        "全新迪爵",
+        "DUKE 125",
+        "全新迪爵125（世代待確認）",
+        "全新迪爵125（2017 鼓煞）",
+        "全新迪爵125（2022 改款）"
+      ],
+      "testModel": "FU12T1",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 63.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "全新 DUKE 迪爵 125；零售配備未確認",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-2022duke125-fu12t2",
+      "brand": "SYM",
+      "model": "全新迪爵 125",
+      "compatibleModels": [
+        "全新迪爵 125",
+        "全新迪爵",
+        "DUKE 125",
+        "全新迪爵125（世代待確認）",
+        "全新迪爵125（2017 鼓煞）",
+        "全新迪爵125（2022 改款）"
+      ],
+      "testModel": "FU12T2",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 62.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2024 型錄 CBS 鼓煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-2022duke125-fu12v3",
+      "brand": "SYM",
+      "model": "全新迪爵 125",
+      "compatibleModels": [
+        "全新迪爵 125",
+        "全新迪爵",
+        "DUKE 125",
+        "全新迪爵125（世代待確認）",
+        "全新迪爵125（2017 鼓煞）",
+        "全新迪爵125（2022 改款）"
+      ],
+      "testModel": "FU12V3",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 62.1,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2024 型錄 CBS 碟煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-2022duke125-fu12t3",
+      "brand": "SYM",
+      "model": "全新迪爵 125",
+      "compatibleModels": [
+        "全新迪爵 125",
+        "全新迪爵",
+        "DUKE 125",
+        "全新迪爵125（世代待確認）",
+        "全新迪爵125（2017 鼓煞）",
+        "全新迪爵125（2022 改款）"
+      ],
+      "testModel": "FU12T3",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 62.4,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025 型錄 CBS 鼓煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-2022duke125-fu12v4",
+      "brand": "SYM",
+      "model": "全新迪爵 125",
+      "compatibleModels": [
+        "全新迪爵 125",
+        "全新迪爵",
+        "DUKE 125",
+        "全新迪爵125（世代待確認）",
+        "全新迪爵125（2017 鼓煞）",
+        "全新迪爵125（2022 改款）"
+      ],
+      "testModel": "FU12V4",
+      "displacementCc": 124.9,
+      "fuelEconomyKmL": 62.4,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025 型錄 CBS 碟煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-4mica-150-al15w6",
+      "brand": "SYM",
+      "model": "4MICA 150",
+      "compatibleModels": [
+        "4MICA 150"
+      ],
+      "testModel": "AL15W6",
+      "displacementCc": 149.6,
+      "fuelEconomyKmL": 46.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 AL15W6；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-4mica-150-al15w7",
+      "brand": "SYM",
+      "model": "4MICA 150",
+      "compatibleModels": [
+        "4MICA 150"
+      ],
+      "testModel": "AL15W7",
+      "displacementCc": 149.6,
+      "fuelEconomyKmL": 46.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 AL15W7；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-4mica-150-al15w1",
+      "brand": "SYM",
+      "model": "4MICA 150",
+      "compatibleModels": [
+        "4MICA 150"
+      ],
+      "testModel": "AL15W1",
+      "displacementCc": 150.1,
+      "fuelEconomyKmL": 39.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "150cc ABS",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-4mica-150-al15w2",
+      "brand": "SYM",
+      "model": "4MICA 150",
+      "compatibleModels": [
+        "4MICA 150"
+      ],
+      "testModel": "AL15W2",
+      "displacementCc": 150.1,
+      "fuelEconomyKmL": 39.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "150cc 碟煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-4mica-150-al15w3",
+      "brand": "SYM",
+      "model": "4MICA 150",
+      "compatibleModels": [
+        "4MICA 150"
+      ],
+      "testModel": "AL15W3",
+      "displacementCc": 150.1,
+      "fuelEconomyKmL": 40.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 AL15W3；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-dx-fa15wa",
+      "brand": "SYM",
+      "model": "Fiddle DX",
+      "compatibleModels": [
+        "Fiddle DX",
+        "Fiddle DX 158",
+        "Fiddle DX（世代待確認）",
+        "Fiddle DX（2021 CBS）",
+        "Fiddle DX（2025 158cc）"
+      ],
+      "testModel": "FA15WA",
+      "displacementCc": 150.1,
+      "fuelEconomyKmL": 45.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "150.1cc 舊型式",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-dx-fa15wb",
+      "brand": "SYM",
+      "model": "Fiddle DX",
+      "compatibleModels": [
+        "Fiddle DX",
+        "Fiddle DX 158",
+        "Fiddle DX（世代待確認）",
+        "Fiddle DX（2021 CBS）",
+        "Fiddle DX（2025 158cc）"
+      ],
+      "testModel": "FA15WB",
+      "displacementCc": 150.1,
+      "fuelEconomyKmL": 45.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "150.1cc 舊型式",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-dx-fa15wc",
+      "brand": "SYM",
+      "model": "Fiddle DX",
+      "compatibleModels": [
+        "Fiddle DX",
+        "Fiddle DX 158",
+        "Fiddle DX（世代待確認）",
+        "Fiddle DX（2021 CBS）",
+        "Fiddle DX（2025 158cc）"
+      ],
+      "testModel": "FA15WC",
+      "displacementCc": 150.1,
+      "fuelEconomyKmL": 45.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "150.1cc 舊型式",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-drgbt-tbb16t2",
+      "brand": "SYM",
+      "model": "New DRGBT",
+      "compatibleModels": [
+        "New DRGBT",
+        "DRG BT",
+        "DRGBT",
+        "DRGBT（世代待確認）",
+        "DRGBT（第1代）",
+        "DRGBT（第2代）"
+      ],
+      "testModel": "TBB16T2",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 43.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "DRGBT 型式；與「New DRGBT」年款關係未確認",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-drgbt-tbb16t3",
+      "brand": "SYM",
+      "model": "New DRGBT",
+      "compatibleModels": [
+        "New DRGBT",
+        "DRG BT",
+        "DRGBT",
+        "DRGBT（世代待確認）",
+        "DRGBT（第1代）",
+        "DRGBT（第2代）"
+      ],
+      "testModel": "TBB16T3",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 43.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "DRGBT 型式；與「New DRGBT」年款關係未確認",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-drgbt-tbb16t4",
+      "brand": "SYM",
+      "model": "New DRGBT",
+      "compatibleModels": [
+        "New DRGBT",
+        "DRG BT",
+        "DRGBT",
+        "DRGBT（世代待確認）",
+        "DRGBT（第1代）",
+        "DRGBT（第2代）"
+      ],
+      "testModel": "TBB16T4",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 44,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "DRGBT 型式；2026 年 1 月手冊",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-drgbt-tbb16t5",
+      "brand": "SYM",
+      "model": "New DRGBT",
+      "compatibleModels": [
+        "New DRGBT",
+        "DRG BT",
+        "DRGBT",
+        "DRGBT（世代待確認）",
+        "DRGBT（第1代）",
+        "DRGBT（第2代）"
+      ],
+      "testModel": "TBB16T5",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 44,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "DRGBT 型式；2026 年 1 月手冊",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-dx-fae16c1",
+      "brand": "SYM",
+      "model": "Fiddle DX",
+      "compatibleModels": [
+        "Fiddle DX",
+        "Fiddle DX 158",
+        "Fiddle DX（世代待確認）",
+        "Fiddle DX（2021 CBS）",
+        "Fiddle DX（2025 158cc）"
+      ],
+      "testModel": "FAE16C1",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 46.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "158cc CBS",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-fiddle-dx-fae16t1",
+      "brand": "SYM",
+      "model": "Fiddle DX",
+      "compatibleModels": [
+        "Fiddle DX",
+        "Fiddle DX 158",
+        "Fiddle DX（世代待確認）",
+        "Fiddle DX（2021 CBS）",
+        "Fiddle DX（2025 158cc）"
+      ],
+      "testModel": "FAE16T1",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 46.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "158cc ABS",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jetsl158-fk16wb",
+      "brand": "SYM",
+      "model": "JET SL+ 158",
+      "compatibleModels": [
+        "JET SL+ 158",
+        "JET SL+",
+        "JET SL+ Super C",
+        "JET SL+ 158（世代待確認）",
+        "JET SL+ 158（2024 TCS）"
+      ],
+      "testModel": "FK16WB",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 45.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025 JET SL+ Super C",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jetsl158-fk16wc",
+      "brand": "SYM",
+      "model": "JET SL+ 158",
+      "compatibleModels": [
+        "JET SL+ 158",
+        "JET SL+",
+        "JET SL+ Super C",
+        "JET SL+ 158（世代待確認）",
+        "JET SL+ 158（2024 TCS）"
+      ],
+      "testModel": "FK16WC",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 46,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FK16WC；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-jetsl158-fkb16t1",
+      "brand": "SYM",
+      "model": "JET SL+ 158",
+      "compatibleModels": [
+        "JET SL+ 158",
+        "JET SL+",
+        "JET SL+ Super C",
+        "JET SL+ 158（世代待確認）",
+        "JET SL+ 158（2024 TCS）"
+      ],
+      "testModel": "FKB16T1",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 45.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "官方測試型式 FKB16T1；年式/配備未核實",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-mmbcu-tda16t1",
+      "brand": "SYM",
+      "model": "MMBCU",
+      "compatibleModels": [
+        "MMBCU"
+      ],
+      "testModel": "TDA16T1",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 43.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "MMBCU；商品配備未確認",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "sym-mmbcu-tda16t2",
+      "brand": "SYM",
+      "model": "MMBCU",
+      "compatibleModels": [
+        "MMBCU"
+      ],
+      "testModel": "TDA16T2",
+      "displacementCc": 158,
+      "fuelEconomyKmL": 49,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "MMBCU；販售年式未指定",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-newk1-125",
+      "brand": "KYMCO",
+      "model": "新K1 125 特仕版",
+      "compatibleModels": [
+        "新K1 125 特仕版"
+      ],
+      "testModel": "SZ25BD",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 60.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "雙碟版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-like-euro-current",
+      "brand": "KYMCO",
+      "model": "Like EURO 125 歐風特仕版",
+      "compatibleModels": [
+        "Like EURO 125 歐風特仕版",
+        "LIKE 125",
+        "Like 125",
+        "Like EURO 125",
+        "LIKE 125（世代待確認）",
+        "LIKE 125（2018 型錄款）",
+        "LIKE 125（2021 型錄款）",
+        "LIKE 125（2026 歐風款）"
+      ],
+      "testModel": "SJ25XJ",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 56.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2026歐風版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-yogurt-slim-ee",
+      "brand": "KYMCO",
+      "model": "Yogurt Slim 125 塑身特仕版",
+      "compatibleModels": [
+        "Yogurt Slim 125 塑身特仕版"
+      ],
+      "testModel": "SZ25EE",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 60.4,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "SZ25EE型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-freeway-ae",
+      "brand": "KYMCO",
+      "model": "新豪邁125",
+      "compatibleModels": [
+        "新豪邁125"
+      ],
+      "testModel": "SZ25AE",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 61.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2026碟煞型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-freeway-ag",
+      "brand": "KYMCO",
+      "model": "新豪邁125",
+      "compatibleModels": [
+        "新豪邁125"
+      ],
+      "testModel": "SZ25AG",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 61.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2026鼓煞型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-freeway-ak",
+      "brand": "KYMCO",
+      "model": "新豪邁125",
+      "compatibleModels": [
+        "新豪邁125"
+      ],
+      "testModel": "SZ25AK",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 61.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025特仕碟煞型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-freeway-al",
+      "brand": "KYMCO",
+      "model": "新豪邁125",
+      "compatibleModels": [
+        "新豪邁125"
+      ],
+      "testModel": "SZ25AL",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 61.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2025特仕鼓煞型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-goodway-tu",
+      "brand": "KYMCO",
+      "model": "大地名流2.0",
+      "compatibleModels": [
+        "大地名流2.0",
+        "新名流125",
+        "大地名流",
+        "Goodway 125",
+        "名流125（世代待確認）",
+        "名流125（2021 新名流）",
+        "名流125（2024 大地名流2.0）"
+      ],
+      "testModel": "SJ25TU",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 61.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "碟煞型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-goodway-tv",
+      "brand": "KYMCO",
+      "model": "大地名流2.0",
+      "compatibleModels": [
+        "大地名流2.0",
+        "新名流125",
+        "大地名流",
+        "Goodway 125",
+        "名流125（世代待確認）",
+        "名流125（2021 新名流）",
+        "名流125（2024 大地名流2.0）"
+      ],
+      "testModel": "SJ25TV",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 61.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "鼓煞型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-famous-2021-tg",
+      "brand": "KYMCO",
+      "model": "大地名流2.0",
+      "compatibleModels": [
+        "大地名流2.0",
+        "新名流125",
+        "大地名流",
+        "Goodway 125",
+        "名流125（世代待確認）",
+        "名流125（2021 新名流）",
+        "名流125（2024 大地名流2.0）"
+      ],
+      "testModel": "SJ25TG",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 54.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2021新名流七期鼓煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-famous-2021-tf",
+      "brand": "KYMCO",
+      "model": "大地名流2.0",
+      "compatibleModels": [
+        "大地名流2.0",
+        "新名流125",
+        "大地名流",
+        "Goodway 125",
+        "名流125（世代待確認）",
+        "名流125（2021 新名流）",
+        "名流125（2024 大地名流2.0）"
+      ],
+      "testModel": "SJ25TF",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 54.5,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2021新名流七期碟煞",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-dollar125-old-ba",
+      "brand": "KYMCO",
+      "model": "大樂Dollar 125",
+      "compatibleModels": [
+        "大樂Dollar 125"
+      ],
+      "testModel": "HA25BA",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 52.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "舊型式",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-gp-current-zg",
+      "brand": "KYMCO",
+      "model": "GP 125",
+      "compatibleModels": [
+        "GP 125",
+        "GP125",
+        "GP 125（世代待確認）",
+        "GP 125（2018 型錄款）",
+        "GP 125（現行款）"
+      ],
+      "testModel": "SJ25ZG",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 50.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "USB都會鼓煞版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-gp-current-zh",
+      "brand": "KYMCO",
+      "model": "GP 125",
+      "compatibleModels": [
+        "GP 125",
+        "GP125",
+        "GP 125（世代待確認）",
+        "GP 125（2018 型錄款）",
+        "GP 125（現行款）"
+      ],
+      "testModel": "SJ25ZH",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 50.7,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "碟煞版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-gp-zd",
+      "brand": "KYMCO",
+      "model": "GP 125",
+      "compatibleModels": [
+        "GP 125",
+        "GP125",
+        "GP 125（世代待確認）",
+        "GP 125（2018 型錄款）",
+        "GP 125（現行款）"
+      ],
+      "testModel": "SJ25ZD",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 49.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "歷史型式",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-many-current-cg",
+      "brand": "KYMCO",
+      "model": "MANY LED 125",
+      "compatibleModels": [
+        "MANY LED 125",
+        "NEW Many 125",
+        "Many 125",
+        "Many 125（世代待確認）",
+        "Many 125（2020 型錄款）",
+        "Many 125（現行 LED）"
+      ],
+      "testModel": "SE24CG",
+      "displacementCc": 121.4,
+      "fuelEconomyKmL": 44,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "雙碟版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-many-current-ch",
+      "brand": "KYMCO",
+      "model": "MANY LED 125",
+      "compatibleModels": [
+        "MANY LED 125",
+        "NEW Many 125",
+        "Many 125",
+        "Many 125（世代待確認）",
+        "Many 125（2020 型錄款）",
+        "Many 125（現行 LED）"
+      ],
+      "testModel": "SE24CH",
+      "displacementCc": 121.4,
+      "fuelEconomyKmL": 44,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "ABS版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-jockey-current-qf",
+      "brand": "KYMCO",
+      "model": "金牌125",
+      "compatibleModels": [
+        "金牌125",
+        "Jockey 125",
+        "金牌 125",
+        "金牌 125（世代待確認）",
+        "金牌 125（2019 型錄款）",
+        "金牌 125（現行款）"
+      ],
+      "testModel": "SJ25QF",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 51.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "現行版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-genie",
+      "brand": "KYMCO",
+      "model": "Genie星鑽特飾版",
+      "compatibleModels": [
+        "Genie星鑽特飾版"
+      ],
+      "testModel": "SA23AA",
+      "displacementCc": 114.3,
+      "fuelEconomyKmL": 61.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "星鑽版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-imany-current-bt",
+      "brand": "KYMCO",
+      "model": "iMany",
+      "compatibleModels": [
+        "iMany",
+        "NEW Many 110",
+        "Many110",
+        "Many 110（世代待確認）",
+        "Many 110（2017 NEW Many）",
+        "Many 110（現行 iMany）"
+      ],
+      "testModel": "SE22BT",
+      "displacementCc": 111.7,
+      "fuelEconomyKmL": 44.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "現行型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-imany-current-bu",
+      "brand": "KYMCO",
+      "model": "iMany",
+      "compatibleModels": [
+        "iMany",
+        "NEW Many 110",
+        "Many110",
+        "Many 110（世代待確認）",
+        "Many 110（2017 NEW Many）",
+        "Many 110（現行 iMany）"
+      ],
+      "testModel": "SE22BU",
+      "displacementCc": 111.7,
+      "fuelEconomyKmL": 44.8,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "現行型",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-like-2021-xg",
+      "brand": "KYMCO",
+      "model": "Like EURO 125 歐風特仕版",
+      "compatibleModels": [
+        "Like EURO 125 歐風特仕版",
+        "LIKE 125",
+        "Like 125",
+        "Like EURO 125",
+        "LIKE 125（世代待確認）",
+        "LIKE 125（2018 型錄款）",
+        "LIKE 125（2021 型錄款）",
+        "LIKE 125（2026 歐風款）"
+      ],
+      "testModel": "SJ25XG",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 45.9,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2021七期版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-like-xr",
+      "brand": "KYMCO",
+      "model": "Like EURO 125 歐風特仕版",
+      "compatibleModels": [
+        "Like EURO 125 歐風特仕版",
+        "LIKE 125",
+        "Like 125",
+        "Like EURO 125",
+        "LIKE 125（世代待確認）",
+        "LIKE 125（2018 型錄款）",
+        "LIKE 125（2021 型錄款）",
+        "LIKE 125（2026 歐風款）"
+      ],
+      "testModel": "SJ25XR",
+      "displacementCc": 124.6,
+      "fuelEconomyKmL": 56.6,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2022型式",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-racing-2022-jg",
+      "brand": "KYMCO",
+      "model": "Racing S 125",
+      "compatibleModels": [
+        "Racing S 125",
+        "Racing S",
+        "RacingS125",
+        "Racing S 125（世代待確認）",
+        "Racing S 125（2018 型錄款）"
+      ],
+      "testModel": "SR25JG",
+      "displacementCc": 124.8,
+      "fuelEconomyKmL": 42,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2022型式",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-vjr-2022-dc",
+      "brand": "KYMCO",
+      "model": "VJR 125",
+      "compatibleModels": [
+        "VJR 125",
+        "VJR",
+        "VJR125",
+        "VJR 125 4V TCS",
+        "VJR 125（世代待確認）",
+        "VJR 125（2017 型錄款）",
+        "VJR 125（2022 TCS）"
+      ],
+      "testModel": "SE24DC",
+      "displacementCc": 121.4,
+      "fuelEconomyKmL": 42.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2022 TCS版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-vjr-2022-dd",
+      "brand": "KYMCO",
+      "model": "VJR 125",
+      "compatibleModels": [
+        "VJR 125",
+        "VJR",
+        "VJR125",
+        "VJR 125 4V TCS",
+        "VJR 125（世代待確認）",
+        "VJR 125（2017 型錄款）",
+        "VJR 125（2022 TCS）"
+      ],
+      "testModel": "SE24DD",
+      "displacementCc": 121.4,
+      "fuelEconomyKmL": 42.2,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "2022 ABS版",
+      "requiresConfirmation": true
+    },
+    {
+      "id": "kymco-vjr-aj",
+      "brand": "KYMCO",
+      "model": "VJR 125",
+      "compatibleModels": [
+        "VJR 125",
+        "VJR",
+        "VJR125",
+        "VJR 125 4V TCS",
+        "VJR 125（世代待確認）",
+        "VJR 125（2017 型錄款）",
+        "VJR 125（2022 TCS）"
+      ],
+      "testModel": "SE24AJ",
+      "displacementCc": 121.4,
+      "fuelEconomyKmL": 42.3,
+      "sourceUrl": "https://www.moeaea.gov.tw/ECW/populace/news/wHandNews_File.ashx?file_id=29197",
+      "sourceTitle": "能源署115年4月油耗指南",
+      "sourceYear": 2026,
+      "variantLabel": "SE24AJ測試型",
+      "requiresConfirmation": true
+    }
+  ]
+}

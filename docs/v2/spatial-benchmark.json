@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2026-10-09T12:34:21.661Z",
+  "runtime": "v22.16.0",
+  "measurement": "local Node wall clock, not Worker CPU or production latency",
+  "indexBuildMs": 4.389,
+  "iterations": 7,
+  "historyVersion": "20261006-79c083e50a0f",
+  "results": [
+    {
+      "caseId": "nuk-nanzi",
+      "candidateId": "baseline-0",
+      "sourcePoints": 5238,
+      "pointsConsidered": 9,
+      "referenceMedianMs": 1.567,
+      "indexedMedianMs": 0.233,
+      "equivalent": true
+    },
+    {
+      "caseId": "nuk-nanzi",
+      "candidateId": "baseline-1",
+      "sourcePoints": 5238,
+      "pointsConsidered": 27,
+      "referenceMedianMs": 0.923,
+      "indexedMedianMs": 0.301,
+      "equivalent": true
+    },
+    {
+      "caseId": "nuk-nanzi",
+      "candidateId": "baseline-2",
+      "sourcePoints": 5238,
+      "pointsConsidered": 33,
+      "referenceMedianMs": 1.013,
+      "indexedMedianMs": 0.328,
+      "equivalent": true
+    },
+    {
+      "caseId": "zuoying-kaohsiung",
+      "candidateId": "baseline-0",
+      "sourcePoints": 5238,
+      "pointsConsidered": 81,
+      "referenceMedianMs": 4.022,
+      "indexedMedianMs": 0.942,
+      "equivalent": true
+    },
+    {
+      "caseId": "zuoying-kaohsiung",
+      "candidateId": "baseline-1",
+      "sourcePoints": 5238,
+      "pointsConsidered": 97,
+      "referenceMedianMs": 2.947,
+      "indexedMedianMs": 0.816,
+      "equivalent": true
+    },
+    {
+      "caseId": "zuoying-kaohsiung",
+      "candidateId": "baseline-2",
+      "sourcePoints": 5238,
+      "pointsConsidered": 94,
+      "referenceMedianMs": 3.197,
+      "indexedMedianMs": 0.905,
+      "equivalent": true
+    },
+    {
+      "caseId": "kaohsiung-chengcing",
+      "candidateId": "baseline-0",
+      "sourcePoints": 5238,
+      "pointsConsidered": 60,
+      "referenceMedianMs": 3.507,
+      "indexedMedianMs": 0.636,
+      "equivalent": true
+    },
+    {
+      "caseId": "kaohsiung-chengcing",
+      "candidateId": "baseline-1",
+      "sourcePoints": 5238,
+      "pointsConsidered": 62,
+      "referenceMedianMs": 2.087,
+      "indexedMedianMs": 0.452,
+      "equivalent": true
+    },
+    {
+      "caseId": "kaohsiung-chengcing",
+      "candidateId": "baseline-2",
+      "sourcePoints": 5238,
+      "pointsConsidered": 83,
+      "referenceMedianMs": 2.153,
+      "indexedMedianMs": 0.714,
+      "equivalent": true
+    },
+    {
+      "caseId": "kaohsiung-chengcing",
+      "candidateId": "avoid-2",
+      "sourcePoints": 5238,
+      "pointsConsidered": 59,
+      "referenceMedianMs": 3.42,
+      "indexedMedianMs": 0.603,
+      "equivalent": true
+    }
+  ]
+}
