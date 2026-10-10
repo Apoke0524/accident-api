@@ -23,3 +23,13 @@ Cloudflare 已部署 `17ec8fb0-6c5d-4cae-9948-70fa0baa1343`，來源 `v2-account
 Gmail Audience 仍為 Testing，寄信試行至台灣時間 **2026-10-17 20:00**，到期關閉寄信入口；長期品牌與網域驗證待完成。完整分數／AI 建議、彎道速度過快、真實機車禁行路網、背景／鎖屏、偏航與語音時機仍待實機验收，不因本次發布標成完成。詳見 [V2 進度](../../v2/progress.md) 與 [寄信限制](../../auth-mail-deployment.md)。
 
 回復可用 Vercel 前一個已驗證 Production 部署或 git revert；不要整庫還原、刪帳號、行程、通報或照片。需要停用寄信時設 `AUTH_MAIL_ENABLED=0` 再部署後端。回復前端不等於回復共用 Worker；後端回復須先核對新增行程／報告与治理狀態的相容性。
+
+## 正式發布結果
+
+- [PR #7](https://github.com/Apoke0524/accident-api/pull/7)已合併 main `fd04e6b27b4db63984ae2ad5f92dd80d9642501b`，保留分支與功能歷史。來源 `6515f8c` 的 push／PR CI 與 [main CI](https://github.com/Apoke0524/accident-api/actions/runs/38065140484)全部通過，包含 Java、前端 159 項、Worker 38 項、秘密掃描、歷史稽核、TypeScript 與建置。
+- Vercel Production／Ready `74ZzdMKGdTPxVhw4Yy5bi9JMxBMx`，來源 main／fd04e6b；正式網域 https://accident-api.vercel.app/ 已指向本版。37 個公開檔案與建置來源一致；原 6 筆公開通報回應摘要一致，5,238 筆歷史快照 SHA／筆數一致。
+- 正式同源 API：TomTom／騎乘紀錄／Email 驗證／重設開關正常；未登入私人 profile／rides／account-security 均 401，不允許 Origin 寫入 403。後端設定、寄信工具、研究資料與本機 QA 頁均 404；沒有把秘密資料當作公開靜態檔案發布。
+- 親自完成正式網域的既有 XW Google 登入並返回，讀取 CYGNUS X 原設定；騎乘紀錄位於儲存設定後，油耗留白 20px，Google-only 正確提示不需重設本站密碼。私人清單三趟可讀；既有資料不足報告顯示待校準、沒有分數與 AI 建議。未變更使用者密碼或機車設定。
+- 正式搜尋「玉山銀行 北高雄」找到北高雄分行，手選公開道路起點並確認，得到最快 0.65 km／2.2 分、安全優先 0.63 km／2.7 分、平衡 0.63 km／2.7 分的三條不同候選；CO₂e 估算可讀，切換平衡後開始按鈕正確更新。601px 可視寬度無水平溢出。沒有將此次公共地標規劃當成實車導航或合法路網驗收。
+
+後續版本紀錄提交只修改 Markdown，會觸發公開程式內容相同的正式部署；最新部署／CI 可從 [GitHub Actions](https://github.com/Apoke0524/accident-api/actions?query=branch%3Amain)核對。金鑰與 Cloudflare 配置沿用前輪，本次不改授權範圍或試行期限。

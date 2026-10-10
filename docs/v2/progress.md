@@ -102,3 +102,7 @@ Email 註冊後自動嘗試寄驗證信，既有密碼帳號可重新寄送與�
 前端 **159 項**、Worker **38 項**、TypeScript／建置通過；真實 Better Auth 加隔離資料庫驗證註冊、驗證、重設、到期、撤銷登入、寄件故障復原與限額，原生 Worker 驗證 Gmail OAuth／送信適配。公開站 config、資料／版本檢查通過，既有 Google 帳號讀取正確區分登入類型。沒有修改真實使用者密碼；公開寄信送達證據為專用信箱自寄測試，完整驗證／重設流程證據來自隔離測試。
 
 Cloudflare 試行部署版本 `17ec8fb0-6c5d-4cae-9948-70fa0baa1343`，來源標記 `v2-account-mail-2026-10-10`；未新增資料表遷移。回復可設 `AUTH_MAIL_ENABLED=0` 再部署；必要時回復前版 `24b0f89f-41d5-4dff-9737-c77686be1e78`。本輪推送 `codex/v2-feasibility`，遠端 CI 以該提交的 GitHub Actions 結果為準；main／Vercel 仍為 V1。
+
+## V2 合併 main 與 Vercel 正式發布
+
+2026-10-10 使用者明確授權正式發布，以上「main／Vercel 仍為 V1」為當時紀錄。[PR #7](https://github.com/Apoke0524/accident-api/pull/7)已合併 `fd04e6b`；來源 push／PR 與 main CI 通過。Vercel Production／Ready `74ZzdMKGdTPxVhw4Yy5bi9JMxBMx` 指向 https://accident-api.vercel.app/，37 個公開檔案／6 筆原通報／5,238 筆歷史快照核對通過；只發布公開 allowlist 建置目錄。正式 Google 返回、私人紀錄／資料不足報告、TomTom 銀行搜尋、手選起點與三種不同候選路線／平衡切換親自驗證通過。部署不代表真機校準完成；AI 與完整分數門檻、Gmail 試行期限照原設定保留。完整版本與回復證據见 [正式發布紀錄](../releases/2026-10-10-v2-main-vercel/README.md)。
