@@ -21,6 +21,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const pickerCoords = document.getElementById('pickerCoords');
     const dragFeedback = document.getElementById('dragFeedback');
 
+    // Mobile keyboards can shrink/pan only the visual viewport. Keep the entire
+    // report dialog, including its action row, inside that visible rectangle.
+    function fitReportViewport() {
+        const viewport = window.visualViewport;
+        if (reportModal.style.display === 'none' || !viewport || !Number.isFinite(viewport.height) || viewport.height <= 0) return;
+        reportModal.style.setProperty('--report-viewport-height', viewport.height + 'px');
+        reportModal.style.setProperty('--report-viewport-top', Math.max(0, viewport.offsetTop || 0) + 'px');
+    }
+    window.visualViewport?.addEventListener('resize', fitReportViewport);
+    window.visualViewport?.addEventListener('scroll', fitReportViewport);
+
     // reset() does not fire select/radio change events. Reset dependent validation too.
     reportForm.addEventListener('reset', () => {
         window.ReportTransport.reset();
@@ -105,6 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
     reportBtn.addEventListener("click", () => {
         reportModal.style.display = "flex";
         reportBtn.style.display = "none";
+        fitReportViewport();
+        reportForm.querySelector('.report-scroll')?.scrollTo(0, 0);
     });
 
     closeModalBtn.addEventListener("click", () => {

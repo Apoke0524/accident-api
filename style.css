@@ -1105,6 +1105,8 @@ dialog.map-dialog,#map-legend { --dialog-surface:#fff; --dialog-text:#273d57; --
 .profile-person { display:flex; align-items:center; gap:12px; flex:1; min-width:0; }
 .profile-identity { min-width:0; }.profile-identity #accountName { font-size:17px; font-weight:750; }
 #accountDialog .account-close,#securityDialog .account-close { display:block; margin:-12px -12px -6px auto; width:36px; height:36px; font-size:24px; }
+#accountDialog .account-close { margin-bottom:14px; }
+#accountDialog .profile-header { margin-top:0; }
 .profile-avatar { position:relative; flex:none; width:60px; height:60px; padding:0; display:grid; place-items:center; border:0; border-radius:50%; background:#e6edf4; color:#273d57; font:700 24px system-ui; cursor:pointer; }
 .profile-avatar img,#accountAvatar img { position:absolute; inset:0; width:100%; height:100%; border-radius:50%; object-fit:cover; }
 #accountAvatar { position:relative; }
@@ -1383,6 +1385,47 @@ dialog#status:not([open]) { display:none; }
  #searchResults button:hover { background:var(--night-soft); }
  #searchResults small,#searchResults p { color:var(--night-muted); }
  #searchResults a { color:#9bc5ec; }
+}
+
+/* A floating report dialog with a scrollable body and an always-visible footer. */
+#reportModal {
+ --report-surface:#fff; --report-text:#273d57; --report-muted:#617382; --report-border:#d8e1e7; --report-field:#fff; --report-soft:#f1f5f8; --report-selected:#fff1f2; --report-selected-text:#a72532; --report-selected-border:#bd3a45; --report-eyebrow:#a9424a;
+ top:var(--report-viewport-top,0px); height:var(--report-viewport-height,100dvh); width:100%; box-sizing:border-box; padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom)); color:var(--report-text); color-scheme:only light;
+}
+#reportModal .modern-modal-content { display:flex; flex-direction:column; width:min(500px,100%); max-width:none; height:min(760px,100%); max-height:100%; min-height:0; padding:0; margin:0; overflow:hidden; background:var(--report-surface); color:var(--report-text); border:1px solid var(--report-border); color-scheme:inherit; }
+#reportModal .report-dialog-header { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:start; gap:10px 12px; flex:none; padding:20px 20px 14px; }
+#reportModal .top-right-close-btn { position:static; width:44px; height:44px; background:var(--report-soft); color:var(--report-muted); }
+#reportModal .form-title,#reportModal .form-section-title,#reportModal .section-label { color:var(--report-text); }
+#reportModal .form-eyebrow { color:var(--report-eyebrow); }
+#reportModal .form-subtitle { grid-column:1/-1; margin:0; color:var(--report-muted); font-size:12px; }
+#reportModal .form-section-title>span { background:var(--report-soft); color:var(--report-muted); }
+#reportModal .form-section-title small,#reportModal .field-hint { color:var(--report-muted); }
+#reportForm { display:flex; flex-direction:column; flex:1; min-height:0; margin:0; overflow:hidden; }
+#reportModal .report-scroll { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 20px 20px; scroll-padding-block:16px; scrollbar-width:none; }
+#reportModal .report-scroll::-webkit-scrollbar { display:none; }
+#reportModal .radio-label { background:var(--report-field); color:var(--report-text); border-color:var(--report-border); }
+#reportModal .radio-label:hover { background:var(--report-soft); }
+#reportModal .radio-label:has(input:checked) { background:var(--report-selected); color:var(--report-selected-text); border-color:var(--report-selected-border); }
+#reportModal .radio-label input { accent-color:var(--report-selected-border); }
+#reportModal .modern-input { background:var(--report-field); color:var(--report-text); border-color:var(--report-border); color-scheme:inherit; }
+#reportModal .modern-input::placeholder { color:var(--report-muted); opacity:1; }
+#reportModal .modern-input:focus { border-color:var(--report-selected-border); }
+#reportModal .file-input::file-selector-button { background:var(--report-soft); color:var(--report-text); border-color:var(--report-border); }
+#reportModal .modal-buttons { position:static; flex:none; flex-direction:row; bottom:auto; z-index:1; margin:0; padding:14px 20px; gap:10px; border-top:1px solid var(--report-border); background:var(--report-surface); }
+#reportModal .modal-buttons button { min-height:44px; padding:12px 8px; }
+#reportModal .modern-btn-cancel { background:var(--report-soft); color:var(--report-text); }
+#reportModal #mapPickerModal { top:var(--report-viewport-top,0px); height:var(--report-viewport-height,100dvh); box-sizing:border-box; padding:12px; }
+#reportModal .picker-modal-content { max-height:100%; background:var(--report-surface); color:var(--report-text); }
+#reportModal .picker-map-container { flex-shrink:1; min-height:80px; }
+#reportModal .picker-modal-header,#reportModal .picker-modal-footer { background:var(--report-soft); color:var(--report-text); flex:none; }
+#reportModal .picker-coords-text,#reportModal .picker-cancel-btn { color:var(--report-muted); }
+#reportModal .picker-confirm-btn,#reportModal .picker-cancel-btn { min-height:44px; }
+@media(max-width:768px) {
+ #reportModal { padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); }
+ #reportModal .modern-input { font-size:16px; }
+}
+@media(prefers-color-scheme:dark) {
+ #reportModal { --report-surface:#1e2934; --report-text:#edf3f8; --report-muted:#b0c1ce; --report-border:#415567; --report-field:#263645; --report-soft:#34485b; --report-selected:#452c38; --report-selected-text:#ffd0d4; --report-selected-border:#d77784; --report-eyebrow:#ffadb4; color-scheme:dark; }
 }
 
 /* Rider consent/history use the same floating, themed dialog surfaces. */
