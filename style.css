@@ -1473,3 +1473,6 @@ dialog#status:not([open]) { display:none; }
 #securityMessage:empty{display:none}
 .security-dialog .auth-primary{margin-top:16px}
 .route-choice .route-carbon{color:var(--text-muted,#56738a);margin-top:4px}
+/* Public information stays accessible before login without loading account data. */
+.auth-policy-links { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:16px; font-size:13px; }
+.auth-policy-links a { color:inherit; text-underline-offset:3px; }
