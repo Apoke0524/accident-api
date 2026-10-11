@@ -1,5 +1,6 @@
 import {HttpError,type Database} from './index';
 import {consumeLimit} from './auth';
+import {Buffer} from 'node:buffer';
 
 export interface AuthMailEnv { AUTH_MAIL_ENABLED?:string; AUTH_MAIL_AUTHORIZED_UNTIL?:string; GMAIL_CLIENT_ID?:string; GMAIL_CLIENT_SECRET?:string; GMAIL_REFRESH_TOKEN?:string }
 export const mailSender='accidentapi.notify@gmail.com';
@@ -18,7 +19,8 @@ export async function tokenIdentifier(token:string){
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
     return 'email-confirm:'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
 }
-function encoded(text:string){return btoa(String.fromCharCode(...new TextEncoder().encode(text)));}
+function binaryBase64(value:Uint8Array){return Buffer.from(value.buffer,value.byteOffset,value.byteLength).toString('base64');}
+function encoded(text:string){return binaryBase64(new TextEncoder().encode(text));}
 export function mailContent(to:string,kind:'verify'|'reset'|'signup-code',url:string){
     if(to.length>254||! /^[^\s<>\r\n@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to))throw new HttpError(400,'invalid_email');
     if(kind==='signup-code'&&!/^[0-9]{6}$/.test(url))throw new HttpError(400,'invalid_signup_code');
@@ -31,6 +33,18 @@ export function mailContent(to:string,kind:'verify'|'reset'|'signup-code',url:st
 export async function sendAuthMail(env:AuthMailEnv,store:Database,to:string,kind:'verify'|'reset'|'signup-code',url:string,send:typeof fetch=fetch){
     if(!authMailEnabled(env))throw new HttpError(503,'auth_mail_not_configured');
     const raw=mailContent(to,kind,url);
+    await sendGmail(env,store,raw,send);
+}
+export async function sendReportMail(env:AuthMailEnv,store:Database,to:string,pdf:Uint8Array,send:typeof fetch=fetch){
+    mailContent(to,'verify','');
+    if(pdf.length>8*1024*1024||new TextDecoder().decode(pdf.subarray(0,8))!=='%PDF-1.7')throw new HttpError(400,'invalid_report_pdf');
+    const boundary='report-'+crypto.randomUUID();
+    const body='附件是你在 App 中要求寄送的私人騎乘報告，包含事件位置，不附完整 GPS 軌跡。AI 建議可能有誤，僅供騎乘後參考。若未收到附件，仍可回到 App 下載。';
+    const mime=`From: ${mailSender}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${encoded('你的騎乘報告 · 高雄機車安全預警')}?=\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${boundary}"\r\n\r\n--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encoded(body).match(/.{1,76}/g)!.join('\r\n')}\r\n--${boundary}\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename="riding-report.pdf"\r\nContent-Transfer-Encoding: base64\r\n\r\n${binaryBase64(pdf).match(/.{1,76}/g)!.join('\r\n')}\r\n--${boundary}--\r\n`;
+    await sendGmail(env,store,encoded(mime).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),send);
+}
+async function sendGmail(env:AuthMailEnv,store:Database,raw:string,send:typeof fetch){
+    if(!authMailEnabled(env))throw new HttpError(503,'auth_mail_not_configured');
     const budget=authMailBudget();
     if(!(await consumeLimit(store,budget.key,budget.rule)).allowed)throw new HttpError(429,'auth_mail_quota');
     try{

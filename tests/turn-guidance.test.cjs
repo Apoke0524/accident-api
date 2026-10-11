@@ -1,0 +1,24 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{create,instruction}=require('../JS/turnGuidance');
+const coords=[[120.3,22.64],[120.301,22.64],[120.302,22.64],[120.302,22.641],[120.302,22.642]];
+const step=(type,modifier,shapeIndex,road='建國路')=>({type,modifier,shapeIndex,road,distance:100,duration:12});
+const route={coordinates:coords,distance:420,duration:60,directionsAvailable:true,steps:[step('depart','',0),step('turn','left',2),step('arrive','',4)]};
+const pos=(lng,lat,t,speed=8,accuracy=5)=>({timestamp:t,coords:{longitude:lng,latitude:lat,speed,accuracy}});
+test('Chinese instructions cover turns, forks, ramps, roundabouts and unknown metadata without inventing lanes',()=>{
+ assert.match(instruction(step('turn','left',1)),/左轉.*建國路/);assert.match(instruction(step('turn','right',1)),/右轉/);assert.match(instruction({...step('roundabout','',1),exit:3}),/第 3 個出口/);assert.match(instruction(step('fork','slight right',1)),/靠右/);assert.match(instruction(step('off ramp','right',1)),/離開匝道/);assert.match(instruction(step('unknown','',1)),/依道路指示/);
+});
+test('advance and junction prompts occur once; stopped GPS drift, stale and inaccurate fixes cannot announce turns',()=>{
+ const e=create(route),now=Date.now();let r=e.update(pos(120.3,22.64,now),now);assert.equal(r.index,1);assert.equal(r.speech,null);
+ r=e.update(pos(120.3011,22.64,now+6000,20),now+6000);assert.match(r.speech.text,/前方.*左轉/);
+ r=e.update(pos(120.3013,22.64,now+9000),now+9000);assert.equal(r.speech,null);
+ r=e.update(pos(120.30185,22.64,now+15000),now+15000);assert.match(r.speech.text,/現在.*左轉/);
+ assert.equal(e.update(pos(120.3019,22.64,now+16000,0),now+16000).speech,null);
+ assert.equal(e.update(pos(120.302,22.64002,now+17000,8,80),now+17000).reliable,false);
+ assert.equal(e.update(pos(120.302,22.64004,now+18000),now+25000).reliable,false);
+ assert.equal(e.health(now+30000).reliable,false);assert.equal(e.canArrive(),false);
+});
+test('progress follows the selected path and does not snap to a future self crossing or destination',()=>{
+ const e=create({...route,coordinates:[[120.3,22.64],[120.301,22.64],[120.301,22.641],[120.3,22.641],[120.3,22.64]],steps:[step('depart','',0),step('turn','left',1),step('turn','left',2),step('turn','left',3),step('arrive','',4)]}),now=Date.now();
+ assert.equal(e.update(pos(120.3,22.64,now),now).index,1);assert.equal(e.canArrive(),false);
+ assert.equal(e.update(pos(120.31,22.64,now+1000),now+1000).offRoute,true);
+ assert.equal(create({...route,directionsAvailable:false}).update(null).available,false);
+});

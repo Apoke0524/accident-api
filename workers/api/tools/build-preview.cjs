@@ -5,7 +5,7 @@ const output=path.resolve(__dirname,'../public-preview');
 if(path.dirname(output)!==path.resolve(__dirname,'..')||path.basename(output)!=='public-preview')throw Error('Unexpected preview output path');
 fs.rmSync(output,{recursive:true,force:true});
 fs.mkdirSync(output,{recursive:true});
-for(const name of ['style.css','JS','data','assets/motorcycles','alert/audio','alert.png','my-moto.png']) {
+for(const name of ['style.css','JS','data','assets/motorcycles','assets/report-fonts','alert/audio','alert.png','my-moto.png']) {
     const source=path.join(root,name);
     if(fs.existsSync(source))fs.cpSync(source,path.join(output,name),{recursive:true});
 }

@@ -16,10 +16,10 @@ function createServer(options={}){return http.createServer(async(req,res)=>{
  const localOrigin='http://'+req.headers.host;
  const allowedHost=/^(127\.0\.0\.1|localhost):\d+$/.test(req.headers.host||'');
  if(!allowedHost){json(403,{error:'invalid_host'});return;}
- if(options.rides&&(url.pathname==='/api/rides'||url.pathname.startsWith('/api/rides/')||url.pathname==='/api/profile')){
+ if(options.rides&&(url.pathname==='/api/rides'||url.pathname.startsWith('/api/rides/')||url.pathname==='/api/profile'||url.pathname==='/api/account/security')){
   try{const body=req.method==='POST'?await read(192*1024):undefined;
    const request=new Request(localOrigin+req.url,{method:req.method,headers:{...(req.headers.origin?{Origin:req.headers.origin}:{}),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
-   const response=await options.rides(request);json(response.status,await response.json());
+   const response=await options.rides(request);if(response.headers.get('Content-Type')==='application/pdf'){res.writeHead(response.status,{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="riding-report.pdf"','Cache-Control':'no-store'});res.end(Buffer.from(await response.arrayBuffer()));}else json(response.status,await response.json());
   }catch(error){json(error.status||503,{error:error.code||'local_ride_unavailable'});}return;
  }
  if(options.live&&req.method==='POST'&&req.headers.origin!==localOrigin){json(403,{error:'invalid_origin'});return;}
@@ -38,6 +38,7 @@ function createServer(options={}){return http.createServer(async(req,res)=>{
   // Refuse arbitrary locations: this UI preview only reproduces a public fixture.
   if(![input.origin?.lat,input.origin?.lng,input.destination?.lat,input.destination?.lng].every(Number.isFinite)||Math.abs(input.origin.lat-22.639)>.00001||Math.abs(input.origin.lng-120.3028)>.00001||Math.abs(input.destination.lat-22.6512)>.00001||Math.abs(input.destination.lng-120.3494)>.00001){json(422,{error:'outside_fixture'});return;}
   const candidates=item.candidates.filter(row=>row.id.startsWith(input.excluded.length?'avoid-':'baseline-')).slice(0,3).map(row=>({...row}));
+  if(options.routeFixture){json(200,await options.routeFixture(input));return;}
   if(url.searchParams.get('scenario')==='cap'&&input.excluded.length)for(const row of candidates)row.duration=item.selection.fastest.duration*1.7;
   json(200,{candidates});return;
  }

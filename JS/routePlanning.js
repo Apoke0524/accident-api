@@ -5,7 +5,9 @@
         return data.candidates.map((r,i)=>{
             if(!r||!Number.isFinite(r.duration)||r.duration<=0||!Number.isFinite(r.distance)||r.distance<=0||!Array.isArray(r.coordinates)||r.coordinates.length<2||r.coordinates.length>20000||
                 r.coordinates.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)||Math.abs(p[0])>180||Math.abs(p[1])>90))throw Error('路線資料不完整，請重試。');
-            return {id:prefix+i,duration:r.duration,distance:r.distance,coordinates:r.coordinates};
+            const steps=Array.isArray(r.steps)?r.steps:[];
+            if(steps.length>1000||steps.some((s,j)=>!s||!Number.isInteger(s.shapeIndex)||s.shapeIndex<0||s.shapeIndex>=r.coordinates.length||j>0&&s.shapeIndex<steps[j-1].shapeIndex||typeof s.type!=='string'||s.type.length>40||typeof s.modifier!=='string'||s.modifier.length>30||typeof s.road!=='string'||s.road.length>200||/[\u0000-\u001f<>]/.test(s.road)||!Number.isFinite(s.distance)||s.distance<0||!Number.isFinite(s.duration)||s.duration<0))throw Error('路口指令不完整，請重試。');
+            return {id:prefix+i,duration:r.duration,distance:r.distance,coordinates:r.coordinates,steps,directionsAvailable:r.directionsAvailable===true&&steps.length>=2&&steps[0].type==='depart'&&steps.at(-1).type==='arrive'};
         });
     }
     function wait(signal,ms=1100) {
