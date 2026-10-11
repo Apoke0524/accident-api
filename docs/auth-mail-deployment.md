@@ -5,7 +5,7 @@
 ## 使用流程
 
 - Email／密碼新註冊先寄出 6 位驗證碼，在原註冊畫面輸入正確才建立帳號與登入。送信時不建立使用者、不保存密碼；寄件故障或寄信未配置時不會繞過驗證。新註冊不需要開啟 Email 連結或進入個人檔案驗證。
-- 驗證碼 10 分鐘有效、最多嘗試 5 次、只可使用一次，綁定收件 Email；重送後舊碼失效。重新寄送等待至少 60 秒，每個 Email 每小時最多 5 次、來源 IP 每小時最多 10 次；共用每日寄信限額仍適用。
+- 驗證碼 10 分鐘有效、最多嘗試 5 次、只可使用一次，綁定收件 Email；重送後舊碼失效。重新寄送等待至少 60 秒，每個 Email 每小時最多 5 次、來源 IP 每小時最多 10 次；共用每月寄信限額仍適用。
 - 既有未驗證密碼帳號保留驗證連結：30 分鐘有效，只能確認一次，開啟後須按「確認 Email」，避免郵件掃描程式消耗連結；確認不會自動登入。
 - 忘記密碼填寫註冊 Email，或在帳號設定要求重設。對不存在、Google-only 帳號或暫時寄送失敗均回相同條件式說明，避免洩漏帳號是否存在。
 - 重設連結 15 分鐘有效，只能使用一次，新密碼與註冊密碼均為 8–128 字元；成功後撤銷所有舊 Session。Google-only 帳號不會收到重設信或因此新增密碼。
@@ -19,9 +19,11 @@ Cloudflare `accident-api-pilot` 使用三個加密 Secret：`GMAIL_CLIENT_ID`、
 
 2026-10-10：專用 `accident-api-mail` Google Cloud 專案與 Gmail API 已建立，帳號持有人完成 gmail.send 授權，並確認收到寄給專用信箱自己的測試信。三項憑證已由只存記憶體的本機設定工具透過 stdin 保存到指定 Cloudflare Secret，沒有憑證檔案或 Git 提交。設定完成後不需再次填寫 Client ID／Secret。
 
-Google Audience 目前仍為 **Testing**，不是已驗證的長期寄信服務。控制台的「發布應用程式」要求先完成品牌設定；正式品牌需要自有已驗證網域、公開首頁與隱私／條款等資料，這部分仍待安排。[Google 品牌要求](https://support.google.com/cloud/answer/15549049?hl=en)。本輪不冒充 Production 已完成。
+2026-10-11：服務介紹、隱私政策與服務條款已發布到 Vercel 正式站；專用寄件帳號已透過 Search Console 的 HTML 檔案驗證 `https://accident-api.vercel.app/` 擁有權，Google 已保存公開頁連結及授權網域。Audience 已切換為 **Production（實際運作中）**。這與 Google 的品牌／敏感權限審查通過是不同狀態：控制台仍顯示資料存取未驗證，重新授權仍可能顯示未驗證警告。只有專用寄件帳號授權 Gmail，一般使用者無須授權信箱；100 位 OAuth 授權使用者限制不是收件人數限制。[Google 品牌要求](https://support.google.com/cloud/answer/15549049?hl=en)、[Audience 與授權限制](https://support.google.com/cloud/answer/15549945)。
 
-試行配置 `AUTH_MAIL_AUTHORIZED_UNTIL=2026-10-17T12:00:00Z`，即台灣時間 **10 月 17 日 20:00**，比七天授權到期略早停止對外提供寄信入口。到期或無效日期時公開 config 回關閉、端點回 503；既有登入繼續可用。重新授權後需同步更新期限；完成 Production 並重新取得適當授權後才可移除此試行期限。沒有安排自動付費或自動重新授權。
+公開頁為 `/about.html`、`/privacy.html`、`/terms.html`；建置只複製明確的公開檔案清單，不發布內部文件、設定或使用者資料。網站擁有權驗證檔需保留。既有 Client Secret 在 Google 控制台不可再次讀取，新用戶端由帳號持有人親自建立，僅在本機記憶體中交給授權工具，不下載憑證檔案。帳號持有人已親自完成未驗證警告與新的 `gmail.send` 授權；Production refresh token 實際交換成功，Google 接受送到專用寄件信箱的測試信，三項憑證已存入指定 Cloudflare Secret。已在該信箱收件匣打開並確認 2026-10-11 12:10（台灣時間）的自寄測試信；此證據不保證其他收件網域或日後每封郵件都能送達。
+
+原 Testing 試行配置 `AUTH_MAIL_AUTHORIZED_UNTIL=2026-10-17T12:00:00Z`，即台灣時間 **10 月 17 日 20:00**。2026-10-11 已完成 Production 與新的授權、自寄 API 測試，故移除部署中的此試行期限；可選截止保護仍保留於程式與測試，日後若指定過期或無效日期，公開 config 回關閉、端點回 503。沒有安排自動付費或自動重新授權。
 
 不連結 Google Cloud 帳單、不開啟付費試用。Google OAuth 的 Testing 狀態會讓含 Gmail scope 的 refresh token 在 7 天後到期，因此需要核對 Audience 發布狀態；Production 也不代表永不到期，撤回授權、帳號安全事件或 Google 政策可能要求重新授權。[Google OAuth token 到期條件](https://developers.google.com/identity/protocols/oauth2)。若 Google 顯示未驗證應用程式警告，由帳號持有人親自確認授權；不自動繞過警告。
 
@@ -29,7 +31,9 @@ Google Audience 目前仍為 **Testing**，不是已驗證的長期寄信服務�
 
 寄信固定使用 Google token 與 Gmail API 端點，不跟隨重新導向；不記錄憑證、郵件本文或 provider response。Refresh token 只在後端記憶體與指定 Secret，不放 GitHub、原始碼、前端、README 或日誌。
 
-全專案最多 50 次寄信嘗試／UTC 日，失敗仍消耗額度；這是 App 自設上限，不保證 Gmail 收件或平台可用性。寄送／重設請求另受來源 IP 與收件目標限制，DB 只存雜湊 bucket。新增註冊仍有既有註冊限流。
+全專案每個台灣時間（UTC+8）曆月最多 **1,500 次寄信嘗試**，取消原每日 50 次限制。驗證碼、重送、既有 Email 驗證與密碼重設共用額度；失敗仍消耗額度，下月 1 日 00:00 重設，不結轉。這是 App 自設上限，不保證 Gmail 收件或平台可用性。寄送／重設請求另受來源 IP 與收件目標限制，DB 只存雜湊 bucket。新增註冊仍有既有註冊限流。
+
+月份長短不影響 1,500 次上限。每月使用不同 bucket，以 PostgreSQL 原子計數避免併發超額；固定 32 天的計數視窗確保當月不會提早重設。個人 Gmail 官方說明超過每日 500 封可能觸發封鎖，取消 App 每日限制不會取消 Google 自身的限制，也不保證新帳號或所有收件端的送達率；沒有啟用付費。[Gmail 寄信限制](https://support.google.com/mail/answer/22839?hl=en)。
 
 註冊驗證碼存 HMAC-SHA256，使用伺服器 Secret 與隨機 challenge，DB 不存原碼、原 challenge 或待驗證的密碼。通過驗證後原子刪除 challenge 才呼叫 Better Auth 建立已驗證帳號；併發重複提交僅一次成功，客戶端不能以 `emailVerified` 偽造驗證。沿用既有驗證／限流資料表，不新增資料表遷移。
 
@@ -40,6 +44,8 @@ Google Audience 目前仍為 **Testing**，不是已驗證的長期寄信服務�
 ## 驗證方式
 
 隔離 PostgreSQL 與 mock Gmail 測試包含註冊前寄碼／驗證後建帳、寄信故障不建帳、錯誤 Email、過期、重送失效、併發與重放、嘗試上限、8 位密碼，以及既有一次性驗證／重設、撤銷舊登入、未知／Google-only 帳號與濫用限額；Worker 原生 runtime 驗證 OAuth refresh 與 Gmail request，以及禁止跟隨重新導向。`auth-review-server.ts --mail-review` 只使用記憶體中的測試信箱，沒有寄出真實郵件。
+
+月限額測試涵蓋台灣時間跨月、跨年、閏年二月、31 天內不重設、舊每日額度不影響寄送、各郵件類型共用計數、失敗消耗及最後一筆額度的併發競爭。
 
 真實驗收以專用寄件信箱為收件人測試，避免修改真實使用者密碼。若 Gmail 授權到期，可重新設定三個 Secret；停用寄信以 `AUTH_MAIL_ENABLED=0` 再部署，不需要刪除使用者帳號。
 
