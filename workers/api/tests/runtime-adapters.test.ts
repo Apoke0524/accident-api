@@ -41,12 +41,17 @@ test('native Worker runtime supports provider requests and never follows credent
   if(url.hostname==='gmail.googleapis.com')return Response.json({id:'fixture-only'});
   throw Error('Unexpected fixture provider');
  }}));
- try{
-  for(const path of ['/places','/route','/coach','/mail','/report-mail'])assert.equal((await mf.dispatchFetch('https://app.fixture.test'+path)).status,200,path);
+ let timer:ReturnType<typeof setTimeout>|undefined,stage='startup';
+ // Miniflare unrefs its service sockets. Keep a bounded, referenced watchdog
+ // while waiting for native requests, so Linux cannot exit mid-response.
+ const watchdog=new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('Native Worker timed out at '+stage)),20000);});
+ try{await Promise.race([(async()=>{
+  for(const path of ['/places','/route','/coach','/mail','/report-mail']){stage=path;assert.equal((await mf.dispatchFetch('https://app.fixture.test'+path)).status,200,path);}
+  stage='/pdf';
   const pdf=await mf.dispatchFetch('https://app.fixture.test/pdf');assert.equal(pdf.status,200);const bytes=new Uint8Array(await pdf.arrayBuffer());assert.ok(bytes.length<500000);assert.equal(new TextDecoder().decode(bytes.subarray(0,8)),'%PDF-1.7');
   assert.equal(calls,11);
   redirect=true;
-  for(const path of ['/places','/route','/coach','/mail'])assert.equal((await mf.dispatchFetch('https://app.fixture.test'+path)).status,503,path);
+  for(const path of ['/places','/route','/coach','/mail']){stage='redirect '+path;assert.equal((await mf.dispatchFetch('https://app.fixture.test'+path)).status,503,path);}
   assert.equal(calls,15,'each redirect must stop after its first response');
- }finally{await mf.dispose();}
+ })(),watchdog]);}finally{clearTimeout(timer);await mf.dispose();}
 });
