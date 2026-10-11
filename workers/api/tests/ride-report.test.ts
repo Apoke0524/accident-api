@@ -3,11 +3,40 @@ import {analyseRide,analysisConfig} from '../src/rideAnalysis';import {coachInpu
 import {prepareDatabase,fixtureAuth,writeHeaders} from './fixtures';import {createApp,type Database,type Env} from '../src/index';
 import {createRideCoach,readRideReport} from '../src/rideReport';
 const id='f4138cc1-8104-4f7d-911b-3c02bb642779';
-function fixture(){const start=Date.now()-61000,gps:number[][]=[],motion:number[][]=[];for(let s=0;s<=60;s++)gps.push([start+s*1000,22.64+s*.00006,120.3,5,8,0,s===0?1:0]);for(let ms=0;ms<=60000;ms+=40)motion.push([start+ms,0,0,0,0,0,0]);return {start,end:start+60000,chunks:[{gps,motion,gaps:[]}]};}
-test('server analysis gates uncalibrated data and corrupted timing rather than trusting client scores',()=>{
- const f=fixture(),a=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(a.scoreReady,false);assert.equal(a.score,null);assert.ok(a.reasons.includes('calibration_pending'));assert.equal(a.counts.braking,null);assert.ok(a.distanceKm>.3);
+function fixture(){const start=Math.floor(Date.now()/1000)*1000-61000+123,gps:number[][]=[],motion:number[][]=[];for(let s=0;s<=60;s++)gps.push([start+s*1000,22.64+s*.00006,120.3,5,8,0,s===0?1:0]);for(let ms=0;ms<=60000;ms+=40)motion.push([start+ms,0,0,0,0,0,0]);return {start,end:start+60000,chunks:[{gps,motion,gaps:[]}]};}
+test('prototype analysis is explicitly experimental; disabled collection and corrupted timing never score',()=>{
+ const f=fixture(),a=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(a.scoreReady,true);assert.equal(a.scoringStatus,'experimental');assert.deepEqual(a.counts,{braking:0,cornering:0});assert.ok(a.distanceKm>.3);
+ const disabled=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,experimental:false});assert.equal(disabled.score,null);assert.ok(disabled.reasons.includes('calibration_pending'));assert.equal(disabled.counts.braking,null);
  const verified=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true});assert.equal(verified.score,100);assert.deepEqual(verified.counts,{braking:0,cornering:0});
  f.chunks[0].gps[15][0]=f.chunks[0].gps[14][0];assert.ok(analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true}).reasons.includes('non_monotonic_samples'));
+});
+test('partial experimental reports retain disconnected GPS overviews and actual recording diagnostics',()=>{
+ const f=fixture();f.chunks[0].gps.splice(20,8);f.chunks[0].gps[20][6]=1;
+ const a=analyseRide(f.chunks,f.start,f.end,'granted');
+ assert.equal(a.scoreReady,true);assert.equal(a.scoringStatus,'experimental');assert.equal(a.counts.braking,0);assert.ok(a.reasons.includes('gps_gap'));assert.ok(a.coveragePercent!<100);
+ assert.equal(a.recording!.permission,'granted');assert.equal(a.recording!.maxGpsGapMs,9000);assert.equal(a.recording!.knownSpeedPercent,100);
+ assert.ok(a.recording!.motionHz>=25);assert.equal(a.track!.length,2);
+ assert.deepEqual(a.track![0].at(-1),f.chunks[0].gps[19].slice(1,3));assert.deepEqual(a.track![1][0],f.chunks[0].gps[20].slice(1,3));
+ const large=Array.from({length:12000},(_,i)=>[f.start+i*1000,22+i*.000001,120,5,NaN,0,i%2]);
+ const limited=analyseRide([{gps:large,motion:[],gaps:[]}],f.start,f.start+12000000,'gps_only');
+ assert.ok(limited.track!.flat().length<=512);assert.equal(limited.recording!.knownSpeedPercent,0);assert.equal(limited.recording!.permission,'gps_only');
+});
+test('existing reports gain diagnostics without replacing saved advice; overview never persists beyond raw retention',async()=>{
+ const pg=await prepareDatabase();try{
+ const db:Database={query:async(text,values=[]) => (await pg.query(text,values)).rows as Record<string,unknown>[]},f=fixture();
+ await pg.query("INSERT INTO rider_trip(id,user_id,started_at,ended_at,permission,status) VALUES ($1,'test-user',to_timestamp($2/1000.0),to_timestamp($3/1000.0),'granted','complete')",[id,f.start,f.end]);
+ await pg.query('INSERT INTO rider_trip_chunk VALUES ($1,0,$2::jsonb)',[id,JSON.stringify(f.chunks[0])]);
+ const original=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,version:'experimental-1',experimental:false});delete original.track;delete original.recording;
+ const coach={tips:[{text:'已保存的建議。'}]};
+ await pg.query("INSERT INTO rider_trip_report(trip_id,analysis,coach,coach_status) VALUES($1,$2::jsonb,$3::jsonb,'ready')",[id,JSON.stringify(original),JSON.stringify(coach)]);
+ const report=await readRideReport(db,id,'test-user');assert.equal((report.analysis as any).recording.permission,'granted');assert.ok((report.analysis as any).track.flat().length>0);assert.deepEqual(report.coach,coach);
+ const stored=((await pg.query('SELECT analysis FROM rider_trip_report WHERE trip_id=$1',[id])).rows[0] as {analysis:any}).analysis;
+ assert.equal(stored.track,undefined);assert.equal(stored.score,100);assert.equal(stored.scoringStatus,'experimental');assert.deepEqual(stored.events,[]);
+ assert.ok(((await readRideReport(db,id,'test-user')).analysis as any).track.flat().length>0);
+ await pg.exec("UPDATE rider_trip SET expires_at=now()-interval '1 second'");
+ const expired=await readRideReport(db,id,'test-user');assert.deepEqual((expired.analysis as any).track,[]);assert.deepEqual(expired.coach,coach);
+ await assert.rejects(()=>readRideReport(db,id,'other'),/not_found/);
+ }finally{await pg.close();}
 });
 test('experimental scoring requires corroboration and sustained movement, never counts stopped phone rotation',()=>{
  const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=50;}
@@ -17,6 +46,18 @@ test('experimental scoring requires corroboration and sustained movement, never 
  assert.ok(braking.measurements!.decelerationMps2!>=analysisConfig.brakeMps2);assert.ok(braking.measurements!.durationMs>=analysisConfig.holdMs);
  assert.ok(corner.measurements!.rotationDegS!>=analysisConfig.cornerDegS);assert.ok(corner.measurements!.speedKmh>=analysisConfig.minimumSpeedMps*3.6);
  for(const p of f.chunks[0].gps)p[4]=0;assert.equal(analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true}).counts.cornering,0);
+});
+test('gaps and missing speed or motion cannot manufacture events, and insufficient coverage never returns zero counts',()=>{
+ const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=50;}
+ f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=8;f.chunks[0].gps[12][4]=4;
+ const observed=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(observed.scoringStatus,'experimental');assert.deepEqual(observed.counts,{braking:1,cornering:1});
+ f.chunks[0].motion=f.chunks[0].motion.filter(p=>p[0]<f.start+10000||p[0]>f.start+12000);
+ const missing=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(missing.scoreReady,true);assert.equal(missing.counts.braking,0);assert.equal(missing.counts.cornering,0);assert.ok(missing.coveragePercent!<100);
+ f.chunks[0].gps=f.chunks[0].gps.filter(p=>p[0]>f.start+45000);
+ const sparse=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(sparse.scoreReady,false);assert.equal(sparse.counts.braking,null);assert.equal(sparse.events.length,0);
+ const unknown=fixture();for(const p of unknown.chunks[0].gps)p[4]=NaN;assert.equal(analyseRide(unknown.chunks,unknown.start,unknown.end,'granted').scoreReady,false);
+ const rotating=fixture();for(const p of rotating.chunks[0].motion)p[4]=100;for(const p of rotating.chunks[0].gps)p[4]=0;
+ assert.equal(analyseRide(rotating.chunks,rotating.start,rotating.end,'granted').counts.cornering,0);
 });
 test('Gemini request allowlists anonymous aggregates and validates grounded JSON tips, limits and failures',async()=>{
  const f=fixture(),a=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true}),env={GEMINI_ENABLED:'1',GEMINI_API_KEY:'test-only-not-a-credential'};
@@ -38,7 +79,9 @@ test('private report lease deduplicates concurrent Gemini requests, retains repo
  let calls=0,release!:()=>void;const send:typeof fetch=async()=>{calls++;await new Promise<void>(r=>release=r);return new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({tips:[{category:'maintain',text:'持續平順操作。'}]})}]}}]}));};
  const env:Env={RIDES_ENABLED:'1',GEMINI_ENABLED:'1',GEMINI_API_KEY:'test-only-not-a-credential'},app=createApp(()=>db,fixtureAuth,send);
  const call=(who:string,method='GET',body?:unknown)=>app.fetch(new Request('https://worker.test/api/rides/'+id+'/'+who,{method,headers:{...writeHeaders,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env);
- const report=await readRideReport(db,id,'test-user');assert.equal((report.analysis as any).scoreReady,false);
+ const report=await readRideReport(db,id,'test-user');assert.equal((report.analysis as any).scoringStatus,'experimental');
+ // Insufficient stored data still fails closed. A healthy prototype can request tips with consent.
+ const insufficient={...(report.analysis as any),scoreReady:false,score:null};await pg.query('UPDATE rider_trip_report SET analysis=$2::jsonb WHERE trip_id=$1',[id,JSON.stringify(insufficient)]);
  assert.equal((await call('coach','POST',{consent:true})).status,422);assert.equal(calls,0);
  // Only this isolated test row is considered calibrated. Production config remains false.
  const analysed=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true});await pg.query('UPDATE rider_trip_report SET analysis=$2::jsonb WHERE trip_id=$1',[id,JSON.stringify(analysed)]);

@@ -170,7 +170,8 @@ function getAngleDiff(angle1, angle2) {
 
 function voiceHistory(){return window.voiceHistoryPoints?.length?window.voiceHistoryPoints:window.accidentPoints||[];}
 function findCollisionRisk(lat,lng,heading){
- const warningDist=Math.max(currentSpeed*((isRaining?3:2.5)+3.7),60),now=Date.now(),candidates=[];
+ // Add 100 m of lead at road speeds, capped at 300 m; slow travel stays local.
+ const warningDist=Math.min(300,Math.max(currentSpeed*((isRaining?3:2.5)+3.7)+(currentSpeed>=8.33?100:currentSpeed>=1.4?60:0),60)),now=Date.now(),candidates=[];
  const coordinates=window.getActiveRouteCoordinates?.();
  const nearRoute=(p)=>!coordinates||!window.RouteRisk||coordinates.some((q,i)=>i>0&&window.RouteRisk.segmentDistanceM([p.lng,p.lat],coordinates[i-1],q)<=30);
  const consider=(point,key,kind)=>{

@@ -99,11 +99,11 @@
         <button id="rideHistoryClose" type="button" class="dialog-close account-close" aria-label="關閉騎乘紀錄">×</button>
         <p class="dialog-kicker">我的騎乘</p><h2 id="rideHistoryTitle">騎乘紀錄</h2>
         <p id="rideHistoryMessage" role="status"></p><button id="rideRetry" class="ride-secondary" type="button" hidden>重試儲存上一趟</button>
-        <div id="rideHistoryList"></div><p class="profile-privacy">10 天後清除原始軌跡與動作資料，保留行程摘要。尚未校準，不提供騎乘分數。</p>
+        <div id="rideHistoryList"></div><p class="profile-privacy">10 天後清除原始軌跡與動作資料，保留行程摘要。次數與分數為試驗參考，尚未完成實車校準。</p>
     </dialog>
     <section id="turnBanner" hidden aria-label="路口轉向導航"><div class="turn-heading"><strong id="turnDistance"></strong><button id="turnVoice" type="button">語音開啟</button><button id="turnSteps" type="button">步驟</button></div><p id="turnInstruction"></p><small id="turnRemaining"></small></section>
     <dialog id="turnStepsDialog" class="map-dialog ride-dialog" aria-labelledby="turnStepsTitle"><button id="turnStepsClose" class="dialog-close account-close" type="button" aria-label="關閉路線步驟">×</button><h2 id="turnStepsTitle">路線步驟</h2><p class="profile-privacy">路口資料來自道路圖資；請遵守現場號誌與標誌。待轉、車道與臨時管制請以現場為準。轉向語音使用國語。</p><ol id="turnStepsList"></ol></dialog>
-    <dialog id="rideEmailDialog" class="map-dialog ride-dialog" aria-labelledby="rideEmailTitle"><button id="rideEmailClose" class="dialog-close account-close" type="button" aria-label="關閉寄送確認">×</button><p class="dialog-kicker">留一份，慢慢回顧</p><h2 id="rideEmailTitle">寄送你的騎乘報告</h2><p>PDF 將寄到此帳戶的已驗證 Email：</p><strong id="rideEmailRecipient"></strong><p class="profile-privacy">報告包含事件位置與時間，不含完整 GPS 軌跡。寄送會經過 Gmail；請確認你願意以 Email 保存這份私人報告。同一趟行程每 10 分鐘最多寄一次。</p><button id="rideEmailConfirm" class="auth-primary" type="button">確認寄到我的 Email</button><p id="rideEmailMessage" role="status"></p></dialog>
+    <dialog id="rideEmailDialog" class="map-dialog ride-dialog" aria-labelledby="rideEmailTitle"><button id="rideEmailClose" class="dialog-close account-close" type="button" aria-label="關閉寄送確認">×</button><p class="dialog-kicker">留一份，慢慢回顧</p><h2 id="rideEmailTitle">寄送你的騎乘報告</h2><p>PDF 將寄到此帳戶的已驗證 Email：</p><strong id="rideEmailRecipient"></strong><p class="profile-privacy">報告包含行程概略軌跡、事件位置與時間，不含完整 GPS 軌跡。寄送會經過 Gmail；請確認你願意以 Email 保存這份私人報告。同一趟行程每 10 分鐘最多寄一次。</p><button id="rideEmailConfirm" class="auth-primary" type="button">確認寄到我的 Email</button><p id="rideEmailMessage" role="status"></p></dialog>
     <dialog id="rideReportDialog" class="map-dialog ride-dialog" aria-labelledby="rideReportTitle">
         <button id="rideReportClose" class="dialog-close account-close" type="button" aria-label="關閉騎乘報告">×</button>
         <p class="dialog-kicker">每一趟，都多了解自己一點</p><h2 id="rideReportTitle">你的騎乘報告</h2>
@@ -111,7 +111,7 @@
             <div class="ride-report-score"><strong id="rideReportScore">—</strong><span id="rideReportScoreNote"></span></div>
             <div id="rideReportMetrics" class="ride-report-metrics"></div><p id="rideReportQuality" class="profile-privacy"></p>
             <div id="rideReportSubscores" class="ride-report-metrics ride-report-subscores"></div>
-            <p class="profile-privacy">過彎項目只觀察轉向／傾斜動作；彎道速度過快尚未判定。分數與事件門檻須經手機架實測校準。</p>
+            <p class="profile-privacy">過彎項目只觀察轉向／傾斜動作；彎道速度過快尚未判定。試驗次數與參考分數可能漏判／誤判，尚未完成實車校準；僅計有效觀測區間。</p>
             <button id="rideReportMap" class="ride-secondary" type="button">查看軌跡與事件地圖</button>
             <h3>事件明細</h3><div id="rideReportEvents"></div><h3>教練建議</h3><p class="profile-privacy">AI 建議可能有誤，供騎乘後參考；不判定違規或保證安全。</p><ul id="rideReportTips"></ul>
             <label id="rideReportConsentWrap" class="ride-report-consent"><input id="rideReportConsent" type="checkbox">我同意將這趟的匿名行為摘要交給 Gemini 生成建議；免費服務可能使用輸入與回覆改善產品。不傳姓名、Email、時間或完整定位軌跡。</label>

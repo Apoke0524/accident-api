@@ -62,6 +62,15 @@ test('simultaneous hotspot and overspeed both play, with cooldown only after sta
     assert.equal(app.audio.length,1,'reuse the player unlocked by the login gesture');
 });
 
+test('road-speed risk warnings gain 100 m without announcing distant or rear hazards',()=>{
+ const app=setup();app.context.map.distance=()=>190;app.run('currentSpeed=50/3.6');assert.equal(app.run('checkCollisionRisk(22.7,120.3,0)'),false);
+ app.context.map.distance=()=>180;assert.equal(app.run('checkCollisionRisk(22.7,120.3,0)'),true);
+ app.run('currentSpeed=60/3.6');app.context.map.distance=()=>200;assert.equal(app.run('checkCollisionRisk(22.7,120.3,0)'),true);
+ app.context.map.distance=()=>310;assert.equal(app.run('checkCollisionRisk(22.7,120.3,0)'),false);
+ app.context.map.distance=()=>180;assert.equal(app.run('checkCollisionRisk(22.7,120.3,180)'),false);
+ app.run('currentSpeed=0');app.context.map.distance=()=>100;assert.equal(app.run('checkCollisionRisk(22.7,120.3,0)'),false);
+});
+
 test('rejected audio does not consume point cooldown and permits another attempt', async () => {
     const app = setup();
     app.run('currentSpeed=5');

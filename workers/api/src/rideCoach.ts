@@ -8,15 +8,15 @@ function unsupportedClaim(text:string,a:Analysis){
  return /超速|酒駕|違規|疲勞|疲倦|事故機率/.test(text)||!a.counts.braking&&/急煞|急剎|急刹/.test(text)||!a.counts.cornering&&/過彎|轉向|傾角|傾斜/.test(text);
 }
 export function coachInput(a:Analysis){
- if(!a.scoreReady||a.reasons.length||a.score===null)throw new CoachError('coach_data_insufficient');
+ if(!a.scoreReady||a.score===null)throw new CoachError('coach_data_insufficient');
  // Explicit allowlist: no identifier, timestamp, vehicle, coordinates or raw sensor arrays.
  return {durationMinutes:Math.round(a.durationSeconds/60),distanceKm:Math.round(a.distanceKm*10)/10,score:a.score,brakingScore:a.brakingScore,corneringScore:a.corneringScore,
-  braking:{count:a.counts.braking},cornering:{count:a.counts.cornering}};
+  braking:{count:a.counts.braking},cornering:{count:a.counts.cornering},scoringStatus:a.scoringStatus||'experimental',observedSeconds:a.observedSeconds??a.durationSeconds,coveragePercent:a.coveragePercent??100};
 }
 export async function generateCoach(a:Analysis,env:CoachEnv,send:typeof fetch=fetch){
  const input=coachInput(a),model=env.GEMINI_MODEL||'gemini-3.1-flash-lite';
  if(env.GEMINI_ENABLED!=='1'||!env.GEMINI_API_KEY||!supported.has(model))throw new CoachError('coach_not_configured');
- const body=JSON.stringify({store:false,systemInstruction:{parts:[{text:'你是騎乘教練。只依提供的匿名觀測摘要，用繁體中文給 1–3 項簡短建議。分數是固定演算法結果，不改分數、不評估事故機率。只評論已記錄的急煞或轉向／傾斜動作；不能推測路況、超速、疲勞、加速或法律違規。category 只能是 braking、cornering、maintain。braking/cornering 的次數為 0 時不能給該類事件建議；兩者皆 0 時只給 maintain 一項，說明未觀測到事件不等於安全保證。每項一句話，不輸出網址或 Markdown。'}]},contents:[{role:'user',parts:[{text:JSON.stringify(input)}]}],generationConfig:{temperature:.2,maxOutputTokens:512,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{tips:{type:'ARRAY',minItems:1,maxItems:3,items:{type:'OBJECT',properties:{category:{type:'STRING',enum:['braking','cornering','maintain']},text:{type:'STRING'}},required:['category','text']}}},required:['tips']}}});
+ const body=JSON.stringify({store:false,systemInstruction:{parts:[{text:'你是騎乘教練。只依提供的匿名觀測摘要，用繁體中文給 1–3 項簡短建議。分數是固定演算法結果，不改分數、不評估事故機率。scoringStatus 為 experimental 時，事件只是尚未完成實車校準的試驗觀測，必須以「手機觀測」或「參考」措辭，不宣稱已確認駕駛行為；coveragePercent 不是 100 時只評論有效觀測區間，不能代表整趟行程。只評論已記錄的急煞或轉向／傾斜動作；不能推測路況、超速、疲勞、加速或法律違規。category 只能是 braking、cornering、maintain。braking/cornering 的次數為 0 時不能給該類事件建議；兩者皆 0 時只給 maintain 一項，說明未觀測到事件不等於安全保證。每項一句話，不輸出網址或 Markdown。'}]},contents:[{role:'user',parts:[{text:JSON.stringify(input)}]}],generationConfig:{temperature:.2,maxOutputTokens:512,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{tips:{type:'ARRAY',minItems:1,maxItems:3,items:{type:'OBJECT',properties:{category:{type:'STRING',enum:['braking','cornering','maintain']},text:{type:'STRING'}},required:['category','text']}}},required:['tips']}}});
  let response:Response;
  try{response=await send('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body,signal:AbortSignal.timeout(20000)});}catch{throw new CoachError('coach_unavailable');}
  if(response.status===429)throw new CoachError('coach_quota_exceeded');

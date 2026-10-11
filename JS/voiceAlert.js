@@ -116,7 +116,7 @@ window.stopVoicePlayback=function(){
 };
 window.cancelNavigationVoice=function(){
     for(let i=voiceQueue.length-1;i>=0;i--)if(voiceQueue[i].type==='navigation'){voiceQueue.splice(i,1)[0].resolve(false);}
-    if(activeVoice?.type==='navigation'){window.speechSynthesis?.cancel();activeVoice.finish?.();}
+    if(activeVoice?.type==='navigation'){const request=activeVoice;request.cancelled=true;request.options.onInterrupted?.();request.finish?.();window.speechSynthesis?.cancel();}
 };
 window.prepareNavigationVoiceFromGesture=function(){
     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return false;
@@ -131,10 +131,10 @@ window.playNavigationVoice=function(text,options={}){
 function playTurnSpeech(request){
     activeVoice=request;let done=false,started=false;
     const utterance=new window.SpeechSynthesisUtterance(request.text);utterance.lang='zh-TW';utterance.rate=1;
-    const finish=()=>{if(done)return;done=true;clearTimeout(timer);if(!started)request.resolve(false);activeVoice=null;request.options.onFinished?.();playNextVoice();};
+    const finish=()=>{if(done)return;done=true;clearTimeout(timer);utterance.onstart=null;utterance.onend=null;utterance.onerror=null;if(!started)request.resolve(false);if(activeVoice===request)activeVoice=null;request.options.onFinished?.();playNextVoice();};
     request.finish=finish;
     const timer=setTimeout(()=>{window.speechSynthesis.cancel();finish();window.onNavigationVoiceBlocked?.();},15000);
     utterance.onstart=()=>{started=true;request.resolve(true);};utterance.onend=finish;
-    utterance.onerror=()=>{finish();window.onNavigationVoiceBlocked?.();};
+    utterance.onerror=event=>{if(done)return;const cancelled=request.cancelled||['canceled','interrupted'].includes(event?.error);if(cancelled)request.options.onInterrupted?.();finish();if(!cancelled)window.onNavigationVoiceBlocked?.();};
     try{window.speechSynthesis.speak(utterance);}catch{finish();window.onNavigationVoiceBlocked?.();}
 }
