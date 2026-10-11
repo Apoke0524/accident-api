@@ -7,11 +7,13 @@ import {resolutionThreshold,isModerator,voteResolved,changeReportState} from './
 import {RoutingError,routeInput,routeCandidates,providerURL,createRoutingLimiter,type RoutingEnv} from './routing';
 import {PlacesError,placesConfig,placesInput,searchPlaces,createPlacesLimiter,type PlacesEnv} from './places';
 import {cleanupRides,handleRides} from './rides';
+import {exportRide} from './rideExport';
+import {type PdfEnv} from './ridePdf';
 import {type CoachEnv} from './rideCoach';
 import {authMailEnabled,tokenIdentifier,type AuthMailEnv} from './authMail';
 import {issueSignupCode,consumeSignupCode} from './signupCode';
 
-export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
+export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv,PdfEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
 export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -118,6 +120,18 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     }
                     let body:unknown;
                     if(request.method==='POST'){try{body=JSON.parse(new TextDecoder().decode(await limitedBody(request,192*1024)));}catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_ride_request');}}
+                    const exporting=/^\/api\/rides\/([^/]+)\/(pdf|email)$/.exec(url.pathname);
+                    if(exporting){
+                        const action=exporting[2] as 'pdf'|'email';
+                        if(request.method!==(action==='pdf'?'GET':'POST'))throw new HttpError(405,'method_not_allowed');
+                        if(action==='email'&&!(await consumeLimit(store,'ride-mail-ip:'+(request.headers.get('cf-connecting-ip')||'unknown'),{window:3600,max:10})).allowed)throw new HttpError(429,'report_mail_rate_limit');
+                        const result=await exportRide(store,identity.user.id,exporting[1],action,body,env,routeFetch);
+                        if(result instanceof Uint8Array){
+                            const pdfHeaders=new Headers(headers);pdfHeaders.set('Content-Type','application/pdf');pdfHeaders.set('Content-Disposition','attachment; filename="riding-report.pdf"');
+                            return new Response(new Uint8Array(result).buffer,{headers:pdfHeaders});
+                        }
+                        return json(result);
+                    }
                     return json(await handleRides(store,identity.user.id,url.pathname,request.method,body,env,routeFetch));
                 }
                 if(url.pathname==='/api/places/search'){

@@ -1,0 +1,62 @@
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.TurnGuidance=api;})(typeof window==='undefined'?globalThis:window,function(){
+ 'use strict';
+ const R=6371000,rad=Math.PI/180;
+ function distance(a,b){const x=(b[0]-a[0])*rad*Math.cos((a[1]+b[1])*rad/2),y=(b[1]-a[1])*rad;return Math.hypot(x,y)*R;}
+ const turns={left:'左轉',right:'右轉','slight left':'向左前方行駛','slight right':'向右前方行駛','sharp left':'向左急轉','sharp right':'向右急轉',uturn:'迴轉',straight:'直行'};
+ function instruction(s){
+  const road=s.road?'，沿'+s.road+'行駛':'',turn=turns[s.modifier];
+  if(s.type==='arrive')return '抵達目的地，請在安全處停車';
+  if(s.type==='depart')return '開始行駛'+road;
+  if(['roundabout','rotary','roundabout turn'].includes(s.type))return s.exit?'進入圓環，從第 '+s.exit+' 個出口駛出':'進入圓環，依道路指示行駛';
+  if(['exit roundabout','exit rotary'].includes(s.type))return '駛出圓環'+road;
+  if(s.type==='merge')return (s.modifier==='left'?'向左':s.modifier==='right'?'向右':'')+'匯入道路'+road;
+  if(s.type==='fork')return (s.modifier.includes('left')?'靠左':s.modifier.includes('right')?'靠右':'直行')+'通過分岔'+road;
+  if(['off ramp','on ramp'].includes(s.type))return (turn||'沿道路前進')+(s.type==='off ramp'?'，離開匝道':'，進入匝道')+road;
+  if(['turn','end of road','continue','new name'].includes(s.type))return (turn||'繼續前進')+road;
+  return '依道路指示前進'+road;
+ }
+ const metres=v=>v>=1000?(v/1000).toFixed(1)+' 公里':Math.max(0,Math.round(v/10)*10)+' 公尺';
+ function create(route){
+  const coords=route.coordinates,steps=route.steps||[],cumulative=[0];
+  for(let i=1;i<coords.length;i++)cumulative.push(cumulative[i-1]+distance(coords[i-1],coords[i]));
+  const available=route.directionsAvailable===true&&steps.length>=2&&steps.every((s,i)=>Number.isInteger(s.shapeIndex)&&s.shapeIndex>=0&&s.shapeIndex<coords.length&&(!i||s.shapeIndex>=steps[i-1].shapeIndex));
+  let progress=0,lastTime=null,lastFix=null,lastObserved=null,index=1,started=false,token=0;
+  const spoken=new Set();
+  const unavailable={available:false,text:'這條路線沒有路口資料，請依地圖與道路標誌行駛',distance:'',speech:null};
+  function health(now=Date.now()){return !lastObserved||now-lastObserved>5000?{available,text:'定位訊號不穩，暫停轉向提醒',distance:'',speech:null,reliable:false}:null;}
+  function update(position,now=Date.now()){
+   if(!available)return unavailable;
+   const c=position?.coords,t=position?.timestamp;
+   if(!c||!Number.isFinite(t)||now-t>5000||t>now+1000||t<= (lastTime??-Infinity)||!Number.isFinite(c.accuracy)||c.accuracy<0||c.accuracy>35||!Number.isFinite(c.latitude)||Math.abs(c.latitude)>90||!Number.isFinite(c.longitude)||Math.abs(c.longitude)>180||Number.isFinite(c.speed)&&c.speed>60){lastFix=null;lastObserved=null;return health(now);}
+   const elapsed=lastTime===null?0:(t-lastTime)/1000,speed=Number.isFinite(c.speed)&&c.speed>=0?c.speed:null,p=[c.longitude,c.latitude];
+   // Search only plausible forward progress after the first fix. This prevents
+   // snapping to a future crossing on a loop or to the end of a hairpin.
+   const advance=started?Math.min(400,Math.max(35,(speed??15)*Math.min(elapsed,5)*1.6+c.accuracy*2)):150;
+   let best=null;
+   for(let i=0;i<coords.length-1;i++){
+    if(cumulative[i+1]<progress-25||cumulative[i]>progress+advance)continue;
+    const origin=coords[i],cos=Math.cos(origin[1]*rad),x=(coords[i+1][0]-origin[0])*cos*rad*R,y=(coords[i+1][1]-origin[1])*rad*R;
+    const px=(p[0]-origin[0])*cos*rad*R,py=(p[1]-origin[1])*rad*R,q=Math.max(0,Math.min(1,(px*x+py*y)/(x*x+y*y||1))),at=cumulative[i]+q*(cumulative[i+1]-cumulative[i]);
+    if(at>progress+advance)continue;
+    const error=Math.hypot(px-q*x,py-q*y),cost=error+Math.max(0,at-progress)*.015;
+    if(!best||cost<best.cost)best={at,error,cost};
+   }
+   lastTime=t;lastObserved=now;token++;
+   if(!started&&(!best||best.error>35)&&distance(p,coords[0])<120)return {available,reliable:false,text:'請依地圖前往路線起點，再開始路口引導',distance:metres(distance(p,coords[0])),speech:null};
+   if(!best||best.error>Math.max(35,c.accuracy*1.5)){lastFix=null;return {available,reliable:false,offRoute:true,text:'已偏離路線，等待重新規劃',distance:'',speech:null};}
+   lastFix=now;started=true;
+   // A stopped fix cannot advance the manoeuvre due to GPS drift.
+   if(speed===null||speed>=1.4)progress=Math.max(progress,best.at);
+   while(index<steps.length-1&&progress>cumulative[steps[index].shapeIndex]+12)index++;
+   const step=steps[index],remaining=Math.max(0,cumulative[step.shapeIndex]-progress),total=cumulative.at(-1),left=Math.max(0,total-progress);
+   let speech=null,phase=remaining<=Math.max(22,(speed??0)*2)?'near':remaining<=Math.max(60,Math.min(250,(speed??0)*12))?'advance':null;
+   if(speed!==null&&speed>=1.4&&phase&&!spoken.has(index+':'+phase)){
+    spoken.add(index+':'+phase);if(phase==='near')spoken.add(index+':advance');
+    speech={key:index+':'+phase,text:(phase==='advance'?'前方 '+metres(remaining)+'，':'現在，')+instruction(step),token,index};
+   }
+   return {available,reliable:true,index,step,text:instruction(step),distance:metres(remaining),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
+  }
+  return {update,health,steps:available?steps:[],available,isRelevant(key){return !!lastFix&&Date.now()-lastFix<5000&&key.index===index;},canArrive(){return available?index===steps.length-1&&cumulative.at(-1)-progress<25:false;}};
+ }
+ return {create,instruction,metres,distance};
+});

@@ -7,6 +7,12 @@ import {routeInput,routeCandidates,createRoutingLimiter} from '../src/routing';
 const payload={origin:{lat:22.639,lng:120.3028},destination:{lat:22.6512,lng:120.3494},excluded:[]};
 const env:Env={ROUTING_URL:'https://routing.example.invalid/route'};
 const candidate={distance:2000,duration:180,geometry:{coordinates:[[120.3028,22.639],[120.3494,22.6512]]}};
+test('route directions preserve validated shape positions and roundabout exits without provider narrative',async()=>{
+ const step=(type:string,index:number)=>({name:'建國路',distance:index?0:2000,duration:index?0:180,maneuver:{type,modifier:'right',location:candidate.geometry.coordinates[index],bearing_after:90,exit:3,instruction:'untrusted provider narrative'},intersections:[{geometry_index:index}]});
+ const route={...candidate,legs:[{steps:[step('depart',0),step('arrive',1)]}]};
+ const result=await routeCandidates(routeInput(payload),env,async()=>Response.json({code:'Ok',routes:[route]}));assert.equal(result.candidates[0].directionsAvailable,true);assert.equal(result.candidates[0].steps[1].shapeIndex,1);assert.equal(result.candidates[0].steps[0].exit,3);assert.equal((result.candidates[0].steps[0] as any).instruction,undefined);
+ for(const invalid of [{...step('arrive',1),intersections:[{geometry_index:99}]},{...step('arrive',1),name:'<script>'},{...step('arrive',1),distance:NaN}])await assert.rejects(routeCandidates(routeInput(payload),env,async()=>Response.json({code:'Ok',routes:[{...route,legs:[{steps:[step('depart',0),invalid]}]}]})),/invalid_route_response/);
+});
 test('route provider receives scooter costing and bounded exclusions without credentials',async()=>{
  let seen:RequestInit|undefined;
  const send:typeof fetch=async(_,init)=>{seen=init;return Response.json({code:'Ok',routes:[candidate]});};

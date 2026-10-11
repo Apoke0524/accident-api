@@ -1,7 +1,7 @@
 // Synthetic public-location samples for the LOCAL disposable review only.
 (function(){
  let step=0,simulate=false;const watchers=new Map();let nextId=0;
- const position=()=>({timestamp:Date.now(),coords:{latitude:22.639,longitude:120.3028+step*.00004,accuracy:5,speed:simulate?4:0,heading:simulate?90:null}});
+ const position=()=>({timestamp:Date.now(),coords:{latitude:22.639263,longitude:120.303238+step*.00004,accuracy:5,speed:simulate?4:0,heading:simulate?90:null}});
  Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok){ok(position());},watchPosition(ok){const id=++nextId;watchers.set(id,ok);ok(position());return id;},clearWatch(id){watchers.delete(id);}}});
  Object.defineProperty(window,'DeviceMotionEvent',{configurable:true,value:{requestPermission:async()=>'granted'}});
  setInterval(()=>{if(simulate&&window.getNavigationState?.().active)step++;for(const ok of watchers.values())ok(position());},1000);

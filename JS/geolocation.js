@@ -293,6 +293,7 @@ function startTracking() {
         if(button) button.textContent = '重新定位';
         if(hint) hint.textContent = '已取得位置。位置過期、誤差過大或移動方向不明時會暫停相關預警；可重新定位。';
         const coords=pos.coords,now=Date.now();
+        window.onNavigationPosition?.(pos);
         window.RideCapture?.position(pos);
         const stale=Number.isFinite(pos.timestamp)&&(now-pos.timestamp>3000||pos.timestamp>now+1000);
         const state=stale?{usable:false,mode:'dot',heading:null,zoom:null}:ridingCamera.update(coords,now);
@@ -305,7 +306,6 @@ function startTracking() {
             return;
         }
         currentLat=coords.latitude;currentLng=coords.longitude;
-        window.onNavigationPosition?.(pos);
         if(state.heading!==null)currentHeading=state.heading;
         cameraZoom=state.zoom;
         setLocationAppearance('active','定位已啟用');

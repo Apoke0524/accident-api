@@ -31,7 +31,7 @@ Cloudflare `accident-api-pilot` 使用三個加密 Secret：`GMAIL_CLIENT_ID`、
 
 寄信固定使用 Google token 與 Gmail API 端點，不跟隨重新導向；不記錄憑證、郵件本文或 provider response。Refresh token 只在後端記憶體與指定 Secret，不放 GitHub、原始碼、前端、README 或日誌。
 
-全專案每個台灣時間（UTC+8）曆月最多 **1,500 次寄信嘗試**，取消原每日 50 次限制。驗證碼、重送、既有 Email 驗證與密碼重設共用額度；失敗仍消耗額度，下月 1 日 00:00 重設，不結轉。這是 App 自設上限，不保證 Gmail 收件或平台可用性。寄送／重設請求另受來源 IP 與收件目標限制，DB 只存雜湊 bucket。新增註冊仍有既有註冊限流。
+全專案每個台灣時間（UTC+8）曆月最多 **1,500 次寄信嘗試**，取消原每日 50 次限制。驗證碼、重送、既有 Email 驗證、密碼重設與私人報告 PDF 共用額度；失敗仍消耗額度，下月 1 日 00:00 重設，不結轉。這是 App 自設上限，不保證 Gmail 收件或平台可用性。寄送／重設請求另受來源 IP 與收件目標限制，DB 只存雜湊 bucket。新增註冊仍有既有註冊限流。
 
 月份長短不影響 1,500 次上限。每月使用不同 bucket，以 PostgreSQL 原子計數避免併發超額；固定 32 天的計數視窗確保當月不會提早重設。個人 Gmail 官方說明超過每日 500 封可能觸發封鎖，取消 App 每日限制不會取消 Google 自身的限制，也不保證新帳號或所有收件端的送達率；沒有啟用付費。[Gmail 寄信限制](https://support.google.com/mail/answer/22839?hl=en)。
 
@@ -39,7 +39,7 @@ Cloudflare `accident-api-pilot` 使用三個加密 Secret：`GMAIL_CLIENT_ID`、
 
 驗證與重設 token 的 DB 識別碼只存 SHA-256；驗證採原子刪除，重設由 Better Auth 原子消耗。連結使用 URL fragment，前端立即從網址清除 token，再由明確的 POST 送到同源 API；token 不附於一般 HTTP URL／Referer。所有寫入要求允許 Origin，拒絕使用者提供任意 callback 或 redirect URL。
 
-寄件服務會收到必要的收件 Email 與驗證／重設郵件內容，不傳送騎乘軌跡、報告、機車資料或使用者密碼。
+寄件服務會收到必要的收件 Email、郵件內容，以及經本人確認寄送的私人報告 PDF。報告可包含摘要、建議、事件時間／座標，不附完整 GPS 軌跡；不寄送使用者密碼。PDF 只寄到登入帳戶的已驗證 Email，每帳戶每小時最多 5 次，同一趟每 10 分鐘最多 1 次，與驗證／重設共用 1500 月額度。
 
 ## 驗證方式
 

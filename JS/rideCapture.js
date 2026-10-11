@@ -57,7 +57,7 @@
   if(pendingStart)return false;
   return new Promise(resolve=>{pendingStart={destination:{lat:destination.lat,lng:destination.lng},resolve};el('rideConsentNote').textContent='動作權限拒絕時仍可記錄 GPS；資料不足不會產生分數。';el('rideConsentDialog').showModal();el('rideRecordMotion').focus();});
  }
- function position(pos){const c=current;if(!c||c.ended||owner()!==c.owner)return;if(Date.now()-c.startedAt>=root.RideRecorder.config.maxDurationMs){finish('duration_limit');return;}const state=c.recorder.position(pos,Date.now());c.moving=state.moving||c.moving;if(state.arrived){finish('arrived');root.endNavigationForArrival?.();}else status(captureStatus(c));collect();}
+ function position(pos){const c=current;if(!c||c.ended||owner()!==c.owner)return;if(Date.now()-c.startedAt>=root.RideRecorder.config.maxDurationMs){finish('duration_limit');return;}const state=c.recorder.position(pos,Date.now());c.moving=state.moving||c.moving;if(state.arrived&&root.canNavigationArrive?.()!==false){finish('arrived');root.endNavigationForArrival?.();}else status(captureStatus(c));collect();}
  const reasonNames={observation_too_short:'觀測時間不足',motion_rate_low:'動作頻率不足',motion_fields_missing:'缺少線性加速度／旋轉資料',motion_gap:'動作資料中斷',gps_insufficient:'GPS 品質不足',gps_gap:'GPS 有缺口',background_interruption:'曾進入背景或鎖屏',non_monotonic_samples:'時間順序異常'};
  function textNode(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
  async function showHistory(){

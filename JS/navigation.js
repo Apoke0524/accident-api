@@ -4,6 +4,21 @@
     let destination=null,origin=null,routeRequest=null,routeRevision=0,routeLine=null,originMarker=null,picking=false;
     let routePlan=null,selectedRoute=null,preference='safe',active=false,offRouteUpdates=0,lastReplan=0,pendingReplan=false;
     const labels={fastest:'最快',safe:'安全優先',balanced:'平衡'};
+    let guidance=null,guideTimer=null,guideRevision=0,turnVoice=true;
+    function stopGuidance(){guideRevision++;guidance=null;if(guideTimer!==null)clearInterval(guideTimer);guideTimer=null;root.cancelNavigationVoice?.();if(el('turnBanner'))el('turnBanner').hidden=true;el('turnStepsDialog')?.close();}
+    function paintGuide(value){if(!el('turnBanner')||!active)return;el('turnBanner').hidden=false;el('turnInstruction').textContent=value.text;el('turnDistance').textContent=value.distance||'路口導航';el('turnRemaining').textContent=value.reliable?'剩餘 '+root.TurnGuidance.metres(value.remainingMetres)+' · 約 '+Math.ceil(value.remainingSeconds/60)+' 分鐘':'轉向提醒以可靠定位為準';
+        if(!value.reliable)root.cancelNavigationVoice?.();
+        if(value.speech&&turnVoice){const revision=guideRevision,engine=guidance;root.playNavigationVoice?.(value.speech.text,{isRelevant:()=>active&&turnVoice&&revision===guideRevision&&engine.isRelevant(value.speech)});}
+        for(let i=0;i<(el('turnStepsList')?.children.length||0);i++)el('turnStepsList').children[i].setAttribute('aria-current',i===value.index?'step':'false');
+    }
+    function startGuidance(){stopGuidance();if(!root.TurnGuidance||!selectedRoute||!active)return;guidance=root.TurnGuidance.create(selectedRoute);el('turnStepsList').replaceChildren();guidance.steps.forEach(s=>{const row=document.createElement('li');row.textContent=root.TurnGuidance.instruction(s)+' · '+root.TurnGuidance.metres(s.distance);el('turnStepsList').append(row);});
+        paintGuide(guidance.available?{text:'等待可靠定位，準備路口導航'}:guidance.update(null));
+        guideTimer=setInterval(()=>{if(guidance?.available){const status=guidance.health();if(status)paintGuide(status);}},1000);
+    }
+    el('turnSteps')?.addEventListener('click',()=>el('turnStepsDialog').showModal());el('turnStepsClose')?.addEventListener('click',()=>el('turnStepsDialog').close());
+    el('turnVoice')?.addEventListener('click',()=>{turnVoice=!turnVoice;if(turnVoice&&!root.prepareNavigationVoiceFromGesture?.())turnVoice=false;if(!turnVoice)root.cancelNavigationVoice?.();el('turnVoice').textContent=turnVoice?'語音開啟':'語音關閉';el('turnVoice').setAttribute('aria-pressed',String(turnVoice));});
+    root.onNavigationVoiceBlocked=()=>{turnVoice=false;if(el('turnVoice')){el('turnVoice').textContent='啟用語音';el('turnVoice').setAttribute('aria-pressed','false');}};
+    root.canNavigationArrive=()=>guidance?.available?guidance.canArrive():true;
     const minutes=seconds=>(seconds/60).toFixed(1);
     function emission(route){const fuel=root.FuelEconomy,bike=root.BikePreferences?.read(root.currentAccount?.id);return fuel?.catalog?fuel.estimate(fuel.catalog,bike,route.distance/1000):null;}
     function emissionText(value){return value?'估算 CO₂e：約 '+value.kg.toFixed(2)+' kg':'估算 CO₂e：待補油耗資料';}
@@ -24,6 +39,7 @@
     function cancelRequest(){routeRevision++;routeRequest?.abort();routeRequest=null;cancelPicking();el('routeTimeDialog')?.close();el('routeStartBtn').disabled=false;}
     function directions(){el('googleDirections').href=services.googleDirections(destination,origin);}
     root.stopNavigation=function(){
+        stopGuidance();
         root.RideCapture?.finish();root.RideCapture?.cancelStart();
         cancelRequest();routeLine?.remove();routeLine=null;originMarker?.remove();originMarker=null;
         destination=null;origin=null;el('routePanel').hidden=true;
@@ -39,10 +55,12 @@
             map.fitBounds(routeLine.getBounds(),{paddingTopLeft:mobile?[24,96]:[el('routePanel').offsetWidth+40,110],paddingBottomRight:mobile?[24,el('routePanel').offsetHeight+36]:[70,40],maxZoom:16});}
     }
     function choose(route,nextPreference,fit=true) {
+        const changed=selectedRoute!==route;
         selectedRoute=route;preference=nextPreference;drawRoute(route,fit);el('routePreference').value=preference;
         showEmission();
         for(const button of el('routeChoices').children)button.setAttribute('aria-pressed',String(button.dataset.routeId===route.id));
         el('routeStartBtn').textContent=active?'結束導航':'開始導航 · '+labels[preference];
+        if(active&&changed)startGuidance();
     }
     function renderChoices() {
         el('routeChoices').replaceChildren();
@@ -75,6 +93,7 @@
         el('routeTimeDialog').showModal();
     }
     async function plan(point,replanning=false) {
+        if(replanning){root.cancelNavigationVoice?.();if(guidance)paintGuide({text:'偏離路線，正在重新規劃',reliable:false});}
         cancelRequest();routeDetails(false);const previousOrigin=origin;origin=point;directions();
         const revision=routeRevision,controller=new AbortController();routeRequest=controller;
         const timeout=setTimeout(()=>controller.abort(),35000);message(replanning?'偏離路線，正在依「'+labels[preference]+'」重新規劃…':'正在比較機車路線…');el('routeStartBtn').disabled=!active;
@@ -85,7 +104,7 @@
             routePlan=result;renderChoices();choose(result.selection[preference],preference,!replanning);
             const same=result.choices.length===1?'三種偏好目前找到同一路徑。':'';
             message([same,...result.warnings].filter(Boolean).join(' ')||'依沿線資料比較，請選擇路線。');
-            if(replanning&&preference==='safe'&&result.selection.requiresUserChoice){active=false;pendingReplan=true;document.body.classList.remove('route-navigation-active');showTimeChoice();}
+            if(replanning&&preference==='safe'&&result.selection.requiresUserChoice){active=false;stopGuidance();pendingReplan=true;document.body.classList.remove('route-navigation-active');showTimeChoice();}
         } catch(error) {
             if(revision!==routeRevision)return;
             origin=previousOrigin;directions();
@@ -104,13 +123,14 @@
     function begin() {
         if(!selectedRoute||routeRequest||picking)return;
         try{sources();}catch(error){message(error.message,true);return;}
+        if(root.prepareNavigationVoiceFromGesture?.()===false)root.onNavigationVoiceBlocked();
         const target=destination;
         const activate=()=>{if(destination!==target||!selectedRoute||routeRequest||picking)return;active=true;pendingReplan=false;offRouteUpdates=0;root.isFollowMode=true;document.body.classList.add('route-navigation-active');
-            el('routeStartBtn').textContent='結束導航';root.followCurrentLocation?.();
+            el('routeStartBtn').textContent='結束導航';startGuidance();root.followCurrentLocation?.();
             message(labels[preference]+' · '+(selectedRoute.distance/1000).toFixed(2)+' 公里 · 約 '+minutes(selectedRoute.duration)+' 分鐘');};
         if(root.RideCapture)return root.RideCapture.requestStart(target).then(ok=>{if(ok)activate();});activate();
     }
-    function endNavigation(){cancelRequest();active=false;document.body.classList.remove('route-navigation-active');el('routeStartBtn').textContent='開始導航 · '+labels[preference];message('導航已結束。');}
+    function endNavigation(){stopGuidance();cancelRequest();active=false;document.body.classList.remove('route-navigation-active');el('routeStartBtn').textContent='開始導航 · '+labels[preference];message('導航已結束。');}
     root.endNavigationForArrival=endNavigation;
     el('routeStartBtn').addEventListener('click',()=>{if(active){root.RideCapture?.finish();endNavigation();}else begin();});
     el('routeOverLimitBtn').addEventListener('click',showTimeChoice);
@@ -121,15 +141,16 @@
         renderChoices();choose(choice,'safe');message('已確認較低暴露路線，約 '+minutes(choice.duration)+' 分鐘。');el('routeTimeDialog').close();if(resume)begin();
     });
     el('routeTimeCancel').addEventListener('click',()=>{el('routeTimeDialog').close();pendingReplan=false;});
-    el('routeChangeOriginBtn').addEventListener('click',()=>{root.RideCapture?.finish();active=false;document.body.classList.remove('route-navigation-active');el('routePanel').querySelector('.route-actions').hidden=false;el('routeGpsBtn').focus();});
+    el('routeChangeOriginBtn').addEventListener('click',()=>{root.RideCapture?.finish();stopGuidance();active=false;document.body.classList.remove('route-navigation-active');el('routePanel').querySelector('.route-actions').hidden=false;el('routeGpsBtn').focus();});
     el('routePreference').addEventListener('change',()=>{if(!routePlan||routeRequest)return;const next=el('routePreference').value;if(labels[next])choose(routePlan.selection[next],next,!active);});
     root.getNavigationState=()=>({active,preference,selectedId:selectedRoute?.id||null,planning:Boolean(routeRequest),picking});
     root.getActiveRouteCoordinates=()=>active?selectedRoute?.coordinates:null;
     root.onNavigationPosition=position=>{
         if(!active||routeRequest||!destination)return;
+        const guide=guidance?.update(position);if(guide)paintGuide(guide);
         const distance=root.RoutePlanning.deviation(position,selectedRoute);
         if(distance===null){offRouteUpdates=0;return;}
-        offRouteUpdates=distance>60?offRouteUpdates+1:0;
+        offRouteUpdates=distance>60||guide?.offRoute?offRouteUpdates+1:0;
         if(offRouteUpdates>=3&&Date.now()-lastReplan>=30000){lastReplan=Date.now();offRouteUpdates=0;void plan({lat:position.coords.latitude,lng:position.coords.longitude},true);}
     };
     function selectPlace(place) {
@@ -175,6 +196,7 @@
         if(!destination)return;
         root.RideCapture?.finish();root.RideCapture?.cancelStart();
         cancelRequest();picking=true;active=false;root.isFollowMode=false;
+        stopGuidance();
         document.body.classList.remove('route-navigation-active');document.body.classList.add('route-origin-picking');
         map.closePopup();map.getContainer().classList.add('pick-route-origin');
         el('routeOriginPin').hidden=false;el('routePickActions').hidden=false;el('routePickBtn').setAttribute('aria-pressed','true');
