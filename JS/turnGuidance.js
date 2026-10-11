@@ -21,7 +21,7 @@
   for(let i=1;i<coords.length;i++)cumulative.push(cumulative[i-1]+distance(coords[i-1],coords[i]));
   const available=route.directionsAvailable===true&&steps.length>=2&&steps.every((s,i)=>Number.isInteger(s.shapeIndex)&&s.shapeIndex>=0&&s.shapeIndex<coords.length&&(!i||s.shapeIndex>=steps[i-1].shapeIndex));
   let progress=0,lastTime=null,lastFix=null,lastObserved=null,index=1,started=false,token=0;
-  const spoken=new Set();
+  const spoken=new Set(),retryAfter=new Map();
   const unavailable={available:false,text:'這條路線沒有路口資料，請依地圖與道路標誌行駛',distance:'',speech:null};
   function health(now=Date.now()){return !lastObserved||now-lastObserved>5000?{available,text:'定位訊號不穩，暫停轉向提醒',distance:'',speech:null,reliable:false}:null;}
   function update(position,now=Date.now()){
@@ -50,13 +50,14 @@
    while(index<steps.length-1&&progress>cumulative[steps[index].shapeIndex]+12)index++;
    const step=steps[index],remaining=Math.max(0,cumulative[step.shapeIndex]-progress),total=cumulative.at(-1),left=Math.max(0,total-progress);
    let speech=null,phase=remaining<=Math.max(22,(speed??0)*2)?'near':remaining<=Math.max(60,Math.min(250,(speed??0)*12))?'advance':null;
-   if(speed!==null&&speed>=1.4&&phase&&!spoken.has(index+':'+phase)){
+   if(speed!==null&&speed>=1.4&&phase&&!spoken.has(index+':'+phase)&&now>=(retryAfter.get(index+':'+phase)||0)){
     spoken.add(index+':'+phase);if(phase==='near')spoken.add(index+':advance');
     speech={key:index+':'+phase,text:(phase==='advance'?'前方 '+metres(remaining)+'，':'現在，')+instruction(step),token,index};
    }
    return {available,reliable:true,index,step,text:instruction(step),distance:metres(remaining),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
   }
-  return {update,health,steps:available?steps:[],available,isRelevant(key){return !!lastFix&&Date.now()-lastFix<5000&&key.index===index;},canArrive(){return available?index===steps.length-1&&cumulative.at(-1)-progress<25:false;}};
+  function speechFailed(speech,now=Date.now()){if(!speech||speech.index!==index)return;spoken.delete(speech.key);retryAfter.set(speech.key,now+1500);}
+  return {update,health,speechFailed,steps:available?steps:[],available,isRelevant(key){return !!lastFix&&Date.now()-lastFix<5000&&key.index===index;},canArrive(){return available?index===steps.length-1&&cumulative.at(-1)-progress<25:false;}};
  }
  return {create,instruction,metres,distance};
 });

@@ -22,3 +22,11 @@ test('progress follows the selected path and does not snap to a future self cros
  assert.equal(e.update(pos(120.31,22.64,now+1000),now+1000).offRoute,true);
  assert.equal(create({...route,directionsAvailable:false}).update(null).available,false);
 });
+
+test('a queued or interrupted turn can retry while relevant, with bounded backoff and no stale-step replay',()=>{
+ const e=create(route),now=Date.now();e.update(pos(120.3,22.64,now),now);
+ let r=e.update(pos(120.3011,22.64,now+6000,20),now+6000);const speech=r.speech;assert.ok(speech);e.speechFailed(speech,now+6000);
+ assert.equal(e.update(pos(120.3012,22.64,now+7000,8),now+7000).speech,null);
+ r=e.update(pos(120.3013,22.64,now+8000,8),now+8000);assert.match(r.speech.text,/左轉/);
+ assert.equal(e.update(pos(120.3014,22.64,now+9000,8),now+9000).speech,null,'success remains deduplicated');
+});

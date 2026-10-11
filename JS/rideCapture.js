@@ -4,7 +4,7 @@
  let current=null,pendingStart=null,revision=0,timer=null,enabled=false,historyRevision=0;
  const ready=fetch(API_BASE_URL+'/api/rides/config',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{enabled=c?.enabled===true;el('rideHistoryBtn').hidden=!enabled;}).catch(()=>{});
  const status=text=>{el('rideStatus').textContent=text;el('rideStatus').hidden=!text;};
- function captureStatus(c){if(c.error)return c.error;const s=c.recorder.summary(Date.now()),prefix=c.moving?'騎乘中':'等待騎乘開始';return prefix+' · '+(c.permission!=='granted'?'僅 GPS，動作資料不足':!s.motionSamples?'等待動作資料':!s.validMotionSamples?'動作欄位不足':s.observedSeconds>=30&&s.reasons.length?'感測資料品質不足，尚未評分':'GPS 與動作記錄');}
+ function captureStatus(c){if(c.error)return c.error;const s=c.recorder.summary(Date.now()),prefix=c.moving?'騎乘中':'等待騎乘開始';return prefix+' · '+(c.permission!=='granted'?'僅 GPS，動作資料不足':!s.motionSamples?'等待動作資料':!s.validMotionSamples?'動作欄位不足':s.observedSeconds>=30&&s.reasons.some(r=>r!=='calibration_pending')?'感測資料有缺口，結束後分析有效區間':'GPS 與動作記錄');}
  async function api(path,body,method){
   const r=await fetch(API_BASE_URL+'/api/rides'+path,{method:method||(body===undefined?'GET':'POST'),credentials:'same-origin',cache:'no-store',headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error(r.status===401?'登入已失效，請重新登入。':r.status===409?'資料狀態已變更，請重新檢查行程。':r.status===410?'原始資料已到期。':'行程尚未完整儲存，請保持此頁開啟並重試。');
@@ -55,17 +55,17 @@
   if(current?.ended){status('上一趟尚未完整儲存；本次先只導航，可到騎乘紀錄重試。');return true;}
   if(!owner())return false;
   if(pendingStart)return false;
-  return new Promise(resolve=>{pendingStart={destination:{lat:destination.lat,lng:destination.lng},resolve};el('rideConsentNote').textContent='動作權限拒絕時仍可記錄 GPS；資料不足不會產生分數。';el('rideConsentDialog').showModal();el('rideRecordMotion').focus();});
+  return new Promise(resolve=>{pendingStart={destination:{lat:destination.lat,lng:destination.lng},resolve};el('rideConsentNote').textContent='結束後提供試驗版急煞／過彎動作次數與參考分數；尚未完成實車校準，可能漏判或誤判。僅分析有效感測區間。請正常騎乘，不需刻意急煞或快速過彎。';el('rideConsentDialog').showModal();el('rideRecordMotion').focus();});
  }
  function position(pos){const c=current;if(!c||c.ended||owner()!==c.owner)return;if(Date.now()-c.startedAt>=root.RideRecorder.config.maxDurationMs){finish('duration_limit');return;}const state=c.recorder.position(pos,Date.now());c.moving=state.moving||c.moving;if(state.arrived&&root.canNavigationArrive?.()!==false){finish('arrived');root.endNavigationForArrival?.();}else status(captureStatus(c));collect();}
- const reasonNames={observation_too_short:'觀測時間不足',motion_rate_low:'動作頻率不足',motion_fields_missing:'缺少線性加速度／旋轉資料',motion_gap:'動作資料中斷',gps_insufficient:'GPS 品質不足',gps_gap:'GPS 有缺口',background_interruption:'曾進入背景或鎖屏',non_monotonic_samples:'時間順序異常'};
+ const reasonNames={observation_too_short:'觀測時間不足',motion_rate_low:'動作頻率不足',motion_fields_missing:'缺少線性加速度／旋轉資料',motion_gap:'動作資料中斷',gps_insufficient:'GPS 品質不足',gps_gap:'GPS 有缺口',background_interruption:'曾進入背景或鎖屏',non_monotonic_samples:'時間順序異常',calibration_pending:'參考結果請查看騎乘報告'};
  function textNode(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
  async function showHistory(){
   if(!enabled||!owner())return;root.closeAccount?.();el('rideHistoryDialog').showModal();el('rideHistoryList').replaceChildren();el('rideHistoryMessage').textContent='載入中…';
   const version=++historyRevision,who=owner();el('rideRetry').hidden=!current?.ended;
   try{const data=await api('');if(version!==historyRevision||who!==owner())return;el('rideHistoryMessage').textContent=data.trips.length?'':'還沒有騎乘紀錄。';
    for(const trip of data.trips){const card=document.createElement('article');card.className='ride-history-card';const time=new Date(trip.started_at).toLocaleString('zh-TW'),s=trip.summary||{};
-    card.append(textNode('strong',time),textNode('p',trip.status==='recording'?'記錄未結束／尚未同步完成':trip.status==='interrupted'?'行程中斷':s.movingAt===null?'未偵測到騎乘，僅定位紀錄':'行程已結束'),textNode('small','資料品質：'+(s.reasons?.map(r=>reasonNames[r]||'資料不足').join('、')||'尚未校準，不評分')));
+    card.append(textNode('strong',time),textNode('p',trip.status==='recording'?'記錄未結束／尚未同步完成':trip.status==='interrupted'?'行程中斷':s.movingAt===null?'未偵測到騎乘，僅定位紀錄':'行程已結束'),textNode('small','資料品質：'+(s.reasons?.map(r=>reasonNames[r]||'資料不足').join('、')||'參考結果請查看騎乘報告')));
     const view=textNode('button','查看軌跡'),report=textNode('button','騎乘報告'),del=textNode('button','刪除整趟');view.type=report.type=del.type='button';view.onclick=()=>void showTrip(trip.id);report.disabled=trip.status==='recording';report.onclick=()=>{el('rideHistoryDialog').close();void root.RideReport?.show(trip.id);};del.onclick=()=>{el('rideDeleteDialog').showModal();el('rideDeleteConfirm').onclick=async()=>{el('rideDeleteConfirm').disabled=true;try{await api('/'+trip.id,undefined,'DELETE');if(current?.id===trip.id)reset();root.RideReport?.reset();el('rideDeleteDialog').close();void showHistory();}catch(error){el('rideHistoryMessage').textContent=error.message;el('rideDeleteDialog').close();}finally{el('rideDeleteConfirm').disabled=false;}};};card.append(view,report,del);el('rideHistoryList').append(card);
    }
   }catch(error){if(version===historyRevision)el('rideHistoryMessage').textContent=error.message;}
@@ -74,7 +74,7 @@
  async function showTrip(id){const version=++historyRevision,who=owner();el('rideHistoryMessage').textContent='正在讀取軌跡…';try{const trip=await api('/'+id);if(version!==historyRevision||who!==owner())return;
    track?.remove();track=null;const segments=[];let part=[],previous=null,count=0;
    for(const chunk of trip.chunks)for(const p of chunk.payload.gps){if(p[6]||previous!==null&&p[0]-previous>root.RideRecorder.config.gapMs){if(part.length)segments.push(part);part=[];}part.push([p[1],p[2]]);previous=p[0];count++;}if(part.length)segments.push(part);
-   el('rideHistoryMessage').textContent=!trip.raw_available?'原始資料已於 10 天期限後清除。':count?'GPS '+count+' 筆；動作 '+trip.chunks.reduce((n,c)=>n+c.payload.motionCount,0)+' 筆。尚未校準，不提供分數。':'尚無可用 GPS 軌跡。';
+   el('rideHistoryMessage').textContent=!trip.raw_available?'原始資料已於 10 天期限後清除。':count?'GPS '+count+' 筆；動作 '+trip.chunks.reduce((n,c)=>n+c.payload.motionCount,0)+' 筆。試驗次數與參考分數請看騎乘報告。':'尚無可用 GPS 軌跡。';
    if(count){track=L.polyline(segments,{color:'#1764c0',weight:4}).addTo(map);map.fitBounds(track.getBounds(),{padding:[50,50],maxZoom:17});el('rideHistoryDialog').close();root.isFollowMode=false;status('正在查看已儲存軌跡；定位鈕可回到目前位置。');}
   }catch(error){if(version===historyRevision)el('rideHistoryMessage').textContent=error.message;}}
  function reset(){revision++;historyRevision++;removeListeners();current=null;closeConsent(false);track?.remove();track=null;root.RideReport?.reset();status('');for(const id of ['rideHistoryDialog','rideDeleteDialog'])el(id).close();}

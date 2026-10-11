@@ -2,13 +2,15 @@
 
 ## 2026-10-11 本輪狀態
 
+真機回饋後已開放試驗版急煞／過彎動作次數、兩項子分數、參考總分及有效觀測比例；仍明示尚未完成實車校準。修正毫秒時間、單一缺口阻擋整趟分析、語音正常取消及事故提前量，PDF 增加概略軌跡。最新前端 177／Worker 48 項回歸通過，手機亮暗版、模擬 AI 與 PDF 下載已驗證。[這次修正與限制](../releases/2026-10-11-field-ride-fixes/README.md)。
+
 既有 V2 與 Gmail Production 已在 main／Vercel；下方早期階段表保留當時狀態。這輪追加 [私人 PDF／Email 與路口導航](report-export-turn-navigation.md)，分支 `codex/v2-report-export-turn-navigation`，來源 `v2-report-export-turns-2026-10-11`。
 
 本人報告下載、確認後寄至已驗證 Email、簡潔 PDF／分數條／已保存 Gemini 建議、事件位置與明細完成；路口步驟、可靠 GPS 進度、國語語音及危險提醒共用佇列完成。前端 172 項及 Worker 45 項回歸通過，合成 PDF 和隔離手機 UI 已驗證。無新 DB migration、憑證或付費。
 
 Gmail Production 授權與先前自寄測試已完成，沒有七天試行截止；Google 品牌／敏感權限驗證尚未完成。PDF 寄送共用台灣曆月 1500 次嘗試，保留每帳戶／行程防重；這輪沒有寄出私人真實報告。
 
-仍待使用者真機騎乘：道路合法性、路口 GPS／TTS、背景／鎖屏、手機架與事件校準。校準旗標關閉，真實行程資料未達標時不提供分數／AI 建議；彎道速度過快未判定，未提供車道級或兩段式左轉指示。發布證據見 [本輪 README](../releases/2026-10-11-report-export-turn-navigation/README.md)。
+仍待使用者真機騎乘：道路合法性、路口 GPS／TTS、背景／鎖屏、手機架與事件校準。已開放試驗版次數、參考分數與 AI 建議，有效觀測須達標，實車校準仍待核對；彎道速度過快未判定，未提供車道級或兩段式左轉指示。發布證據見 [本輪 README](../releases/2026-10-11-report-export-turn-navigation/README.md)。
 
 ## 早期階段紀錄
 
