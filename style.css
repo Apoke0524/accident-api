@@ -1477,12 +1477,12 @@ dialog#status:not([open]) { display:none; }
 .auth-policy-links { display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:16px; font-size:13px; }
 .auth-policy-links a { color:inherit; text-underline-offset:3px; }
 /* Keep turn guidance short so the road remains visible on a phone. */
-#turnBanner { position:fixed; top:86px; left:calc(50% - 200px); width:400px; z-index:1001; box-sizing:border-box; padding:14px 18px; border-radius:20px; background:var(--account-surface,#fff); color:var(--account-ink,#203a4d); box-shadow:0 6px 28px #10263624; border:1px solid #8a9eac40; border-left:4px solid #1764c0; font:14px/1.5 system-ui; }
+#turnBanner { position:fixed; top:86px; left:calc(50% - 200px); width:400px; z-index:1001; box-sizing:border-box; padding:14px 18px; border-radius:20px; background:var(--account-surface,#fff); color:var(--account-ink,#203a4d); box-shadow:0 6px 28px #10263624; border:1px solid #8a9eac40; font:14px/1.5 system-ui; }
 #turnBanner[hidden] { display:none; }
 .turn-heading { display:flex; align-items:center; gap:8px; }
-#turnDistance { flex:1; font-size:30px; font-weight:800; line-height:1.2; letter-spacing:-.5px; }
+#turnDistance { flex:1; font-size:28px; font-weight:800; line-height:1.2; letter-spacing:-.5px; }
 .turn-heading button { min-height:44px; padding:6px 10px; border:1px solid #8a9eac55; border-radius:10px; color:inherit; background:transparent; }
-#turnInstruction { margin:8px 0 6px; font-size:20px; line-height:1.4; font-weight:800; overflow-wrap:anywhere; }
+#turnInstruction { margin:8px 0 6px; font-size:18px; line-height:1.4; font-weight:800; overflow-wrap:anywhere; }
 #turnRemaining { color:inherit; opacity:.75; }
 #turnStepsList { padding-left:24px; }
 #turnStepsList li { padding:12px 4px; border-bottom:1px solid #8a9eac40; }
@@ -1490,6 +1490,6 @@ dialog#status:not([open]) { display:none; }
 .ride-export-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
 .ride-export-actions button { width:100%; margin:0; min-height:48px; }
 #rideEmailRecipient { display:block; overflow-wrap:anywhere; }
-@media(prefers-color-scheme:dark) { #turnBanner { background:#1e2b36; color:#e7eff7; border-left-color:#9bc4f4; } #turnStepsList li[aria-current="step"] { color:#b1d1f3; } }
-@media(max-width:768px) { #turnBanner { top:84px; left:12px; right:12px; width:auto; padding:12px 14px; } #turnDistance { font-size:28px; } #turnInstruction { font-size:20px; } #turnRemaining { font-size:12px; } .turn-heading button { font-size:12px; padding:6px 8px; } }
-@media(max-width:350px) { #turnDistance { font-size:24px; } #turnInstruction { font-size:18px; } .turn-heading { gap:6px; } }
+@media(prefers-color-scheme:dark) { #turnBanner { background:#1e2b36; color:#e7eff7; } #turnStepsList li[aria-current="step"] { color:#b1d1f3; } }
+@media(max-width:768px) { #turnBanner { top:84px; left:12px; right:12px; width:auto; padding:12px 14px; } #turnDistance { font-size:26px; } #turnInstruction { font-size:18px; } #turnRemaining { font-size:12px; } .turn-heading button { font-size:12px; padding:6px 8px; } }
+@media(max-width:350px) { #turnDistance { font-size:22px; } #turnInstruction { font-size:17px; } .turn-heading { gap:6px; } }
