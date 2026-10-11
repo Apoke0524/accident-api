@@ -16,4 +16,18 @@
 .map-risk-points text{font-size:16px}
 @media(max-width:760px){.demo-map{margin-top:64px}.map-tip{position:relative;left:auto;top:auto;margin:8px 14px 12px;max-width:none}.route-selector{margin-top:0}.map-risk-points text{font-size:18px}.map-demo .map-layer-toggle{top:150px}.map-demo .demo-note{padding-bottom:13px}}
 @media(max-width:360px){.map-demo .map-layer-toggle{top:135px}.map-tip{margin-inline:10px}}
+/* Keep the journey and sample report readable at their actual displayed size. */
+#journey-title,#report-title{font-size:clamp(34px,3.6vw,46px)}
+.journey-steps h3{font-size:21px;line-height:1.55}.journey-steps p{font-size:16px;line-height:1.85}
+#journey .section-heading>p{font-size:16px}
+.report-copy>p:not(.eyebrow){font-size:16px}.report-copy .eyebrow,#journey .eyebrow{font-size:13px}.check-list li{font-size:15px}
+.demo-label,.trip-choices button,.report-demo-controls>.button{font-size:14px}.demo-status{font-size:13px}
+.ai-disclosure p{font-size:13px}.ai-disclosure strong{font-size:14px}
+.preview-top{font-size:12px;letter-spacing:.04em;color:#65775e}.ai-pill{font-size:12px}.preview-subtitle{font-size:14px;color:#65775e}
+.report-metrics>div>span{font-size:14px;color:#65775e}.report-metrics small{font-size:14px}
+.report-mini-map span{font-size:12px;color:#65775e}.ai-suggestion strong{font-size:16px}.ai-suggestion p{font-size:14px;line-height:1.8}
+.preview-footer{font-size:12px;color:#65775e;flex-wrap:wrap}.insight-heading{align-items:flex-start;flex-wrap:wrap}.insight-heading strong{font-size:16px}.insight-heading>span{font-size:12px;color:#65775e}
+.report-demo-insights li>span{font-size:12px;width:30px;height:30px}.report-demo-insights li strong{font-size:15px}.report-demo-insights li p{font-size:14px}
+@media(max-width:760px){.journey-steps h3{font-size:20px}.journey-steps p{font-size:15px}.report-layout{gap:32px}.report-preview{padding:24px}.report-preview h3{font-size:26px}.report-copy>p:not(.eyebrow){font-size:16px}.check-list li{font-size:15px}}
+@media(max-width:360px){.report-preview{padding:20px}.report-metrics{gap:14px}.preview-top{gap:7px}.ai-pill{padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.button:hover{transform:none}}

@@ -1493,3 +1493,23 @@ dialog#status:not([open]) { display:none; }
 @media(prefers-color-scheme:dark) { #turnBanner { background:#1e2b36; color:#e7eff7; } #turnStepsList li[aria-current="step"] { color:#b1d1f3; } }
 @media(max-width:768px) { #turnBanner { top:84px; left:12px; right:12px; width:auto; padding:12px 14px; } #turnDistance { font-size:26px; } #turnInstruction { font-size:18px; } #turnRemaining { font-size:12px; } .turn-heading button { font-size:12px; padding:6px 8px; } }
 @media(max-width:350px) { #turnDistance { font-size:22px; } #turnInstruction { font-size:17px; } .turn-heading { gap:6px; } }
+/* A short, optional first-use tour lives in the dialog top layer above the map. */
+#onboardingDialog{--dialog-surface:#fff;--dialog-text:#273d57;--dialog-muted:#637a8b;--dialog-border:#d8e1e7;--dialog-soft:#f1f5f8;position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;background:transparent;overflow:hidden;color:var(--dialog-text);color-scheme:light}
+#onboardingDialog::backdrop{background:transparent}
+#onboardingDialog:has(#onboardingSpotlight[hidden]){background:#13283f80}
+#onboardingSpotlight{position:absolute;border:2px solid #c4e2ff;border-radius:18px;box-shadow:0 0 0 100vmax #13283f80;pointer-events:none}
+#onboardingCard{position:absolute;width:min(350px,calc(100% - 32px));box-sizing:border-box;padding:22px 24px;background:var(--dialog-surface);border:1px solid var(--dialog-border);border-radius:22px;box-shadow:0 16px 50px #12283f30;max-height:calc(100% - 32px);overflow-y:auto;overscroll-behavior:contain}
+.guide-top{display:flex;align-items:center;justify-content:space-between;min-height:28px}
+#onboardingProgress{font:700 13px/1.5 system-ui;color:var(--dialog-muted,#6b8194);letter-spacing:.08em}
+#onboardingBack{border:0;background:transparent;color:inherit;font:22px system-ui;min-width:32px;min-height:32px;cursor:pointer}
+.guide-progress{display:flex;gap:5px;margin:8px 0 18px}.guide-progress i{height:3px;flex:1;background:var(--dialog-border,#dbe4ed);border-radius:4px}.guide-progress i.is-current{background:#4487c4}
+.guide-icon{display:grid;place-items:center;width:40px;height:40px;margin-bottom:14px;border-radius:13px;background:var(--dialog-soft,#edf4fa);color:var(--dialog-text,#273d57);font:600 24px/1 system-ui}
+#onboardingTitle{margin:0 0 9px;font:700 22px/1.4 'Noto Sans TC',system-ui}
+#onboardingDescription{margin:0;color:var(--dialog-muted,#61798f);font:400 15px/1.7 'Noto Sans TC',system-ui}
+.guide-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px}
+.guide-actions button{min-height:44px;border:0;border-radius:12px;padding:10px 17px;font:600 14px/1.5 'Noto Sans TC',system-ui;cursor:pointer}
+#onboardingSkip{background:transparent;color:var(--dialog-muted,#61798f);padding-left:0}
+#onboardingNext{background:#273d57;color:#fff;min-width:105px}
+#onboardingCard button:focus-visible{outline:3px solid #4487c4;outline-offset:3px}
+@media(prefers-color-scheme:dark){#onboardingDialog{--dialog-surface:#1e2934;--dialog-text:#edf3f8;--dialog-muted:#b0c1ce;--dialog-border:#415567;--dialog-soft:#34485b;color-scheme:dark}#onboardingNext{background:#b7d5ef;color:#152d42}#onboardingSpotlight{border-color:#b7d5ef}}
+@media(max-width:480px){#onboardingCard{width:min(320px,calc(100% - 32px));padding:18px 20px}.guide-progress{margin-bottom:14px}.guide-icon{width:36px;height:36px;margin-bottom:12px}#onboardingTitle{font-size:20px}.guide-actions{margin-top:18px}}
