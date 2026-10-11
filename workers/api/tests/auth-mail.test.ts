@@ -4,7 +4,7 @@ import {drizzle} from 'drizzle-orm/pglite';
 import {prepareDatabase} from './fixtures';
 import {createApp,type Database,type Env} from '../src/index';
 import {createAuthWithDatabase} from '../src/auth';
-import {authMailEnabled,mailContent,sendAuthMail} from '../src/authMail';
+import {authMailBudget,authMailEnabled,mailContent,sendAuthMail} from '../src/authMail';
 import * as schema from '../src/auth-schema';
 
 const mailEnv={AUTH_MAIL_ENABLED:'1',GMAIL_CLIENT_ID:'test-client',GMAIL_CLIENT_SECRET:'test-client-secret',GMAIL_REFRESH_TOKEN:'test-refresh-token'};
@@ -138,13 +138,48 @@ test('Unknown and Google-only accounts receive the same reset response and no ma
   assert.equal((await f.pg.query('SELECT id FROM auth_account WHERE user_id=\'google-only\'')).rows.length,0);
  }finally{await f.pg.close();}
 });
-test('Mail requests enforce same-origin writes, recipient limits and a shared daily sending budget',async()=>{
+test('Mail requests retain recipient limits independently of the monthly sending budget',async()=>{
  const f=await fixture();try{
   for(let i=0;i<2;i++)assert.equal((await f.call('/api/auth/request-password-reset',{email:'unknown@example.invalid'},undefined,'ip-'+i)).status,200);
   assert.equal((await f.call('/api/auth/request-password-reset',{email:'unknown@example.invalid'},undefined,'another-ip')).status,429);
-  // Budget is consumed even for failed provider calls; separate requests cannot exceed it.
-  const dayKey='auth-mail-day:'+new Date().toISOString().slice(0,10);
-  const {consumeLimit}=await import('../src/auth');for(let i=0;i<50;i++)await consumeLimit(f.store,dayKey,{window:86400,max:50});
-  await assert.rejects(sendAuthMail(f.env,f.store,f.credentials.email,'verify','https://worker.test/',f.send),/auth_mail_quota/);
  }finally{await f.pg.close();}
+});
+
+test('Mail budget follows Taiwan calendar months including leap February and year rollover',()=>{
+ for(const [before,after,month] of [
+  ['2026-10-31T15:59:59.999Z','2026-10-31T16:00:00Z','2026-11'],
+  ['2028-02-29T15:59:59.999Z','2028-02-29T16:00:00Z','2028-03'],
+  ['2026-12-31T15:59:59.999Z','2026-12-31T16:00:00Z','2027-01']
+ ]){
+  assert.notEqual(authMailBudget(Date.parse(before)).key,authMailBudget(Date.parse(after)).key);
+  assert.equal(authMailBudget(Date.parse(after)).key,'auth-mail-month:'+month);
+ }
+});
+
+test('All mail types share 1500 monthly attempts, failures count, concurrent last attempts cannot overspend, next month resets',async(t)=>{
+ const f=await fixture();try{
+  await f.clearLimits();
+  t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-10-01T00:00:00+08:00')});
+  const {key}=authMailBudget();
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
+  const bucket=Buffer.from(digest).toString('hex');
+  await f.pg.query('INSERT INTO auth_rate_limit(key,count,start_ms) VALUES($1,1497,$2)',[bucket,Date.now()]);
+  // Former daily cap has no effect; the monthly budget also survives all 31 days.
+  const oldDigest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('auth-mail-day:2026-10-31'));
+  await f.pg.query('INSERT INTO auth_rate_limit(key,count,start_ms) VALUES($1,50,$2)',[Buffer.from(oldDigest).toString('hex'),Date.now()]);
+  t.mock.timers.setTime(Date.parse('2026-10-31T15:59:59Z'));
+  await sendAuthMail(f.env,f.store,f.credentials.email,'signup-code','123456',f.send);
+  f.fail();
+  await assert.rejects(sendAuthMail(f.env,f.store,f.credentials.email,'reset','https://worker.test/',f.send),/auth_mail_unavailable/);
+  f.recover();
+  const results=await Promise.allSettled([1,2].map(()=>sendAuthMail(f.env,f.store,f.credentials.email,'verify','https://worker.test/',f.send)));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const rejected=results.find(r=>r.status==='rejected') as PromiseRejectedResult;
+  assert.match(String(rejected.reason),/auth_mail_quota/);
+  assert.equal(f.sent.length,2);
+  await assert.rejects(sendAuthMail(f.env,f.store,f.credentials.email,'signup-code','123456',f.send),/auth_mail_quota/);
+  t.mock.timers.setTime(Date.parse('2026-10-31T16:00:00Z'));
+  await sendAuthMail(f.env,f.store,f.credentials.email,'reset','https://worker.test/',f.send);
+  assert.equal(f.sent.length,3);
+ }finally{t.mock.timers.reset();await f.pg.close();}
 });

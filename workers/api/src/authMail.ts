@@ -3,6 +3,11 @@ import {consumeLimit} from './auth';
 
 export interface AuthMailEnv { AUTH_MAIL_ENABLED?:string; AUTH_MAIL_AUTHORIZED_UNTIL?:string; GMAIL_CLIENT_ID?:string; GMAIL_CLIENT_SECRET?:string; GMAIL_REFRESH_TOKEN?:string }
 export const mailSender='accidentapi.notify@gmail.com';
+export function authMailBudget(now=Date.now()){
+    // Taiwan calendar months are UTC+8. A fixed window longer than any month
+    // prevents the shared limiter from resetting this month's bucket early.
+    return {key:'auth-mail-month:'+new Date(now+8*3600*1000).toISOString().slice(0,7),rule:{window:32*86400,max:1500}};
+}
 export function authMailEnabled(env:AuthMailEnv){
     // Testing grants expire after seven days. Hide unavailable mail actions at
     // the configured cutoff; production grants can omit this optional limit.
@@ -26,7 +31,8 @@ export function mailContent(to:string,kind:'verify'|'reset'|'signup-code',url:st
 export async function sendAuthMail(env:AuthMailEnv,store:Database,to:string,kind:'verify'|'reset'|'signup-code',url:string,send:typeof fetch=fetch){
     if(!authMailEnabled(env))throw new HttpError(503,'auth_mail_not_configured');
     const raw=mailContent(to,kind,url);
-    if(!(await consumeLimit(store,'auth-mail-day:'+new Date().toISOString().slice(0,10),{window:86400,max:50})).allowed)throw new HttpError(429,'auth_mail_quota');
+    const budget=authMailBudget();
+    if(!(await consumeLimit(store,budget.key,budget.rule)).allowed)throw new HttpError(429,'auth_mail_quota');
     try{
         const refresh=await send('https://oauth2.googleapis.com/token',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.GMAIL_CLIENT_ID!,client_secret:env.GMAIL_CLIENT_SECRET!,refresh_token:env.GMAIL_REFRESH_TOKEN!,grant_type:'refresh_token'})});
         if(!refresh.ok)throw Error();
