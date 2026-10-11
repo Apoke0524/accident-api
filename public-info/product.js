@@ -11,26 +11,33 @@
   const demo = document.querySelector('.map-demo');
   if (demo) {
     const routes = {
-      fast: {name: '最快', title: '把時間，留給想去的地方。', detail: '18 分鐘 · 以預估時間為優先'},
-      safe: {name: '安全優先', title: '多一點時間，多一種選擇。', detail: '22 分鐘 · 依沿線資料比較'},
-      balanced: {name: '平衡', title: '時間與沿線資料，一起考量。', detail: '20 分鐘 · 兼顧兩種偏好'}
+      fast: {name: '最快', title: '走得直接，也留意沿線資料。', detail: '沿線示意 · A1:1 · A2:2 · 通報:1'},
+      safe: {name: '安全優先', title: '繞開示意點，多一種選擇。', detail: '沿線示意 · A1:0 · A2:0 · 通報:0'},
+      balanced: {name: '平衡', title: '少經過一些點，兼顧時間。', detail: '沿線示意 · A1:0 · A2:1 · 通報:0'}
     };
     const buttons = [...demo.querySelectorAll('[data-route-choice]')];
     buttons.forEach(button => button.addEventListener('click', () => {
       const route = button.dataset.routeChoice;
       if (!Object.hasOwn(routes, route)) return;
       const selected = routes[route];
+      // Rapid changes stop the previous trace before starting the newly chosen route.
+      demo.querySelectorAll('.route-path').forEach(path => {
+        path.getAnimations().forEach(animation => animation.cancel());
+      });
       demo.dataset.route = route;
       buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       demo.querySelector('#route-demo-title').textContent = selected.title;
       demo.querySelector('#route-demo-detail').textContent = selected.detail;
-      demo.querySelector('.demo-note').textContent = selected.name + ' · 介面與數據為示意，非實際導航結果';
+      demo.querySelector('.demo-note').textContent = selected.name + ' · 所有標記與路線均為示意，非安全保證';
       const path = demo.querySelector('.route-' + route);
-      path.getAnimations().forEach(animation => animation.cancel());
-      if (!reducedMotion.matches) path.animate(
-        [{strokeDasharray: '1200', strokeDashoffset: '1200'}, {strokeDasharray: '1200', strokeDashoffset: '0'}],
-        {duration: 650, easing: 'ease-out'}
-      );
+      if (!reducedMotion.matches) {
+        const length = path.getTotalLength();
+        path.animate(
+          [{strokeDasharray: length + ' ' + length, strokeDashoffset: length},
+            {strokeDasharray: length + ' ' + length, strokeDashoffset: 0}],
+          {duration: 2400, easing: 'linear', iterations: 1}
+        );
+      }
       flash(demo.querySelector('.map-tip'));
     }));
     const layers = demo.querySelector('.map-layer-toggle');

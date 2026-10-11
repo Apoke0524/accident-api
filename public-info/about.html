@@ -39,23 +39,29 @@
 <path d="M-20 348 612 183M165-20 335 550" fill="none" stroke="#fff" stroke-width="29"/><path d="M-20 348 612 183M165-20 335 550" fill="none" stroke="#ede5cf" stroke-width="16"/>
 <rect x="77" y="105" width="127" height="86" rx="17" transform="rotate(-15 140 148)" fill="#dce8cb"/><rect x="385" y="338" width="113" height="94" rx="16" transform="rotate(-15 440 385)" fill="#dce8cb"/>
 <g fill="#98a58f" font-size="12" font-family="system-ui,sans-serif"><text x="113" y="150">綠地</text><text x="411" y="383">公園</text></g>
-<g class="map-risk-points" fill="#d89667" stroke="#fff" stroke-width="4"><circle cx="255" cy="195" r="11"/><circle cx="330" cy="310" r="9"/><circle cx="199" cy="296" r="9"/></g>
+<g class="demo-route-roads" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M155 409 127 302 279 261 251 158 418 113"/><path d="M155 409 80 429 33 250 181 210 160 132 418 63 418 113"/><path d="M155 409 127 302 78 315 51 215 222 169 206 115 402 63 418 113"/></g>
 <path class="route-path route-fast" d="M155 409 127 302 279 261 251 158 418 113"/>
 <path class="route-path route-safe" d="M155 409 80 429 33 250 181 210 160 132 418 63 418 113"/>
 <path class="route-path route-balanced" d="M155 409 127 302 78 315 51 215 222 169 206 115 402 63 418 113"/>
+<g class="map-risk-points" font-family="system-ui,sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">
+<g class="risk-marker risk-a2" transform="translate(141 355)"><title>A2 事故資料示意點，最快與平衡路線經過</title><circle r="17" fill="#3978b9" stroke="#fff" stroke-width="3"/><text y="4">A2</text></g>
+<g class="risk-marker risk-a1" transform="translate(210 280)"><title>A1 事故資料示意點，最快路線經過</title><circle r="17" fill="#ac611f" stroke="#fff" stroke-width="3"/><text y="4">A1</text></g>
+<g class="risk-marker risk-a2" transform="translate(266 213)"><title>A2 事故資料示意點，最快路線經過</title><circle r="17" fill="#3978b9" stroke="#fff" stroke-width="3"/><text y="4">A2</text></g>
+<g class="risk-marker risk-report" transform="translate(337 135)"><title>民眾通報示意點，最快路線經過</title><circle r="17" fill="#39857c" stroke="#fff" stroke-width="3"/><path d="M-8-7H8V4H-1L-7 9V4H-8Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M-4-3H4M-4 0H2" stroke="#fff" stroke-width="1.5"/></g>
+<g class="risk-marker risk-report" transform="translate(458 302)"><title>民眾通報示意點，三種路線皆未經過</title><circle r="17" fill="#39857c" stroke="#fff" stroke-width="3"/><path d="M-8-7H8V4H-1L-7 9V4H-8Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M-4-3H4M-4 0H2" stroke="#fff" stroke-width="1.5"/></g>
+</g>
 <circle cx="155" cy="409" r="22" fill="#d4e4fa" fill-opacity=".7"/><circle cx="155" cy="409" r="9" fill="#3267b2" stroke="#fff" stroke-width="4"/>
 <g transform="translate(418 113)"><circle cy="-19" r="18" fill="#233f3c"/><path d="m-9-5 9 12 9-12" fill="#233f3c"/><circle cy="-19" r="5" fill="#fff"/></g>
 </svg>
-<div class="map-tip"><span class="tip-symbol" aria-hidden="true">↗</span><div><strong id="route-demo-title">多一點時間，多一種選擇。</strong><span id="route-demo-detail">切換偏好，比較路徑與時間</span></div></div>
+<div class="map-tip"><span class="tip-symbol" aria-hidden="true">↗</span><div><strong id="route-demo-title">繞開示意點，多一種選擇。</strong><span id="route-demo-detail">沿線示意 · A1:0 · A2:0 · 通報:0</span></div></div>
 <button class="map-layer-toggle" type="button" aria-pressed="true" aria-label="顯示沿線資料示意"><i aria-hidden="true"></i>沿線資料</button>
 <div class="route-selector" role="group" aria-label="切換路線示意">
-<button type="button" data-route-choice="fast" aria-pressed="false"><span>最快</span><strong>18 <small>分</small></strong><span class="route-caption">效率優先</span></button>
-<button type="button" data-route-choice="safe" aria-pressed="true"><span>安全優先</span><strong>22 <small>分</small></strong><span class="route-caption">較少沿線風險資料</span></button>
-<button type="button" data-route-choice="balanced" aria-pressed="false"><span>平衡</span><strong>20 <small>分</small></strong><span class="route-caption">兼顧時間與資料</span></button>
-</div><p class="demo-note" aria-live="polite">安全優先 · 介面與數據為示意，非實際導航結果</p>
+<button type="button" data-route-choice="fast" aria-pressed="false"><span>最快</span><strong>18 <small>分</small></strong><span class="route-caption">經過 4 個示意點</span></button>
+<button type="button" data-route-choice="safe" aria-pressed="true"><span>安全優先</span><strong>22 <small>分</small></strong><span class="route-caption">繞開示意點</span></button>
+<button type="button" data-route-choice="balanced" aria-pressed="false"><span>平衡</span><strong>20 <small>分</small></strong><span class="route-caption">經過 1 個示意點</span></button>
+</div><div class="map-legend" aria-label="示意圖標記說明"><span><i class="legend-a1" aria-hidden="true"></i>A1</span><span><i class="legend-a2" aria-hidden="true"></i>A2</span><span><i class="legend-report" aria-hidden="true"></i>民眾通報</span></div><p class="demo-note" aria-live="polite">安全優先 · 所有標記與路線均為示意，非安全保證</p>
 </div><div class="visual-tag"><span class="status-dot" aria-hidden="true"></span> 每一段路，多一份提醒。</div></div>
 </section>
-<div class="value-strip wrap" aria-label="產品核心價值"><span class="strip-label">一趟騎乘，一站整合。</span><span>看路線</span><span>聽提醒</span><span>分享路況</span><span>回顧行程</span></div>
 <section class="section wrap" id="features" aria-labelledby="features-title">
 <div class="section-heading"><div><p class="eyebrow">01 / 從資訊，到更好的準備</p><h2 id="features-title">你的路，<br>值得多看一眼。</h2></div><p>把分散的道路資訊放在同一張地圖，<br>讓選路、提醒與回顧，成為連貫的體驗。</p></div>
 <div class="feature-grid">
