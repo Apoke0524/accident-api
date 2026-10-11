@@ -48,6 +48,7 @@
         await prepared;
         root.forceStartSystem();
         root.loadUserReports?.();
+        root.Onboarding?.maybeStart();
     }
     form.addEventListener('submit',async event=>{
         event.preventDefault();if(busy||!form.reportValidity())return;
@@ -81,7 +82,7 @@
     el('forgotPasswordBtn').addEventListener('click',()=>{if(root.AccountSecurity)root.AccountSecurity.requestReset(el('authEmail').value);else el('forgotPasswordNote').hidden=false;});
     async function logout(){
         if(busy)return;setBusy(true);
-        try{await api('sign-out',{});root.stopTracking?.();root.stopVoicePlayback?.();user=null;root.currentAccount=null;root.systemStarted=false;
+        try{await api('sign-out',{});root.Onboarding?.stop();root.stopTracking?.();root.stopVoicePlayback?.();user=null;root.currentAccount=null;root.systemStarted=false;
             root.welcomeVoiceDone=false;el('main-app').style.visibility='hidden';el('main-app').style.pointerEvents='none';el('splash-screen').style.display='flex';el('splash-screen').style.opacity='1';
             el('authContinue').hidden=true;form.hidden=false;el('authPassword').value='';el('authPasswordConfirm').value='';selectMode('login',true);notice('已登出。');
             el('reportForm')?.reset?.();el('enableVoiceBtn').hidden=true;

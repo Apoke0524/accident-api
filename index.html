@@ -170,7 +170,7 @@
                 <p class="profile-privacy">行駛公里數 ÷ 加油公升數；填寫後優先使用此數值。官方測試值通常比實際行車油耗高。</p>
             </fieldset>
             <p class="profile-privacy">只供你的帳號使用，不會顯示在公開通報上。</p><p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
-        </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="moderationBtn" type="button" hidden>管理通報</button>
+        </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="restartGuideBtn" type="button" class="ride-secondary">再看一次使用導覽</button><button id="moderationBtn" type="button" hidden>管理通報</button>
         <div id="accountSecuritySection" class="account-security" hidden><p id="accountSecurityStatus" role="status"></p><div class="account-security-actions"><button id="sendEmailVerificationBtn" type="button" hidden>寄送驗證信</button><button id="accountResetPasswordBtn" type="button" hidden>重設密碼</button></div></div>
         <div class="account-footer"><span>帳號資料僅供本人使用。</span><button id="logoutBtn" type="button">登出</button></div>
     </dialog>
@@ -358,5 +358,16 @@
     <script src="JS/account.js"></script>
     <script src="JS/accountSecurity.js"></script>
     <script src="JS/moderation.js"></script>
+    <dialog id="onboardingDialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription">
+        <div id="onboardingSpotlight" aria-hidden="true"></div>
+        <section id="onboardingCard">
+            <div class="guide-top"><span id="onboardingProgress" aria-label="導覽進度">1 / 6</span><button id="onboardingBack" type="button" aria-label="上一步" hidden>←</button></div>
+            <div class="guide-progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <span id="onboardingIcon" class="guide-icon" aria-hidden="true">◎</span>
+            <div class="guide-copy" aria-live="polite" aria-atomic="true"><h2 id="onboardingTitle">你的個人檔案</h2><p id="onboardingDescription">更換頭貼、暱稱，也能設定機車與油耗。</p></div>
+            <div class="guide-actions"><button id="onboardingSkip" type="button">跳過</button><button id="onboardingNext" type="button">繼續 <span aria-hidden="true">→</span></button></div>
+        </section>
+    </dialog>
+    <script src="JS/onboarding.js"></script>
 </body>
 </html>
