@@ -37,18 +37,33 @@ function ui() {
  const nodes={},events={},lines=[],pending=[],controls=[];let center=start;
  const node=()=>({dataset:{},children:[],hidden:true,offsetHeight:400,setAttribute(key,value){this[key]=value;},getAttribute(key){return this[key];},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},querySelector(){return this.actions||(this.actions=node());},focus(){},close(){this.open=false;},showModal(){this.open=true;},classList:{add(){},remove(){},toggle(){}}});
  for(const id of ['routeDetailsToggle','routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status','routeChoices','routeStartBtn','routeOverLimitBtn','routeTimeDialog','routePreference','routePreferenceLabel','routeEmission','routeEmissionDetails','routeEmissionMethod','routeChangeOriginBtn','routeTimeExplanation','routeTimeFast','routeTimeSafe','routeTimeAccept','routeTimeCancel','routeOriginPin','routePickActions','routePickConfirm','routePickCancel'])nodes[id]=node();
- for(const id of ['routeLoading','routeLoadingText'])nodes[id]=node();
+ for(const id of ['routeLoading','routeLoadingText','turnBanner','turnStepsList','turnStepsDialog','turnInstruction','turnDistance','turnRemaining'])nodes[id]=node();
  const planner=require('../JS/routePlanning.js');
  const root={routingHistory:[],routingReports:[],routingReportsReady:true,RouteRisk:require('../JS/routeRisk.js'),RoutePlanning:{...planner,plan:args=>planner.plan({...args,pause:async()=>{}})},NavigationServices:{pointValid:()=>true,routeOrigin:()=>null,googleDirections:()=>'',routeCandidates:(_,__,___,signal)=>new Promise((resolve,reject)=>pending.push({resolve,reject,signal})),search:()=>new Promise(resolve=>pending.push({resolve}))}};
  const layer=()=>{const l={remove(){this.removed=true;},addTo(){return this;},getBounds(){return[];},bindTooltip(){return this;}};return l;};
  const context={window:root,document:{body:node(),getElementById:id=>nodes[id],createElement:node,addEventListener(key,fn){events['document-'+key]=fn;}},map:{on(key,fn){events[key]=fn;},getContainer:()=>node(),closePopup(){},setView(){},fitBounds(){},getCenter(){return center;},panTo(p){center=Array.isArray(p)?{lat:p[0],lng:p[1]}:p;}},
- L:{DomUtil:{create(tag,_,parent){const n=node();n.tag=tag;controls.push(n);parent?.append(n);return n;}},DomEvent:{disableClickPropagation(){},on(n,event,fn){n[event]=fn;}},Control:{extend:config=>class{addTo(){config.onAdd();}}},control:{zoom:()=>({addTo(){}})},polyline(){const l=layer();lines.push(l);return l;},circleMarker:layer},AbortController,setTimeout:()=>1,clearTimeout(){},Date};
+ L:{DomUtil:{create(tag,_,parent){const n=node();n.tag=tag;controls.push(n);parent?.append(n);return n;}},DomEvent:{disableClickPropagation(){},on(n,event,fn){n[event]=fn;}},Control:{extend:config=>class{addTo(){config.onAdd();}}},control:{zoom:()=>({addTo(){}})},polyline(){const l=layer();lines.push(l);return l;},circleMarker:layer},AbortController,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},Date};
  vm.runInNewContext(source('navigation.js'),context);
  const fire=async(id,event='click',extra={})=>nodes[id][event]({preventDefault(){},...extra});
  return {root,nodes,pending,lines,events,controls,fire};
 }
 const routeResult={candidates:[{coordinates:[[120.3,22.73],[120.28,22.74]],distance:2000,duration:180}]};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('camera context follows matched maneuvers and clears on bad GPS, replanning and navigation end',async()=>{
+ const app=ui();let resets=0,pauses=0;app.root.TurnGuidance=require('../JS/turnGuidance.js');app.root.resetNavigationCamera=()=>resets++;app.root.pauseNavigationCamera=()=>pauses++;
+ app.root.NavigationServices.routeOrigin=()=>start;app.root.startNavigation(end.lat,end.lng);await app.fire('routeGpsBtn');
+ const step=(type,index,modifier='')=>({type,modifier,shapeIndex:index,road:'測試路口',distance:100,duration:10});
+ app.pending[0].resolve({candidates:[{coordinates:[[start.lng,start.lat],[120.301,22.73],[120.301,22.731],[end.lng,end.lat]],distance:2100,duration:180,directionsAvailable:true,steps:[step('depart',0),step('roundabout',1),step('arrive',3)]}]});await flush();await app.fire('routeStartBtn');
+ const now=Date.now(),publish=(coords,t=now)=>app.root.onNavigationPosition({timestamp:t,coords:{longitude:start.lng,latitude:start.lat,accuracy:5,speed:8,...coords}});
+ publish({});assert.equal(app.root.getNavigationCameraContext().zoom,18);assert.equal(app.root.getNavigationCameraContext().reliable,true);const revision=app.root.getNavigationCameraContext().revision;
+ app.events.dragstart();assert.equal(app.root.isFollowMode,false);assert.ok(pauses>0);
+ publish({accuracy:100},now+1);assert.equal(app.root.getNavigationCameraContext().reliable,false);
+ for(let i=0;i<3;i++)publish({latitude:22.72},now+2+i);
+ assert.equal(app.root.getNavigationState().planning,true);assert.equal(app.root.getNavigationCameraContext().reliable,false);
+ app.pending.at(-1).resolve(routeResult);await flush();assert.ok(app.root.getNavigationCameraContext().revision>revision);assert.equal(app.root.getNavigationCameraContext().reliable,false,'new route has no old camera match');
+ await app.fire('routeStartBtn');assert.equal(app.root.getNavigationCameraContext().active,false);assert.ok(resets>0);
+});
 
 test('planning feedback is immediate, prevents duplicate starts and late cancelled responses cannot hide a newer request',async()=>{
  const app=ui();app.root.NavigationServices.routeOrigin=()=>start;app.root.startNavigation(end.lat,end.lng);await app.fire('routeGpsBtn');

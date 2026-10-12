@@ -1214,7 +1214,8 @@ dialog#status:not([open]) { display:none; }
  .leaflet-bottom.leaflet-right { bottom:max(20px,env(safe-area-inset-bottom))!important; }
 }
 
-/* Position stays small on phones; only the arrow rotates, the map stays north-up. */
+/* Navigation follows heading while overlays and controls remain aligned. */
+#map .navigation-vector-basemap { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
 .rider-position { background:none; border:0; pointer-events:none; }
 .rider-position svg { width:32px; height:32px; filter:drop-shadow(0 1px 3px rgba(23,108,194,.25)); }
 

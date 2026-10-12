@@ -23,6 +23,14 @@
   let progress=0,lastTime=null,lastFix=null,lastObserved=null,index=1,started=false,token=0;
   const spoken=new Set(),retryAfter=new Map();
   const unavailable={available:false,text:'這條路線沒有路口資料，請依地圖與道路標誌行駛',distance:'',speech:null};
+  const junctionTypes=['fork','merge','on ramp','off ramp','roundabout','rotary','roundabout turn','exit roundabout','exit rotary'];
+  const decisions=available?steps.filter(s=>junctionTypes.includes(s.type)||['turn','end of road'].includes(s.type)&&s.modifier!=='straight'||['continue','new name'].includes(s.type)&&s.modifier&&s.modifier!=='straight').map(s=>({at:cumulative[s.shapeIndex],complex:junctionTypes.includes(s.type)||/sharp|uturn/.test(s.modifier)})):[];
+  function camera(){
+   const nearby=decisions.filter(s=>s.at>=progress-30&&s.at<=progress+240);
+   const special=nearby.some(s=>s.complex&&s.at<=progress+200);
+   const dense=nearby.some((s,i)=>s.at<=progress+200&&nearby[i+1]&&nearby[i+1].at-s.at>=15&&nearby[i+1].at-s.at<=180);
+   return {zoom:special||dense?18:17,complex:special||dense,reason:special?'complex_junction':dense?'consecutive_turns':'simple_route'};
+  }
   function health(now=Date.now()){return !lastObserved||now-lastObserved>5000?{available,text:'定位訊號不穩，暫停轉向提醒',distance:'',speech:null,reliable:false}:null;}
   function update(position,now=Date.now()){
    if(!available)return unavailable;
@@ -54,7 +62,7 @@
     spoken.add(index+':'+phase);if(phase==='near')spoken.add(index+':advance');
     speech={key:index+':'+phase,text:(phase==='advance'?'前方 '+metres(remaining)+'，':'現在，')+instruction(step),token,index};
    }
-   return {available,reliable:true,index,step,text:instruction(step),distance:metres(remaining),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
+   return {available,reliable:true,index,step,camera:camera(),text:instruction(step),distance:metres(remaining),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
   }
   function speechFailed(speech,now=Date.now()){if(!speech||speech.index!==index)return;spoken.delete(speech.key);retryAfter.set(speech.key,now+1500);}
   return {update,health,speechFailed,steps:available?steps:[],available,isRelevant(key){return !!lastFix&&Date.now()-lastFix<5000&&key.index===index;},canArrive(){return available?index===steps.length-1&&cumulative.at(-1)-progress<25:false;}};

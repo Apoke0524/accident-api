@@ -1,5 +1,5 @@
-/* 高雄機車安全預警系統 - 核心追蹤與預警邏輯 (正式版)
-   包含：GPS追蹤、速度縮放、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警、視覺呼吸燈警報
+/* 機車安全預警系統 - 核心追蹤與預警邏輯 (正式版)
+   包含：GPS追蹤、路線縮放、動態天氣速限、扇形碰撞演算法、獨立冷卻語音預警、視覺呼吸燈警報
 */
 let lastGpsTime = 0;
 let currentLat = 0;
@@ -25,14 +25,21 @@ function showLocationNotice(text){
 function displayRider(mode){
     if(!userMarker)return;
     if(mode!==riderMode){userMarker.setIcon(riderIcons[mode]);riderMode=mode;}
-    userMarker.setRotationAngle?.(currentHeading);
+    const headingUp=window.getNavigationState?.().active&&window.isFollowMode&&typeof map.setHeading==='function';
+    const angle=headingUp?0:currentHeading+(map.getBearing?.()||0);
+    userMarker.options.rotation=angle;userMarker.update();
 }
+window.pauseNavigationCamera=()=>map.stopHeadingUp?.();
+window.resetNavigationCamera=()=>{map.stopHeadingUp?.();map.setBearing?.(0);cameraZoom=null;ridingCamera.invalidate();displayRider(riderMode||'dot');};
 function followPosition(force=false){
     if(!window.isFollowMode||!latestUsable||!latestPosition||Date.now()-lastGpsTime>3000)return;
     const coords=latestPosition.coords;
     if(!Number.isFinite(coords.accuracy)||coords.accuracy<0||coords.accuracy>50)return;
     window.followCameraUpdating=true;
     try{
+        if(window.getNavigationState?.().active&&riderMode==='arrow')map.setHeading?.(currentHeading,{ease:.15,deadzone:3});
+        else map.stopHeadingUp?.();
+        displayRider(riderMode||'dot');
         const zoom=cameraZoom??map.getZoom();
         if(force||map.getZoom()!==zoom)map.setView([currentLat,currentLng],zoom,{animate:false});
         else map.panTo([currentLat,currentLng],{animate:false});
@@ -260,11 +267,11 @@ function startTracking() {
     const current = ++gpsGeneration;
     if (gpsWatchId !== null) navigator.geolocation?.clearWatch(gpsWatchId);
     gpsWatchId = null; lastGpsTime = 0; latestPosition = null;latestUsable=false;
-    ridingCamera.invalidate();displayRider('dot');
+    window.pauseNavigationCamera?.();ridingCamera.invalidate();displayRider('dot');
     const fail = (code) => {
         if (current !== gpsGeneration) return;
         lastGpsTime = 0; latestPosition = null;latestUsable=false;
-        ridingCamera.invalidate();displayRider('dot');
+        window.pauseNavigationCamera?.();ridingCamera.invalidate();displayRider('dot');
         const reasons = {
             1: ['定位未獲允許 · 語音預警暫停', '請檢查此網站的定位權限與系統定位服務；瀏覽環境也可能限制定位。若在內嵌瀏覽器無法啟用，請以 Chrome／Safari 開啟同一網址，再試一次。'],
             2: ['定位暫時無法取得 · 語音預警暫停', '請確認系統定位已開啟、移至 GPS 訊號較好的位置，再重試。'],
@@ -297,11 +304,11 @@ function startTracking() {
         window.onNavigationPosition?.(pos);
         window.RideCapture?.position(pos);
         const stale=Number.isFinite(pos.timestamp)&&(now-pos.timestamp>3000||pos.timestamp>now+1000);
-        const state=stale?{usable:false,mode:'dot',heading:null,zoom:null}:ridingCamera.update(coords,now);
+        const state=stale?{usable:false,mode:'dot',heading:null,zoom:null}:ridingCamera.update(coords,now,window.getNavigationCameraContext?.());
         latestPosition=pos;lastGpsTime=now;latestUsable=state.usable;
         currentSpeed=Number.isFinite(coords.speed)&&coords.speed>=0?coords.speed:null;
         if(!state.usable||stale){
-            ridingCamera.invalidate();displayRider('dot');
+            window.pauseNavigationCamera?.();ridingCamera.invalidate();displayRider('dot');
             if(stale){lastGpsTime=0;latestPosition=null;setLocationAppearance('waiting','等待新的位置更新');}
             else setLocationAppearance('waiting','定位誤差較大');
             return;
@@ -315,7 +322,7 @@ function startTracking() {
         if(!userMarker){
             riderMode=state.mode;
             userMarker=L.marker([currentLat,currentLng],{
-                icon:riderIcons[state.mode],rotationAngle:currentHeading,interactive:false,zIndexOffset:2000
+                icon:riderIcons[state.mode],rotation:currentHeading,interactive:false,zIndexOffset:2000
             }).addTo(map);
         }else{
             userMarker.setLatLng([currentLat,currentLng]);displayRider(state.mode);
@@ -343,7 +350,7 @@ function startTracking() {
         if (deltaTime < 1.0) {
             setLocationAppearance(usableAccuracy?'active':'waiting',usableAccuracy?'定位已啟用':'定位誤差較大');
             const directionUnknown=currentSpeed>1.38&&!Number.isFinite(latestPosition?.coords.heading);
-            statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : !Number.isFinite(currentSpeed) ? '速度尚未取得，預警與自動縮放暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
+            statusDiv.innerHTML = `${window.isFollowMode ? '跟隨位置' : '瀏覽地圖'} · ${weatherText}<br>${displaySpeed} km/h · ${latestPosition?.coords.accuracy>50 ? '定位誤差較大，預警暫停' : !Number.isFinite(currentSpeed) ? '速度尚未取得，部分預警暫停' : directionUnknown ? '方向尚未取得，預警暫停' : 'GPS 定位中'}`;
         } 
         else if (deltaTime >= 1.0 && deltaTime <= 3.0) {
             setLocationAppearance(usableAccuracy?'active':'waiting','等待位置更新');
@@ -351,7 +358,7 @@ function startTracking() {
 
         } 
         else {
-            ridingCamera.invalidate();displayRider('dot');
+            window.pauseNavigationCamera?.();ridingCamera.invalidate();displayRider('dot');
             setLocationAppearance('blocked','定位訊號中斷');
             statusDiv.innerHTML = 'GPS 訊號已過期<br>語音預警暫停，等待定位更新';
         }
@@ -364,6 +371,7 @@ window.startTracking = startTracking;
 window.stopTracking=function(){
     window.RideCapture?.reset();
     window.closeNavigationUI?.();
+    window.resetNavigationCamera?.();
     gpsGeneration++;
     if(gpsWatchId!==null)navigator.geolocation?.clearWatch(gpsWatchId);
     if(gpsStatusTimer!==null)clearInterval(gpsStatusTimer);

@@ -139,7 +139,7 @@ async function loadHistory() {
 async function loadAccidentData() {
     void loadUserReports();
     markers=window.createReportLayer().addTo(map);
-    map.on('moveend',()=>{clearTimeout(historyMoveTimer);historyMoveTimer=setTimeout(()=>{
+    map.on('moveend rotate',()=>{clearTimeout(historyMoveTimer);historyMoveTimer=setTimeout(()=>{
         if(!Array.isArray(window.routingHistory))void window.ensureHistoryForPoint().catch(()=>{});else renderHistoricalAreas();
     },300);});
     await window.ensureHistoryForPoint(map.getCenter()).catch(()=>{});

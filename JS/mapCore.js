@@ -5,7 +5,7 @@ function escapeMapText(value) {
 }
 const statusDiv = document.getElementById('status');
         // Define initial location 
-        const map = L.map('map', { zoomControl: false, attributionControl: true, minZoom:3, maxZoom:19, zoomAnimation:false, markerZoomAnimation:false, fadeAnimation:false }).setView([22.7333, 120.2855], 15);
+        const map = L.map('map', { rotate:true,dragRotate:false,touchRotate:false,shiftKeyRotate:false,rotateControl:false,zoomControl: false, attributionControl: true, minZoom:3, maxZoom:19, zoomAnimation:false, markerZoomAnimation:false, fadeAnimation:false }).setView([22.7333, 120.2855], 15);
         map.createPane('historyMarkers');
         map.getPane('historyMarkers').style.zIndex='590';
         // Mobile browser toolbars can resize the map without a navigation event.
