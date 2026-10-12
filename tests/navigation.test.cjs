@@ -103,6 +103,18 @@ test('TomTom searches use backend only, preserve branches, avoid storing results
   const offline=services(async()=>{throw TypeError('private network detail');},{provider:'tomtom',enabled:true});await assert.rejects(offline.search('玉山銀行'),/暫時無法連線/);
   const invalid=services(async()=>({ok:true,json:async()=>{throw Error('private upstream data');}}),{provider:'tomtom',enabled:true});await assert.rejects(invalid.search('玉山銀行'),/回應異常/);
 });
+
+test('the same search field preserves geocoding order instead of moving a map-city result above a door-number result',async()=>{
+ const address={name:'金門縣金城鎮民權路32號',address:'金門縣金城鎮民權路32號',lat:24.43,lng:118.32,precision:'address'},street={name:'民權路',address:'高雄市民權路',...start,precision:'street'};
+ let body;const api=services(async(_,options)=>{body=JSON.parse(options.body);return reply({provider:'tomtom',items:[address,street]});},{provider:'tomtom',enabled:true});
+ const items=await api.search('金門縣金城鎮民權路32號');assert.equal(items[0].name,address.name);assert.equal(body.query,'金門縣金城鎮民權路32號');assert.equal(items[1].precision,'street');
+});
+
+test('street-only address results visibly disclose that the door number was not located',async()=>{
+ const app=ui();app.nodes.placeQuery.value='臺北市市府路1號';const request=app.fire('placeSearch','submit');
+ app.pending[0].resolve([{name:'市府路',address:'臺北市信義區市府路',...end,precision:'street',provider:'tomtom',attribution:'©TomTom'}]);await request;
+ assert.ok(app.nodes.searchResults.children[0].children.some(child=>child.textContent==='路段位置・未定位到門牌'));
+});
 test('missing GPS offers map selection; cancelling or replacing a request cannot draw a late route',async()=>{
  const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routeGpsBtn');
  assert.equal(app.pending.length,0);assert.match(app.nodes.routeMessage.textContent,/地圖選起點/);

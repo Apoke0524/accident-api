@@ -6,6 +6,8 @@
 
 Leaflet 繼續顯示地圖；搜尋改由伺服器端 TomTom Places Discover v3 提供。前端先讀 `/api/places/config`，再向同站 `/api/places/search` 提交使用者主動送出的關鍵字。正式設定 `PLACES_PROVIDER=tomtom` 已放入 Worker 設定檔，`TOMTOM_API_KEY` 已存入既有 `accident-api-pilot` 的 Cloudflare 加密 Secret；Secret 名稱清單亦確認成功。沒有啟用付費方案。
 
+2026-10-12 地址搜尋更新：維持同一搜尋欄，由後端辨識含門牌或結尾路／街／段／巷／弄的輸入，地址使用 [Orbis Geocoding v2](https://docs.tomtom.com/geocoding-api/documentation/tomtom-orbis-maps/v2/geocode)，店名／銀行分行繼續 Discover v3。全形字元先以 NFKC 整理；明示臺灣縣市的地址不帶地圖城市偏好，省略縣市才使用公開城市中心，沒有半徑硬限制，也不傳 GPS。查詢仍限臺灣，包含離島；歷史風險資料與內建路由的支援城市並未因此擴增。含門牌結果優先；只找到路段時標示「路段位置・未定位到門牌」，不保證每個地址都有門牌資料。每次提交只選一種搜尋端點，不自動連續重查，Geocoding／Discover 共用既有 4,900 次月上限與每分鐘限制；沿用既有 Secret，不擷取或保存金鑰。
+
 金鑰沒有寫入前端、來源檔案、憑證檔、命令參數或聊天；轉交時只經本機記憶體與子程序 stdin，Wrangler 檔案日誌停用，輸出只保留是否成功，剪貼簿與設定輸入欄已清空。TomTom 與 Cloudflare 自身仍會保留正常服務／操作紀錄，不能宣稱供應商端完全無紀錄。
 
 搜尋限定台灣，使用固定公開高雄市中心作偏好，不把使用者 GPS 傳给搜尋供應商。高雄结果優先；關鍵字明示其他縣市時優先對應縣市。重複同名同座標去除，不合併不同分行。顯示 TomTom Copyright API 產生的來源註記與官方資料來源連結。TomTom 結果不保留跨次搜尋快取、不寫入 DB；舊 Photon 快取只保留在相容模式。TomTom 失敗不靜默改用另一供應商。

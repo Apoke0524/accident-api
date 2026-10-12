@@ -10,6 +10,14 @@ async function readBounded(response:Response,max:number){
     return new TextDecoder().decode(bytes);
 }
 export function placesConfig(env:PlacesEnv){return env.PLACES_PROVIDER==='tomtom'?{provider:'tomtom',enabled:Boolean(env.TOMTOM_API_KEY)}:{provider:'photon',enabled:true};}
+export function isAddressQuery(query:string){
+    const text=query.normalize('NFKC').replace(/\s+/g,'');
+    // A road embedded in a shop name (e.g. 中山路分行) is still a POI query.
+    const number='[0-9零〇一二三四五六七八九十百千兩]+(?:[-之][0-9零〇一二三四五六七八九十百千兩]+)?';
+    return new RegExp('[路街道巷弄].*'+number+'號').test(text)||
+        new RegExp('[縣市].*[區鄉鎮市村里].*'+number+'號').test(text)||
+        new RegExp('[路街道](?:'+number+'段)?(?:'+number+'巷)?(?:'+number+'弄)?$').test(text);
+}
 export function placesInput(value:unknown){
     if(!value||typeof value!=='object'||Array.isArray(value))throw new PlacesError(400,'invalid_search_request');
     const body=value as Record<string,unknown>;
@@ -20,11 +28,19 @@ export function placesInput(value:unknown){
 export async function searchPlaces(input:ReturnType<typeof placesInput>,env:PlacesEnv,send:typeof fetch=fetch,signal?:AbortSignal){
     if(env.PLACES_PROVIDER!=='tomtom'||!env.TOMTOM_API_KEY)throw new PlacesError(503,'places_not_configured');
     // A fixed public city centre biases brand searches; the user's precise location is never sent.
-    const payload={query:input.query,maxResults:20,filters:{countryCodesIso2:['TW'],types:['poi','address','street','intersection']},preferences:{geometry:{type:'point',coordinates:input.city==='TPE'?[121.5654,25.0330]:[120.3014,22.6273]}}};
+    const addressSearch=isAddressQuery(input.query),query=input.query.normalize('NFKC').trim();
+    const payload={query,maxResults:20,filters:{countryCodesIso2:['TW'],types:['poi','address','street','intersection']},preferences:{geometry:{type:'point',coordinates:input.city==='TPE'?[121.5654,25.0330]:[120.3014,22.6273]}}};
+    const geocode=new URL('https://api.tomtom.com/maps/orbis/places/geocode');
+    if(addressSearch){
+        geocode.search=new URLSearchParams({query,maxResults:'20',countryCodesIso2:'TW',types:'address,street,intersection',geopoliticalView:'TW'}).toString();
+        // Complete addresses carry their own geography; never bias them to the map's current city.
+        const explicitCity=/(?:(?:臺北|新北|桃園|臺中|臺南|高雄|基隆|新竹|嘉義)市|(?:苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|臺東|澎湖|金門|連江|新竹)縣)/.test(query.replace(/台/g,'臺'));
+        if(!explicitCity)geocode.searchParams.set('position',input.city==='TPE'?'121.5654,25.0330':'120.3014,22.6273');
+    }
     let response:Response;
-    try{response=await send('https://api.tomtom.com/maps/orbis/places/discover',{method:'POST',redirect:'manual',
-        headers:{'TomTom-Api-Key':env.TOMTOM_API_KEY,'TomTom-Api-Version':'3','Attributes':'results(id,type,title,subtitles,position(type,coordinates),address(countryCodeIso2,municipality,municipalitySubdivision,street,houseNumber))','Content-Type':'application/json','Accept-Language':'zh-TW,zh;q=0.9'},
-        body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000)});}
+    try{response=await send(addressSearch?geocode.href:'https://api.tomtom.com/maps/orbis/places/discover',{method:addressSearch?'GET':'POST',redirect:'manual',
+        headers:{'TomTom-Api-Key':env.TOMTOM_API_KEY,'TomTom-Api-Version':addressSearch?'2':'3','Attributes':addressSearch?'results(id,type,title,position(type,coordinates),address(countryCodeIso2,countrySubdivision,municipality,municipalitySubdivision,street,houseNumber))':'results(id,type,title,subtitles,position(type,coordinates),address(countryCodeIso2,municipality,municipalitySubdivision,street,houseNumber))','Content-Type':'application/json','Accept-Language':'zh-TW,zh;q=0.9'},
+        ...(addressSearch?{}:{body:JSON.stringify(payload)}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000)});}
     catch(error){
         const timeout=error instanceof Error&&['TimeoutError','AbortError'].includes(error.name);
         throw new PlacesError(503,timeout?'places_timeout':'places_network_error');
@@ -42,13 +58,15 @@ export async function searchPlaces(input:ReturnType<typeof placesInput>,env:Plac
     for(const result of data.results){
         const coords=result?.position?.coordinates,address=result?.address;
         if(!['poi','address','street','intersection'].includes(result?.type)||address?.countryCodeIso2!=='TW')continue;
-        if(typeof result.title!=='string'||!result.title.trim()||result.title.length>300||!Array.isArray(coords)||coords.length!==2||coords.some(p=>!Number.isFinite(p))||coords[0]<119||coords[0]>123||coords[1]<21||coords[1]>26)throw new PlacesError(503,'invalid_places_response');
+        if(typeof result.title!=='string'||!result.title.trim()||result.title.length>300||!Array.isArray(coords)||coords.length!==2||coords.some(p=>!Number.isFinite(p))||coords[0]<117||coords[0]>123||coords[1]<20||coords[1]>27)throw new PlacesError(503,'invalid_places_response');
         const parts=[address.municipality,address.municipalitySubdivision,address.street,address.houseNumber].filter(p=>typeof p==='string'&&p.length<=150);
         const subtitles=Array.isArray(result.subtitles)?result.subtitles.filter((p:unknown)=>typeof p==='string'&&p.length<=200).slice(0,4):[];
-        const text=parts.join('')||subtitles.join(' · '),key=typeof result.id==='string'?result.id:result.title+':'+coords.join(',');
+        const text=addressSearch?result.title.trim():parts.join('')||subtitles.join(' · '),key=typeof result.id==='string'?result.id:result.title+':'+coords.join(',');
         if(seen.has(key))continue;seen.add(key);
-        items.push({name:result.title.trim(),address:text,lat:coords[1],lng:coords[0],kind:result.type,provider:'tomtom',attribution});
+        const hasNumber=typeof address.houseNumber==='string'&&address.houseNumber.trim().length>0;
+        items.push({name:result.title.trim(),address:text,lat:coords[1],lng:coords[0],kind:result.type,provider:'tomtom',attribution,...(addressSearch?{precision:result.type==='address'&&hasNumber?'address':'street'}:{})});
     }
+    if(addressSearch)items.sort((a,b)=>Number(b.precision==='address')-Number(a.precision==='address'));
     return {provider:'tomtom',items};
 }
 export function createPlacesLimiter(now=Date.now){
