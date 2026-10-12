@@ -60,7 +60,7 @@ export function createAuthWithDatabase(env:Env,request:Request,store:Database,da
     const mail=authMailEnabled(env);
     const emailLink=(kind:string,token:string)=>origin+'/#'+kind+'='+encodeURIComponent(token);
     const auth=betterAuth({
-        appName:'高雄機車安全預警',baseURL:origin,basePath:'/api/auth',secret:env.AUTH_SECRET,
+        appName:'機車安全預警',baseURL:origin,basePath:'/api/auth',secret:env.AUTH_SECRET,
         database:drizzleAdapter(database,{provider:'pg',schema}),
         trustedOrigins:origins,
         databaseHooks:{user:{create:{before:async(user,context)=>options?.verifiedSignup&&context?.path==='/sign-up/email'?{data:{...user,emailVerified:true}}:undefined}}},

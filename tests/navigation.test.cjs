@@ -79,7 +79,7 @@ test('TomTom searches use backend only, preserve branches, avoid storing results
  const calls=[],item={name:'玉山銀行',address:'高雄市三民區',...start};
  const api=services(async(url,options)=>{calls.push({url,options});return reply({provider:'tomtom',items:[item,item,{...item,lng:120.31,address:'高雄市苓雅區'}]});},{provider:'tomtom',enabled:true});
  assert.equal((await api.search('玉山銀行')).length,2);await api.search('玉山銀行');assert.equal(calls.length,2);
- assert.equal(calls[0].url,'https://worker.test/api/places/search');assert.deepEqual(JSON.parse(calls[0].options.body),{query:'玉山銀行'});
+ assert.equal(calls[0].url,'https://worker.test/api/places/search');assert.deepEqual(JSON.parse(calls[0].options.body),{query:'玉山銀行',city:'KHH'});
  assert.equal(calls[0].options.credentials,'same-origin');assert.equal(calls[0].options.body.includes('key'),false);
  const disabled=services(()=>{throw Error('must not send');},{provider:'tomtom',enabled:false});await assert.rejects(disabled.search('玉山銀行'),/尚未設定/);
  const failed=services(async()=>({ok:false,json:async()=>({error:'places_authorization_required'})}),{provider:'tomtom',enabled:true});await assert.rejects(failed.search('玉山銀行'),/搜尋權限/);

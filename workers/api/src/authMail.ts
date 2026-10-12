@@ -24,7 +24,7 @@ function encoded(text:string){return binaryBase64(new TextEncoder().encode(text)
 export function mailContent(to:string,kind:'verify'|'reset'|'signup-code',url:string){
     if(to.length>254||! /^[^\s<>\r\n@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to))throw new HttpError(400,'invalid_email');
     if(kind==='signup-code'&&!/^[0-9]{6}$/.test(url))throw new HttpError(400,'invalid_signup_code');
-    const subject=kind==='signup-code'?'你的註冊驗證碼 · 高雄機車安全預警':kind==='verify'?'確認你的 Email · 高雄機車安全預警':'重設你的密碼 · 高雄機車安全預警';
+    const subject=kind==='signup-code'?'你的註冊驗證碼 · 機車安全預警':kind==='verify'?'確認你的 Email · 機車安全預警':'重設你的密碼 · 機車安全預警';
     const body=kind==='signup-code'?`你的註冊驗證碼是：${url}\n\n請回到註冊畫面輸入這 6 位數字。10 分鐘內有效，最多可嘗試 5 次；驗證成功才會建立帳號。請勿將驗證碼告訴他人。\n\n若不是你提出的要求，請忽略此信。`:kind==='verify'?`請開啟以下連結，並在畫面按「確認 Email」。連結 30 分鐘內有效。\n\n${url}\n\n若不是你提出的要求，請忽略此信。`:`請開啟以下連結設定新密碼。連結 15 分鐘內有效且只能使用一次。完成後所有裝置會登出，請使用新密碼重新登入。\n\n${url}\n\n此功能僅適用 Email／密碼帳號；Google 帳號請使用 Google 登入。若不是你提出的要求，請忽略此信。`;
     const mime=`From: ${mailSender}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${encoded(subject)}?=\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encoded(body).match(/.{1,76}/g)!.join('\r\n')}`;
     return encoded(mime).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -40,7 +40,7 @@ export async function sendReportMail(env:AuthMailEnv,store:Database,to:string,pd
     if(pdf.length>8*1024*1024||new TextDecoder().decode(pdf.subarray(0,8))!=='%PDF-1.7')throw new HttpError(400,'invalid_report_pdf');
     const boundary='report-'+crypto.randomUUID();
     const body='附件是你在 App 中要求寄送的私人騎乘報告，包含事件位置，不附完整 GPS 軌跡。AI 建議可能有誤，僅供騎乘後參考。若未收到附件，仍可回到 App 下載。';
-    const mime=`From: ${mailSender}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${encoded('你的騎乘報告 · 高雄機車安全預警')}?=\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${boundary}"\r\n\r\n--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encoded(body).match(/.{1,76}/g)!.join('\r\n')}\r\n--${boundary}\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename="riding-report.pdf"\r\nContent-Transfer-Encoding: base64\r\n\r\n${binaryBase64(pdf).match(/.{1,76}/g)!.join('\r\n')}\r\n--${boundary}--\r\n`;
+    const mime=`From: ${mailSender}\r\nTo: ${to}\r\nSubject: =?UTF-8?B?${encoded('你的騎乘報告 · 機車安全預警')}?=\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${boundary}"\r\n\r\n--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encoded(body).match(/.{1,76}/g)!.join('\r\n')}\r\n--${boundary}\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename="riding-report.pdf"\r\nContent-Transfer-Encoding: base64\r\n\r\n${binaryBase64(pdf).match(/.{1,76}/g)!.join('\r\n')}\r\n--${boundary}--\r\n`;
     await sendGmail(env,store,encoded(mime).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),send);
 }
 async function sendGmail(env:AuthMailEnv,store:Database,raw:string,send:typeof fetch){

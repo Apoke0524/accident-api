@@ -50,7 +50,7 @@ export function ridePdf(font:ReportFont,trip:{started_at:unknown;ended_at:unknow
  const text=(s:string,x:number,top:number,size=11,color='.15 .23 .31')=>{const t=clean(s);page.push(`${color} rg BT /F ${size} Tf 1 0 0 1 ${x} ${842-top} Tm <${hex(t)}> Tj ET`);};
  const rect=(x:number,top:number,w:number,h:number,color:string)=>page.push(`${color} rg ${x} ${842-top-h} ${w} ${h} re f`);
  const date=(v:unknown)=>{const d=new Date(typeof v==='number'?v:String(v));return Number.isFinite(d.getTime())?d.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'尚未記錄';};
- function newPage(){page=[];commands.push(page);rect(0,0,595,8,'.09 .34 .64');text('高雄機車安全預警  /  RIDING REPORT',40,38,10);y=72;}
+ function newPage(){page=[];commands.push(page);rect(0,0,595,8,'.09 .34 .64');text('機車安全預警  /  RIDING REPORT',40,38,10);y=72;}
  function space(height:number){if(y+height>778)newPage();}
  function paragraph(s:string,size=11,color='.15 .23 .31'){
   const chars=Array.from(clean(s));let line='';

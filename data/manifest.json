@@ -18,5 +18,73 @@
     "exactDuplicateRows": 50
   },
   "source": "https://accident-api-6js1.onrender.com/api/accidents",
-  "note": "原始 API 不提供事故日期或事件 ID；紀錄數不是獨立事故數，也不是事故機率。"
+  "note": "原始 API 不提供事故日期或事件 ID；紀錄數不是獨立事故數，也不是事故機率。",
+  "additionalDatasets": [
+    {
+      "schemaVersion": 1,
+      "city": "TPE",
+      "name": "臺北市",
+      "encoding": "tdx-columns-v1",
+      "version": "20261011-e37cce0a61f4",
+      "file": "taipei-20261011-e37cce0a61f4.json",
+      "sha256": "e37cce0a61f4c988a80820b903966d45bd0f9c186bcc6946cb2b7816d106a9ba",
+      "count": 157962,
+      "sourceCount": 164487,
+      "excludedCoordinates": 6525,
+      "period": {
+        "start": "2016-01-01",
+        "end": "2022-12-31"
+      },
+      "capturedAt": "2026-10-11T16:10:18.242Z",
+      "source": "https://tdx.transportdata.tw/data-service/historical",
+      "countUnit": "source-identified-master-records",
+      "officialEventId": true,
+      "quality": {
+        "records": 157962,
+        "invalidCoordinates": 0,
+        "outsidePilot": 0,
+        "unknownTypes": 0,
+        "missingDates": 0,
+        "missingEventIds": 0,
+        "exactDuplicateRows": 0
+      },
+      "years": {
+        "2016": {
+          "A1": 90,
+          "A2": 22506,
+          "mapped": 19811
+        },
+        "2017": {
+          "A1": 62,
+          "A2": 21791,
+          "mapped": 20036
+        },
+        "2018": {
+          "A1": 73,
+          "A2": 21631,
+          "mapped": 19803
+        },
+        "2019": {
+          "A1": 85,
+          "A2": 22961,
+          "mapped": 23033
+        },
+        "2020": {
+          "A1": 60,
+          "A2": 25660,
+          "mapped": 25719
+        },
+        "2021": {
+          "A1": 73,
+          "A2": 24139,
+          "mapped": 24211
+        },
+        "2022": {
+          "A1": 64,
+          "A2": 25292,
+          "mapped": 25349
+        }
+      }
+    }
+  ]
 }

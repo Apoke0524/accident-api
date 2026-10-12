@@ -15,6 +15,6 @@ fs.writeFileSync(path.join(output,'index.html'),html);
 for(const name of ['about.html','product.css','product.js','privacy.html','terms.html','public-info.css','googlea85fbbea7ac3e9f3.html']) {
     fs.copyFileSync(path.join(root,'public-info',name),path.join(output,name));
 }
-fs.writeFileSync(path.join(output,'_headers'),'/data/manifest.json\n  Cache-Control: public, max-age=0, must-revalidate\n/data/kaohsiung-*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/motorcycles/*\n  Cache-Control: public, max-age=86400, stale-while-revalidate=604800\n');
+fs.writeFileSync(path.join(output,'_headers'),'/data/manifest.json\n  Cache-Control: public, max-age=0, must-revalidate\n/data/taipei-*\n  Cache-Control: public, max-age=31536000, immutable\n/data/kaohsiung-*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/motorcycles/*\n  Cache-Control: public, max-age=86400, stale-while-revalidate=604800\n');
 // Only this allowlist of public assets is packaged; configuration, photos and test adapters stay local.
 console.log('Public preview assets prepared');

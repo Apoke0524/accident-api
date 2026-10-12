@@ -13,7 +13,7 @@
             if(!row || typeof row !== 'object') throw Error('歷史紀錄格式錯誤');
             const lat = coordinate(row.lat,90), lng = coordinate(row.lng,180);
             if(lat === null || lng === null) quality.invalidCoordinates++;
-            else if(lat<22.45 || lat>23.5 || lng<120.15 || lng>121.05) quality.outsidePilot++;
+            else if(row.city==='TPE' ? lat<24.95||lat>25.25||lng<121.45||lng>121.68 : lat<22.45 || lat>23.5 || lng<120.15 || lng>121.05) quality.outsidePilot++;
             if(!['A1','A2'].includes(row.type)) quality.unknownTypes++;
             if(!row.occurredAt) quality.missingDates++;
             if(!row.eventId) quality.missingEventIds++;

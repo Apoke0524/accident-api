@@ -1,0 +1,1237 @@
+{
+  "schemaVersion": 1,
+  "city": "TPE",
+  "period": {
+    "start": "2016-01-01",
+    "end": "2022-12-31"
+  },
+  "capturedAt": "2026-10-11T16:10:18.242Z",
+  "source": "https://tdx.transportdata.tw/data-service/historical",
+  "sources": [
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-12.JSON",
+      "sha256": "8fe69bb0483d11aabaa7736695adf8e1df9a43d06c7bdb5f8937e942f476ddd5",
+      "rows": 5,
+      "type": "A1",
+      "month": "2022-12"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-11.JSON",
+      "sha256": "e58da85ce8a4dbaf5e1c1e0fe84575a2d4e4a499c411d67799dd080c41557e25",
+      "rows": 7,
+      "type": "A1",
+      "month": "2022-11"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-10.JSON",
+      "sha256": "7148b096b5c681d80d2aea032b0a7d733f551d8d80826ed1848b488b19d0ba3c",
+      "rows": 10,
+      "type": "A1",
+      "month": "2022-10"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-09.JSON",
+      "sha256": "bf9fd785695a1de9a2e10d151a9300566f8edab5ce3cf98c781e3adcb9e76326",
+      "rows": 8,
+      "type": "A1",
+      "month": "2022-09"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-08.JSON",
+      "sha256": "c33eb7b4dc3e0bfcfa52e14192ecd204d4e22a7b4a0609e0afbe18be33e2271b",
+      "rows": 5,
+      "type": "A1",
+      "month": "2022-08"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-07.JSON",
+      "sha256": "ec1bcabdbfd3864f5fe0439b3fc673aed6f6087cc9eef5deb8131e54687a320b",
+      "rows": 2,
+      "type": "A1",
+      "month": "2022-07"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-06.JSON",
+      "sha256": "22392ea2c64ee73306e9289886e55197dcb7b1541cceefdcfa36bfcf3890828c",
+      "rows": 3,
+      "type": "A1",
+      "month": "2022-06"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-05.JSON",
+      "sha256": "2d0e4c77dfe6b734986cc6b27ec04ddb0248747c2f9097bf541c6f9ff53a7a32",
+      "rows": 4,
+      "type": "A1",
+      "month": "2022-05"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-04.JSON",
+      "sha256": "534d57e91c97bab7074e2302487f7ff4a205e54f4eafae2c2803c9a070459fb7",
+      "rows": 2,
+      "type": "A1",
+      "month": "2022-04"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-03.JSON",
+      "sha256": "ab6ea2ea41363c6d999fa2ab19e577c262edc65b984b9c6d74cfcb220ef7e8ec",
+      "rows": 6,
+      "type": "A1",
+      "month": "2022-03"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-02.JSON",
+      "sha256": "23f784991a939c38d079f2265cb579cf212e10cacc9b417674365f419dcfd281",
+      "rows": 2,
+      "type": "A1",
+      "month": "2022-02"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2022-01.JSON",
+      "sha256": "b2d9591cb7ca7f3f2357960f866151169287ad97e92e49a516cbbacf36db35f9",
+      "rows": 10,
+      "type": "A1",
+      "month": "2022-01"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-12.JSON",
+      "sha256": "40cbea5fafb234975a18acee08f5170b3c9e046cf8d5423ba93ecb1f6d0ba479",
+      "rows": 5,
+      "type": "A1",
+      "month": "2021-12"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-11.JSON",
+      "sha256": "be393b754a6c3217e60897f475f9365b5f7e3308e3d6cd471e9b47d688c10d54",
+      "rows": 8,
+      "type": "A1",
+      "month": "2021-11"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-10.JSON",
+      "sha256": "dbb20b03217c4cdeebc649944e0451f3cbfbe26086e6d316bbd39fa996d772f2",
+      "rows": 5,
+      "type": "A1",
+      "month": "2021-10"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-09.JSON",
+      "sha256": "d36b6ca62956aada66a31f72601ec02f00a88db3eae3830fa8e5e3ddd5650e8f",
+      "rows": 6,
+      "type": "A1",
+      "month": "2021-09"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-08.JSON",
+      "sha256": "7205de429ff9a3b405c9c5a630f0d522e59d60e3747acbefae405d9002bfa467",
+      "rows": 9,
+      "type": "A1",
+      "month": "2021-08"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-07.JSON",
+      "sha256": "f40e7983b36769ecc08dceeb0ab2d240dd9f3417ba12708ffbdee5e8a025d09c",
+      "rows": 4,
+      "type": "A1",
+      "month": "2021-07"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-06.JSON",
+      "sha256": "ae3519f99b094bd10fdd170f2d4b4025566d3c8396ee8bc7b0a73d887bbabe2e",
+      "rows": 6,
+      "type": "A1",
+      "month": "2021-06"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-05.JSON",
+      "sha256": "1dcc07d0a9e2f7489b244a05dc8e25397976fd6d3765844a8407632974467595",
+      "rows": 6,
+      "type": "A1",
+      "month": "2021-05"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-04.JSON",
+      "sha256": "3dd606dd74c0c550b895b6ce3603b11bdef07c7fe67eff77e21324f15aa98a97",
+      "rows": 6,
+      "type": "A1",
+      "month": "2021-04"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-03.JSON",
+      "sha256": "816e7d39ba98b3e2cc9c84581630c5cc6f69e44f7842914172c9d4fd95f860a8",
+      "rows": 7,
+      "type": "A1",
+      "month": "2021-03"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-02.JSON",
+      "sha256": "3cce27d3516e606109a8906be226664757598f7c3074168b4fe590ba556c52ba",
+      "rows": 6,
+      "type": "A1",
+      "month": "2021-02"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2021-01.JSON",
+      "sha256": "2d7c4b899986e72e85ff872ea7f8daf89ba8fd2b4db8a36d19c024d3bc1d5101",
+      "rows": 5,
+      "type": "A1",
+      "month": "2021-01"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-12.JSON",
+      "sha256": "8e8ace853bbaa219b45e7e999f5368ecc688cfa8aac23887a60c2806dfc20cd2",
+      "rows": 5,
+      "type": "A1",
+      "month": "2020-12"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-11.JSON",
+      "sha256": "e7c9710ed97f5273c656d441e209afdc2f05258933d26ae8d862de158416088e",
+      "rows": 4,
+      "type": "A1",
+      "month": "2020-11"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-10.JSON",
+      "sha256": "321f7ba9ad42f93aa9632343934bb50949c648896e37a1154324a9cd7c5417d8",
+      "rows": 7,
+      "type": "A1",
+      "month": "2020-10"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-09.JSON",
+      "sha256": "3b3848844d917d45ea7e70c437104bcca2ee2d0da909e4e682fe68f5fea22d6f",
+      "rows": 4,
+      "type": "A1",
+      "month": "2020-09"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-08.JSON",
+      "sha256": "5b026b0fb3934edb747c52d4e0cedaf3a254956d732fc644a648f3be83cdc7c7",
+      "rows": 1,
+      "type": "A1",
+      "month": "2020-08"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-07.JSON",
+      "sha256": "ad7c85e6f24830c61dbee7d186bce3455c73c3ab70fc846a6e01345e90fa28ba",
+      "rows": 6,
+      "type": "A1",
+      "month": "2020-07"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-06.JSON",
+      "sha256": "b97b49c8fcd7b9dc46f8a67e7cd3e6c03fc25a21c2fe3b81e9093ea59495e230",
+      "rows": 6,
+      "type": "A1",
+      "month": "2020-06"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-05.JSON",
+      "sha256": "1e0bbc0f6a8f2525ba4fc7618c254424c0edb4967d978010e13f2f0d07c977dd",
+      "rows": 9,
+      "type": "A1",
+      "month": "2020-05"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-04.JSON",
+      "sha256": "746cd43f767d4a9f8c12498c2c599ee5406deba36894b6a3450edafc5f882780",
+      "rows": 3,
+      "type": "A1",
+      "month": "2020-04"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-03.JSON",
+      "sha256": "f9e73edf603ca660370a56f48c6fed0cd387de3610c3bd2fb7bbc88a3e2d9130",
+      "rows": 4,
+      "type": "A1",
+      "month": "2020-03"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-02.JSON",
+      "sha256": "ecde9979752517d77e8e9c0427572e3962cc40f934a558062e9ddc5dbc139d63",
+      "rows": 6,
+      "type": "A1",
+      "month": "2020-02"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2020-01.JSON",
+      "sha256": "d4396d490fd35966f033478407bdaf154cfd2ef759a3ae278fb4a4f9287ddd71",
+      "rows": 5,
+      "type": "A1",
+      "month": "2020-01"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-12.JSON",
+      "sha256": "27439d3acb64143f7a0f21104613ba9c1bbcc6c9b87b190664e3771cc58d80c7",
+      "rows": 4,
+      "type": "A1",
+      "month": "2019-12"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-11.JSON",
+      "sha256": "9b40ae79db44013ddcf09106cc783fa43dee22593d2aef909be4f2001b4b4eb0",
+      "rows": 8,
+      "type": "A1",
+      "month": "2019-11"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-10.JSON",
+      "sha256": "3793f3fae2133bd3da089d65ad452009b8ddc656bcd6259485d852f2cbceee6e",
+      "rows": 6,
+      "type": "A1",
+      "month": "2019-10"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-09.JSON",
+      "sha256": "0855c2ebec54080cf9c25a0a51545190013757bcec28d601dde06faf18157b00",
+      "rows": 5,
+      "type": "A1",
+      "month": "2019-09"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-08.JSON",
+      "sha256": "b193186ec0590b703ea66486a34af2230d2b5839d23512b5ae2a41f70422073b",
+      "rows": 5,
+      "type": "A1",
+      "month": "2019-08"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-07.JSON",
+      "sha256": "ca49d9d68d6466f6a2d21f4b731002e97f77dbfd3c1d743052d60f9f99d348b4",
+      "rows": 11,
+      "type": "A1",
+      "month": "2019-07"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-06.JSON",
+      "sha256": "7bdbb4c78549f6eedc706319f5b82ece6acebdd539ed5dd3e7e7e048d544f3ec",
+      "rows": 6,
+      "type": "A1",
+      "month": "2019-06"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-05.JSON",
+      "sha256": "2734f33559e7479bbf6e976f809d0f358d284049d9ee248de132f944c48fea77",
+      "rows": 6,
+      "type": "A1",
+      "month": "2019-05"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-04.JSON",
+      "sha256": "9f6ec15f1c04365f3d7b02a13767f8d0a50bbf3cc61467f5511c062f01f99c01",
+      "rows": 10,
+      "type": "A1",
+      "month": "2019-04"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-03.JSON",
+      "sha256": "02c973f793eb6442d10fd64c383e9bfaa8fa5d9e230eeefeeebc8b28ba0488a7",
+      "rows": 5,
+      "type": "A1",
+      "month": "2019-03"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-02.JSON",
+      "sha256": "5108595c7d83a9d20ecca0c9007511a70b91e3dd9ffd23398838408cf0fc91b5",
+      "rows": 7,
+      "type": "A1",
+      "month": "2019-02"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2019-01.JSON",
+      "sha256": "e75bdc9575f5bb109fae9d9f4dc0a8172c5b89f7b16e8476b8b50b18f54ad34b",
+      "rows": 12,
+      "type": "A1",
+      "month": "2019-01"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-12.JSON",
+      "sha256": "2549ea592d29205823be9118389d569bf17f4da9efdd09f3e1cc6f7b2bab32eb",
+      "rows": 7,
+      "type": "A1",
+      "month": "2018-12"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-11.JSON",
+      "sha256": "255adeb1812506f6fc5f63c93a58de931b58fb3015206d39d0ea8af5da904fe5",
+      "rows": 10,
+      "type": "A1",
+      "month": "2018-11"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-10.JSON",
+      "sha256": "29784b6dea7dbb8bf956276bd917850916c2022409bf3a6bf77b3fcca5e56ec4",
+      "rows": 4,
+      "type": "A1",
+      "month": "2018-10"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-09.JSON",
+      "sha256": "8273ceb4caa912790c0f95fcf4c3e0b8419433d8789842f7793aaeac809735c1",
+      "rows": 6,
+      "type": "A1",
+      "month": "2018-09"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-08.JSON",
+      "sha256": "3b7d980d61780d33afba7d752e7cd687aebfa06afff23adc3b44b02e73757442",
+      "rows": 11,
+      "type": "A1",
+      "month": "2018-08"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-07.JSON",
+      "sha256": "db50703ea9305cb9af1a0154ea8d1da035cb300dff35054428dd39851f6d98fb",
+      "rows": 7,
+      "type": "A1",
+      "month": "2018-07"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-06.JSON",
+      "sha256": "bba52db8cc848f8e414eef9547ae7dfece4f83113d3d2ccede7bbbf8334811ef",
+      "rows": 5,
+      "type": "A1",
+      "month": "2018-06"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-05.JSON",
+      "sha256": "3a677a0a98f61ef7303f33809a891268fb3f00caae1b6d8e174de31404de63f9",
+      "rows": 7,
+      "type": "A1",
+      "month": "2018-05"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-04.JSON",
+      "sha256": "85349dbc9dd75e6a81e8aa807aee7a80ba8b4c7787870722d904b4c2af44478a",
+      "rows": 5,
+      "type": "A1",
+      "month": "2018-04"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-03.JSON",
+      "sha256": "18c152b96707eaf01d7b0ebe0da1cb50dc25ce53ef614ec2f23331c0a05325ec",
+      "rows": 4,
+      "type": "A1",
+      "month": "2018-03"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-02.JSON",
+      "sha256": "66d51e85998687dbaa43a6fba595912e41ee7d8b071b556bac907e594ec2aa2a",
+      "rows": 3,
+      "type": "A1",
+      "month": "2018-02"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2018-01.JSON",
+      "sha256": "171a44654a83dae73f1daeb525cdcc9d3deeb462aac057052225d5e8df7ed7aa",
+      "rows": 4,
+      "type": "A1",
+      "month": "2018-01"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-12.JSON",
+      "sha256": "d7b77e6c6f1e13471d6ed3fb92df05493bdc86736e047956e7fd323c89e033fe",
+      "rows": 5,
+      "type": "A1",
+      "month": "2017-12"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-11.JSON",
+      "sha256": "e8fa6b263a9d699c2f8001edde0f034de6682cd78d1d02952bc58874532b85cf",
+      "rows": 4,
+      "type": "A1",
+      "month": "2017-11"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-10.JSON",
+      "sha256": "134730537ff475823a6158e59724bfcb96a2e2ee06c40b2293c95907f41bc042",
+      "rows": 6,
+      "type": "A1",
+      "month": "2017-10"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-09.JSON",
+      "sha256": "8ab693cdd72b07c36ecd81b98140675183100df5555630665c573fb819711290",
+      "rows": 5,
+      "type": "A1",
+      "month": "2017-09"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-08.JSON",
+      "sha256": "02f5ee3c677bc1107d20424bb53820953da101b9de108ee00fb1db5e2de05f76",
+      "rows": 2,
+      "type": "A1",
+      "month": "2017-08"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-07.JSON",
+      "sha256": "97b9b8c0a920eb025e1d784cb5af0ab54ac666325f561f4432eb88c30e05250a",
+      "rows": 9,
+      "type": "A1",
+      "month": "2017-07"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-06.JSON",
+      "sha256": "b527f6a646cccbfebb7aa56c86ec0650633d56649a57243f9786b733e5e67546",
+      "rows": 4,
+      "type": "A1",
+      "month": "2017-06"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-05.JSON",
+      "sha256": "1d76793a801d4ff8221f4c9872d94c28aef81a93272100c507b0cd7c660597ba",
+      "rows": 3,
+      "type": "A1",
+      "month": "2017-05"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-04.JSON",
+      "sha256": "cd7e9139ed14b8bd3fd96e97eea574d9ffaeebbab3d6c8a8b0cf6a4f43392702",
+      "rows": 7,
+      "type": "A1",
+      "month": "2017-04"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-03.JSON",
+      "sha256": "b024a9970aad49b90961f85bc8a0a4b2867047b3ce4889bad3c0e1c75f3ad976",
+      "rows": 6,
+      "type": "A1",
+      "month": "2017-03"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-02.JSON",
+      "sha256": "d37525daf7446b2e1adf4de6f1a929fb9405b2ab563956e2a56dffcc9b0ee665",
+      "rows": 5,
+      "type": "A1",
+      "month": "2017-02"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2017-01.JSON",
+      "sha256": "0915345f683b12ffcc36850eb40f4f856ffe7e35ae69b6fe281b69a8e435be67",
+      "rows": 6,
+      "type": "A1",
+      "month": "2017-01"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-12.JSON",
+      "sha256": "75115bebdb6661439656e74fb39ec91f358d1b22d0a2a2e6eba7b3acc8a1ec16",
+      "rows": 10,
+      "type": "A1",
+      "month": "2016-12"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-11.JSON",
+      "sha256": "db11bcfb7090a0ec3bafcdd8ce84e0fa9af7d21362dd655685175d09642e43b5",
+      "rows": 10,
+      "type": "A1",
+      "month": "2016-11"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-10.JSON",
+      "sha256": "ed02729d8ec5d998aef06b69b7570212c47d2abcc2c4878508065a257a7a7a1b",
+      "rows": 5,
+      "type": "A1",
+      "month": "2016-10"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-09.JSON",
+      "sha256": "3f427c64ca48a11f2ffcd436cc70f8faa2bbb27e94678d8c19c917b0c57770e2",
+      "rows": 11,
+      "type": "A1",
+      "month": "2016-09"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-08.JSON",
+      "sha256": "d1cfe7fa78c67f67296a8bf5611a74dc1620f206159cdd01d8674927d25a459a",
+      "rows": 7,
+      "type": "A1",
+      "month": "2016-08"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-07.JSON",
+      "sha256": "9a7d17f1ad93f2692de62b3d2165532227099fd3379bb19bba5d057cce3afd23",
+      "rows": 8,
+      "type": "A1",
+      "month": "2016-07"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-06.JSON",
+      "sha256": "053caccba54de5681018596001e44b094098e7eb1ac6528b3b624c548f6beb5f",
+      "rows": 5,
+      "type": "A1",
+      "month": "2016-06"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-05.JSON",
+      "sha256": "b3b3018f05f5e35b86553964303addb2337bdfd800b66344d6fa76770763aa33",
+      "rows": 7,
+      "type": "A1",
+      "month": "2016-05"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-04.JSON",
+      "sha256": "f8a782079b464025144cca8bd02585194ad0410d640d58a4b29dc653df5ee873",
+      "rows": 5,
+      "type": "A1",
+      "month": "2016-04"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-03.JSON",
+      "sha256": "a22499b92128716bb0de1185db66aaf327368fff3186a5e326e1a714097b6184",
+      "rows": 7,
+      "type": "A1",
+      "month": "2016-03"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-02.JSON",
+      "sha256": "ece1388a3782f0b2484d9ddc9151bdb3749fc5be2a7222ae4fa6a20de806c36c",
+      "rows": 6,
+      "type": "A1",
+      "month": "2016-02"
+    },
+    {
+      "file": "臺北市交通事故資料A1類表一(事故主檔)2016-01.JSON",
+      "sha256": "d26695ee05d79173363450a84f52694336fb63ce828c92b1285af276f9620687",
+      "rows": 9,
+      "type": "A1",
+      "month": "2016-01"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-12.JSON",
+      "sha256": "a3826b6161d98c840ea4796cba3f6996905be53312bbba970061552ae0048542",
+      "rows": 2611,
+      "type": "A2",
+      "month": "2022-12"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-11.JSON",
+      "sha256": "1075ee48d1842cdbeda16906ab35fd28d833b4b822f8de55f34f5c096d89a8ba",
+      "rows": 2244,
+      "type": "A2",
+      "month": "2022-11"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-10.JSON",
+      "sha256": "c868db14f93838125555b12ac22aef52e020b5aa7d15b33f809b00b08d88ce14",
+      "rows": 2170,
+      "type": "A2",
+      "month": "2022-10"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-09.JSON",
+      "sha256": "c292e21a5b75bfd7e697bb4e8e897dfe67df97e0c9a7e2a4b994d3d51f894cb9",
+      "rows": 2190,
+      "type": "A2",
+      "month": "2022-09"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-08.JSON",
+      "sha256": "5af6dd5904e002df9e009a9954356d9485a2deee81ea866de743dc5470500f3c",
+      "rows": 2142,
+      "type": "A2",
+      "month": "2022-08"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-07.JSON",
+      "sha256": "f903aae23425baf03e6ae29a76d0570ae305d88da06e76934bd507f73a725e14",
+      "rows": 2202,
+      "type": "A2",
+      "month": "2022-07"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-06.JSON",
+      "sha256": "c6f6e2e00015199338ba60b4f8031d2e6515e807bc0550d14bc37aff65d2a0e5",
+      "rows": 1846,
+      "type": "A2",
+      "month": "2022-06"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-05.JSON",
+      "sha256": "f422286531569409011f039667bf5f0b27ba060749ef5b5b69ed8cc6f7d7ee38",
+      "rows": 1688,
+      "type": "A2",
+      "month": "2022-05"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-04.JSON",
+      "sha256": "78a145b770e7f1e49dd6ab12541e8e6969f1f011c70ed3b5adb1a6fcbeb76601",
+      "rows": 1872,
+      "type": "A2",
+      "month": "2022-04"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-03.JSON",
+      "sha256": "ab1dc45875b93fb4ad12fea1ebc510fb00b6eea1cd9acaae12d705a001475c1a",
+      "rows": 2296,
+      "type": "A2",
+      "month": "2022-03"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-02.JSON",
+      "sha256": "81a2c2c5dd2ee4a4683114d24cb85cf2050a5f4b20e47f0dd55106caa17f3520",
+      "rows": 1722,
+      "type": "A2",
+      "month": "2022-02"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2022-01.JSON",
+      "sha256": "dd48923098085be66807ac78354ff7c83730bf53d5cc67acb77768650aab35e1",
+      "rows": 2309,
+      "type": "A2",
+      "month": "2022-01"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-12.JSON",
+      "sha256": "653986325ed0b0d94eedc394f9c2ea7686dcc077e41f8f3107a05dbd2bbf3403",
+      "rows": 2412,
+      "type": "A2",
+      "month": "2021-12"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-11.JSON",
+      "sha256": "65d497794790a42c3675af52b8ca584abb806d8e46f75deff099d4727dda37a9",
+      "rows": 2308,
+      "type": "A2",
+      "month": "2021-11"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-10.JSON",
+      "sha256": "6c475324ae18d44227d7f6b50e55b8e8a77bc2e2064eeaff2e8b97da66e3cfcd",
+      "rows": 2351,
+      "type": "A2",
+      "month": "2021-10"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-09.JSON",
+      "sha256": "30abfa2c00226a105bbff6fd297a1084df37b6681d8cca919ca4fd48b559365f",
+      "rows": 2019,
+      "type": "A2",
+      "month": "2021-09"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-08.JSON",
+      "sha256": "46e811610490016d243ae048948813f3d52bea0b1c4d366948b9f0bc681cdeed",
+      "rows": 1803,
+      "type": "A2",
+      "month": "2021-08"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-07.JSON",
+      "sha256": "8bfaf5aec9b986eb1c1a4d9d3a02d92844c59d1e3f33b4fb008b9db45098b17b",
+      "rows": 1448,
+      "type": "A2",
+      "month": "2021-07"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-06.JSON",
+      "sha256": "f80786255010d56ca7f2c842e627f27c0c6a5e99b87aca9d6b039882c031880f",
+      "rows": 1186,
+      "type": "A2",
+      "month": "2021-06"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-05.JSON",
+      "sha256": "f991fb03c124e1cf4a3a986258300ce7d3d8d3904566af232d751f18637988f6",
+      "rows": 1646,
+      "type": "A2",
+      "month": "2021-05"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-04.JSON",
+      "sha256": "8ed8b7e5b8a57c41426371e3001fda6a259ba81959daa8fc25acc400af8eec35",
+      "rows": 2226,
+      "type": "A2",
+      "month": "2021-04"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-03.JSON",
+      "sha256": "146dd42be70cb3d4980eeff438e87f7cb8fae33e7b310b835cf6ba70758085b8",
+      "rows": 2222,
+      "type": "A2",
+      "month": "2021-03"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-02.JSON",
+      "sha256": "f2a7ba6ee89cab1e5303ba8d9b22fb8aae90f69095ac14e87c64eece5a56566f",
+      "rows": 2010,
+      "type": "A2",
+      "month": "2021-02"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2021-01.JSON",
+      "sha256": "49794cd0ff873b1943bc0c6984769d0279b8b135ac91d6c7da9d20febbed20fe",
+      "rows": 2508,
+      "type": "A2",
+      "month": "2021-01"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-12.JSON",
+      "sha256": "95c13ffb02a208f499d35769bebca717710871703a33ca222c2daba8f1db2e15",
+      "rows": 2572,
+      "type": "A2",
+      "month": "2020-12"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-11.JSON",
+      "sha256": "e7d71904050ec21b00c362cc21d3bce244c21c4e159eec1e65207f91440f2bac",
+      "rows": 2516,
+      "type": "A2",
+      "month": "2020-11"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-10.JSON",
+      "sha256": "234db390284703aa0c88fba9aecc755696fb8dda646a9f80179a0bb450b2a6aa",
+      "rows": 2275,
+      "type": "A2",
+      "month": "2020-10"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-09.JSON",
+      "sha256": "ed7ad495c42d8aff6c5be13c758242fd53a7e6aa94b5cf6469acbf5c38f6b8b7",
+      "rows": 2139,
+      "type": "A2",
+      "month": "2020-09"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-08.JSON",
+      "sha256": "4392ed09d3dabc0ff759a0733b1cb1862319724e23c12d3a643a387dd0d2c2e2",
+      "rows": 2121,
+      "type": "A2",
+      "month": "2020-08"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-07.JSON",
+      "sha256": "0e6d26b86c6ae2251cdc13a9c0ff3c149739b701fdaa2c0047de20802b7fceb9",
+      "rows": 2195,
+      "type": "A2",
+      "month": "2020-07"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-06.JSON",
+      "sha256": "653f16403a1c00786ef3be7bd50a98045f912c3925d6d3ce054b66a0679c5498",
+      "rows": 2019,
+      "type": "A2",
+      "month": "2020-06"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-05.JSON",
+      "sha256": "9ca94ddd0f970242af2ddd6004b7354e88733718fa0eceb69ddd3c94b430d7a0",
+      "rows": 1974,
+      "type": "A2",
+      "month": "2020-05"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-04.JSON",
+      "sha256": "7d2775ff3393d3f8c87188629ec1daa921c98cbbcc5009facd151389f0c32cd5",
+      "rows": 1932,
+      "type": "A2",
+      "month": "2020-04"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-03.JSON",
+      "sha256": "904bef580c7b8b34bcf6296e2e092a8f8d080959a6e286239fbc94aa9c41da4a",
+      "rows": 1997,
+      "type": "A2",
+      "month": "2020-03"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-02.JSON",
+      "sha256": "82b7bf818602f684aba903e1a7f4006b972c88a7504e8e36dc9ca66cd0ac6089",
+      "rows": 1852,
+      "type": "A2",
+      "month": "2020-02"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2020-01.JSON",
+      "sha256": "e1ea4ab494078d4900a2d73db80bc73816a0c0fd7577ecc17419393bd99192ef",
+      "rows": 2068,
+      "type": "A2",
+      "month": "2020-01"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-12.JSON",
+      "sha256": "da2cbacfa4db9e81e4cd5a60f5742482e01a8e69a4c6f9fde103f6b8b08e8d9a",
+      "rows": 2299,
+      "type": "A2",
+      "month": "2019-12"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-11.JSON",
+      "sha256": "d3f6e397350e57dfeb8feb7477c154f9e3a3c2aa6d438f87b09208f69d9ea2d0",
+      "rows": 2177,
+      "type": "A2",
+      "month": "2019-11"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-10.JSON",
+      "sha256": "0750e4f2a6c6fe64cb858e0458b029b5882365de3fe7f3ca0d12bca92c95ccb8",
+      "rows": 2042,
+      "type": "A2",
+      "month": "2019-10"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-09.JSON",
+      "sha256": "0e018a25a3485f72abdf03b53e11af2aa41631c81bfa9be187cb55db4e48182f",
+      "rows": 1911,
+      "type": "A2",
+      "month": "2019-09"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-08.JSON",
+      "sha256": "69562cac39c28b4398d9e607fadd4f12fdbd910b8059f5590319eb491d00e85a",
+      "rows": 1852,
+      "type": "A2",
+      "month": "2019-08"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-07.JSON",
+      "sha256": "7118b9fb57557d7fb1774baef02d03eb29da3272b9afdf172bf0afecd5993f21",
+      "rows": 1949,
+      "type": "A2",
+      "month": "2019-07"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-06.JSON",
+      "sha256": "1b2c5d10c9b8124053c7aecf8f19a0e973749151a0c52ff291f686848f9b20e4",
+      "rows": 1725,
+      "type": "A2",
+      "month": "2019-06"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-05.JSON",
+      "sha256": "7d116ff5bc9ef0d56f0c84d19d828421a58f0efae1ade530d84efb7a125c12c0",
+      "rows": 1865,
+      "type": "A2",
+      "month": "2019-05"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-04.JSON",
+      "sha256": "552a0c8499f230f5c8e79317b33c6d4a9edf6352774853e8a82742ad0a3fc88a",
+      "rows": 1803,
+      "type": "A2",
+      "month": "2019-04"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-03.JSON",
+      "sha256": "a7ef6c95d781f7207eb9fd260cabba3a777de26337e783d5c28fc6ac99b44df8",
+      "rows": 1813,
+      "type": "A2",
+      "month": "2019-03"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-02.JSON",
+      "sha256": "14be67cdc286b46e80a712f1cca95d6af0c2a65092e9b81e8386044b5a318195",
+      "rows": 1475,
+      "type": "A2",
+      "month": "2019-02"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2019-01.JSON",
+      "sha256": "5b3057ab2d92e19d62556576afc0477d6eef823651b83633effd0f07d86c7c5b",
+      "rows": 2050,
+      "type": "A2",
+      "month": "2019-01"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-12.JSON",
+      "sha256": "c52ffdff0e1d3473e3a7338777c9bc6bc375cf08ad46a2d9e3b8ff69e5d4bd3d",
+      "rows": 2065,
+      "type": "A2",
+      "month": "2018-12"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-11.JSON",
+      "sha256": "ab3709f0bdbb41eaab649c5b38b3a98d24bdde61daae0cddaa9e7726ab107d50",
+      "rows": 1936,
+      "type": "A2",
+      "month": "2018-11"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-10.JSON",
+      "sha256": "cf53b0825eea98d3ba97b07a777706f5f7a00b22ed3870ebc5c5744c12a93f74",
+      "rows": 1930,
+      "type": "A2",
+      "month": "2018-10"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-09.JSON",
+      "sha256": "2d9a47b1a65aff436a534e7743f92a909bbcaa911b4066bb81ac05b2191bc0ed",
+      "rows": 1813,
+      "type": "A2",
+      "month": "2018-09"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-08.JSON",
+      "sha256": "e4cccb1ec182b8cda07225977784e7caae74de926530618805444e9caf4ad048",
+      "rows": 1758,
+      "type": "A2",
+      "month": "2018-08"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-07.JSON",
+      "sha256": "84316a047f9375301c0b269a73c2f8a9bae74bd80c63d1aabbaebadce80ca293",
+      "rows": 1745,
+      "type": "A2",
+      "month": "2018-07"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-06.JSON",
+      "sha256": "eb4070297671e060493179e7f381dec67c8054e1f706fc521ff5679f3b619c13",
+      "rows": 1765,
+      "type": "A2",
+      "month": "2018-06"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-05.JSON",
+      "sha256": "c6b0568b8b783e645213ee7d383dc11c7d3d70cb23d56b4068c7a4d6323767b6",
+      "rows": 1810,
+      "type": "A2",
+      "month": "2018-05"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-04.JSON",
+      "sha256": "d1ec468530d118ccc00c029b412a7de94aa78495b5a7d53cb64260594a8e284c",
+      "rows": 1636,
+      "type": "A2",
+      "month": "2018-04"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-03.JSON",
+      "sha256": "a280a8c25c76ae68fcac766e736752623c061ba7d38db6836b74a477fda409e1",
+      "rows": 1880,
+      "type": "A2",
+      "month": "2018-03"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-02.JSON",
+      "sha256": "a89cdcb7a96cb720b09a2a45711b945340daf56875fb620550120c56ade9bb9a",
+      "rows": 1378,
+      "type": "A2",
+      "month": "2018-02"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2018-01.JSON",
+      "sha256": "524d0ef6aae0cf399bb4398882cfff2e5470ecc718cd400ffa240688975a20d5",
+      "rows": 1915,
+      "type": "A2",
+      "month": "2018-01"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-12.JSON",
+      "sha256": "b6cdc1415898bc3b9855c2b44edaa21cf0a449a2ef769ea6fc072b188d04af23",
+      "rows": 2070,
+      "type": "A2",
+      "month": "2017-12"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-11.JSON",
+      "sha256": "6b56d556bd0a6f928c298cc93b899525a506830ecbdf8caf5e527bd8302208f5",
+      "rows": 1880,
+      "type": "A2",
+      "month": "2017-11"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-10.JSON",
+      "sha256": "9b369d5d177fc0e080fedb60444d16a3bb14102e567770a66926ebfb7267045f",
+      "rows": 1772,
+      "type": "A2",
+      "month": "2017-10"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-09.JSON",
+      "sha256": "d19ffe41a7a862b773f007189d5fe843ac7afa0b96756089d8e47041316b404c",
+      "rows": 1757,
+      "type": "A2",
+      "month": "2017-09"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-08.JSON",
+      "sha256": "eb7f2073af48ba83e303ba99aa4330eebb8ce9bdb1898c9740c4df9dcbc99ad3",
+      "rows": 1864,
+      "type": "A2",
+      "month": "2017-08"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-07.JSON",
+      "sha256": "2b79fbffd59d2ac111eb628f20e54d2e9123abf5e9925d0299614bfb717c8465",
+      "rows": 1764,
+      "type": "A2",
+      "month": "2017-07"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-06.JSON",
+      "sha256": "852de00d958e77230d979aebd5b62a046698f3efe6e3b0937fdfd2c3fd1e3bc6",
+      "rows": 1718,
+      "type": "A2",
+      "month": "2017-06"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-05.JSON",
+      "sha256": "4e5e617f1a6fdb52fce05e6480982ad4ccb9fea039f135d600c253657846e85e",
+      "rows": 1821,
+      "type": "A2",
+      "month": "2017-05"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-04.JSON",
+      "sha256": "b181cd267c0fd26ef53eed375baef1699718d64b3ebbc5aca0a88e39441d93a3",
+      "rows": 1517,
+      "type": "A2",
+      "month": "2017-04"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-03.JSON",
+      "sha256": "0e53ad9ac826fdd7e10d45d7ad7735be6eb828b62a0d8609c31b4e70d7efbe54",
+      "rows": 1987,
+      "type": "A2",
+      "month": "2017-03"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-02.JSON",
+      "sha256": "28fdbf88b97ecec7f39b408bcbdec3261a98dc813e38f7a9f06fc24350b037ea",
+      "rows": 1689,
+      "type": "A2",
+      "month": "2017-02"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2017-01.JSON",
+      "sha256": "6878984ad8e38a880d958f4eaf7b16cacb64e0e1d2da55a20c8a1ac9d8000e96",
+      "rows": 1952,
+      "type": "A2",
+      "month": "2017-01"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-12.JSON",
+      "sha256": "da0117be7685a3da38fbc32d7a500b6439f984d633c61346517fa440c30adb05",
+      "rows": 2351,
+      "type": "A2",
+      "month": "2016-12"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-11.JSON",
+      "sha256": "2a23d0646e4fe39d894238b2b698a4fba18947c01ffc54329da3c3c19b1ed5fa",
+      "rows": 1940,
+      "type": "A2",
+      "month": "2016-11"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-10.JSON",
+      "sha256": "e4e13aab23648982f1c4a92abf2782f53d894b71371a4c4d40d59a599db2f399",
+      "rows": 1932,
+      "type": "A2",
+      "month": "2016-10"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-09.JSON",
+      "sha256": "d00a4dabacf0cc5e3dd087205b02e3997d18cfa762b1f6ea140770ed483a3569",
+      "rows": 1711,
+      "type": "A2",
+      "month": "2016-09"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-08.JSON",
+      "sha256": "481ff373761ef44e0affe7d33aadb4913c4bb8cd471e169a27f1d8ad0c0ad8e5",
+      "rows": 1899,
+      "type": "A2",
+      "month": "2016-08"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-07.JSON",
+      "sha256": "61a8ba0e7dddb91e9e95020139c8190af696be3d8e774733c91c86f6c083d938",
+      "rows": 1860,
+      "type": "A2",
+      "month": "2016-07"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-06.JSON",
+      "sha256": "3d4306424f0309355e26bc0bfafb95531466b5e7956c81219479381ecdc7e1fd",
+      "rows": 1788,
+      "type": "A2",
+      "month": "2016-06"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-05.JSON",
+      "sha256": "b4c92cf2d384b52847a7b551c54cab64bf332aeb68c3551a0b22131d03634012",
+      "rows": 1834,
+      "type": "A2",
+      "month": "2016-05"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-04.JSON",
+      "sha256": "3d013745ce2a11ffd83e78c8120476d8c01f63600ae4e697129f49b32eb2c240",
+      "rows": 1744,
+      "type": "A2",
+      "month": "2016-04"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-03.JSON",
+      "sha256": "5d139f0cb1a3ed62bc781ab85beab8229c050ce6b800b8863ec27290aed39b6c",
+      "rows": 1880,
+      "type": "A2",
+      "month": "2016-03"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-02.JSON",
+      "sha256": "d98cb0411451ae1ba3137bddb812fee3be7022ee6037c1511e3a0c7084902634",
+      "rows": 1502,
+      "type": "A2",
+      "month": "2016-02"
+    },
+    {
+      "file": "臺北市交通事故資料A2類表一(事故主檔)2016-01.JSON",
+      "sha256": "48dfc6a4493d59f77f38ed9de1a646807614830bb4f77c9ec0561a0ae02fca73",
+      "rows": 2065,
+      "type": "A2",
+      "month": "2016-01"
+    }
+  ],
+  "stats": {
+    "inputRows": 164487,
+    "retained": 157962,
+    "missingCoordinate": 6487,
+    "outsideCoordinateBounds": 38,
+    "duplicateIdentifiers": 0
+  },
+  "years": {
+    "2016": {
+      "A1": 90,
+      "A2": 22506,
+      "mapped": 19811
+    },
+    "2017": {
+      "A1": 62,
+      "A2": 21791,
+      "mapped": 20036
+    },
+    "2018": {
+      "A1": 73,
+      "A2": 21631,
+      "mapped": 19803
+    },
+    "2019": {
+      "A1": 85,
+      "A2": 22961,
+      "mapped": 23033
+    },
+    "2020": {
+      "A1": 60,
+      "A2": 25660,
+      "mapped": 25719
+    },
+    "2021": {
+      "A1": 73,
+      "A2": 24139,
+      "mapped": 24211
+    },
+    "2022": {
+      "A1": 64,
+      "A2": 25292,
+      "mapped": 25349
+    }
+  },
+  "masterCount": 164487,
+  "mappedCount": 157962,
+  "missingMonths": [],
+  "publishBlockers": [],
+  "note": "TDX 臺北市 A1/A2 事故主檔；保留官方事件識別的雜湊、發生日期與來源。缺少或超出城市檢查範圍的座標保留在資料庫候選中，不繪製於地圖。不載入當事人資料檔。"
+}

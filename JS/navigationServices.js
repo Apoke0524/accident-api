@@ -26,12 +26,13 @@
         if(!query||query.length>120)throw new Error('請輸入 1–120 字的地點或地址。');
         const config=await searchProvider(signal);
         if(!config.enabled)throw Error('TomTom 搜尋尚未設定，請稍後再試。');
-        const cacheKey=config.provider+':'+query;
+        const preferredCity=/[臺台]北/.test(query)?'TPE':/高雄/.test(query)?'KHH':root.historyMetadata?.city||root.historyCityForPoint?.(typeof map!=='undefined'?map.getCenter():null)||'KHH';
+        const cacheKey=config.provider+':'+preferredCity+':'+query;
         const cached=config.provider==='photon'&&searchCache.get(cacheKey);if(cached&&Date.now()-cached.at<300000)return cached.items;
         if(config.provider==='tomtom') {
             const base=root.API_BASE_URL||location.origin;
             let response;
-            try{response=await fetch(base+'/api/places/search',{method:'POST',signal,credentials:'same-origin',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});}
+            try{response=await fetch(base+'/api/places/search',{method:'POST',signal,credentials:'same-origin',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,city:preferredCity})});}
             catch(error){if(error.name==='AbortError')throw error;throw Error('搜尋服務暫時無法連線，請稍後重試。');}
             let data;try{data=await response.json();}catch{throw Error('搜尋服務回應異常，請重試。');}
             const errors={places_not_configured:'TomTom 搜尋尚未設定。',places_authorization_required:'TomTom 金鑰尚未取得搜尋權限，請檢查設定。',places_quota_exceeded:'搜尋額度已用完，請稍後再試。',places_rate_limited:'搜尋次數較多，請稍候一分鐘再試。',sign_in_required:'請先登入，再搜尋地點。'};
@@ -50,7 +51,7 @@
             }
             const city=address=>(address.match(/^.*?[縣市]/)||[])[0]||'';
             const explicitCity=items.map(item=>city(item.address)).find(value=>value&&normalize(query).includes(normalize(value.replace(/[縣市]$/,''))));
-            const preferred=explicitCity||'高雄市';
+            const preferred=explicitCity||(preferredCity==='TPE'?'臺北市':'高雄市');
             items.sort((a,b)=>Number(city(b.address)===preferred)-Number(city(a.address)===preferred));
             // Do not retain provider results after this view: upstream caching terms are restrictive.
             return items;
@@ -59,7 +60,7 @@
         // can otherwise produce no matches. Split only a leading address prefix.
         const terms=query.replace(/^(.{2,3}[縣市])(?:(.{1,4}?[區鄉鎮市]))?(.+)$/,'$1 $2 $3').replace(/\s+/g,' ').trim();
         const matchTerm=normalize(terms.split(' ').at(-1));
-        const params=new URLSearchParams({q:terms,limit:'20',countrycode:'TW',lon:'120.2855',lat:'22.7333',zoom:'10'});
+        const params=new URLSearchParams({q:terms,limit:'20',countrycode:'TW',lon:preferredCity==='TPE'?'121.5654':'120.2855',lat:preferredCity==='TPE'?'25.0330':'22.7333',zoom:'10'});
         const data=await request('https://photon.komoot.io/api/?'+params,{signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{'Accept-Language':'zh-TW,zh;q=0.9'}},'搜尋服務暫時無法連線，請稍後重試。'),seen=new Set(),items=[];
         if(!Array.isArray(data?.features))throw new Error('搜尋服務回應異常，請重試。');
         for(const feature of data.features) {
@@ -71,7 +72,7 @@
             if(!name)continue;
             const key=normalize(name)+':'+(p.osm_key==='highway'?normalize(address):point.lat.toFixed(5)+':'+point.lng.toFixed(5));
             if(seen.has(key))continue;seen.add(key);
-            items.push({...point,name,address,provider:'photon',score:(normalize(name).includes(matchTerm)?2:0)+(String(p.city||p.county).includes('高雄')?1:0)});
+            items.push({...point,name,address,provider:'photon',score:(normalize(name).includes(matchTerm)?2:0)+(normalize(p.city||p.county).includes(preferredCity==='TPE'?'臺北':'高雄')?1:0)});
         }
         items.sort((a,b)=>b.score-a.score);
         if(searchCache.size>=30)searchCache.delete(searchCache.keys().next().value);
@@ -90,7 +91,7 @@
         try{response=await fetch(base+'/api/routes/candidates',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',referrerPolicy:'no-referrer',signal,body:JSON.stringify({origin:{lat:origin.lat,lng:origin.lng},destination:{lat:destination.lat,lng:destination.lng},excluded})});}
         catch(error){if(error.name==='AbortError')throw error;throw Error('路線服務暫時無法連線，請稍後重試。');}
         let data;try{data=await response.json();}catch{throw Error('路線資料無法讀取，請重試。');}
-        const failures={routing_not_configured:'機車路由尚未啟用，請使用 Google Maps 或稍後再試。',routing_rate_limited:'規劃次數較多，請稍候一分鐘再試。',sign_in_required:'請先登入，再規劃路線。',outside_route_coverage:'目前路線試行範圍為高雄，請重新選點。',no_route:'找不到可連通道路，請將起終點移到道路附近。'};
+        const failures={routing_not_configured:'機車路由尚未啟用，請使用 Google Maps 或稍後再試。',routing_rate_limited:'規劃次數較多，請稍候一分鐘再試。',sign_in_required:'請先登入，再規劃路線。',outside_route_coverage:'請將起終點設在同一個支援城市，目前支援高雄市與臺北市。',no_route:'找不到可連通道路，請將起終點移到道路附近。'};
         if(!response.ok)throw Error(failures[data?.error]||'路線服務暫時無法使用，請稍後重試。');
         return data;
     }

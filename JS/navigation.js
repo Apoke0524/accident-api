@@ -98,6 +98,8 @@
         const revision=routeRevision,controller=new AbortController();routeRequest=controller;
         const timeout=setTimeout(()=>controller.abort(),35000);message(replanning?'偏離路線，正在依「'+labels[preference]+'」重新規劃…':'正在比較機車路線…');el('routeStartBtn').disabled=!active;
         try {
+            if(root.ensureHistoryForPoint)await root.ensureHistoryForPoint(origin);
+            if(revision!==routeRevision)return;
             const snapshot=sources();
             const result=await root.RoutePlanning.plan({origin,destination,...snapshot,signal:controller.signal,request:services.routeCandidates});
             if(revision!==routeRevision)return;
