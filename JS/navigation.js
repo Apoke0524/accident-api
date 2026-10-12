@@ -186,6 +186,7 @@
             for(const place of places) {
                 const button=document.createElement('button'),title=document.createElement('strong'),address=document.createElement('small');
                 button.type='button';title.textContent=place.name;address.textContent=place.address;button.append(title,address);
+                if(place.precision==='street'){const hint=document.createElement('small');hint.className='place-precision';hint.textContent='路段位置・未定位到門牌';button.append(hint);}
                 button.addEventListener('click',()=>selectPlace(place));el('searchResults').append(button);
             }
             const credit=document.createElement('p');credit.className='search-credit';credit.textContent=places[0]?.provider==='tomtom'?'搜尋：'+(places[0].attribution||'©TomTom'):'搜尋：Photon / OpenStreetMap';

@@ -52,7 +52,7 @@
             const city=address=>(address.match(/^.*?[縣市]/)||[])[0]||'';
             const explicitCity=items.map(item=>city(item.address)).find(value=>value&&normalize(query).includes(normalize(value.replace(/[縣市]$/,''))));
             const preferred=explicitCity||(preferredCity==='TPE'?'臺北市':'高雄市');
-            items.sort((a,b)=>Number(city(b.address)===preferred)-Number(city(a.address)===preferred));
+            if(!items.some(item=>item.precision==='address'||item.precision==='street'))items.sort((a,b)=>Number(city(b.address)===preferred)-Number(city(a.address)===preferred));
             // Do not retain provider results after this view: upstream caching terms are restrictive.
             return items;
         }

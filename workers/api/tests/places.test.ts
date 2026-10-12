@@ -3,9 +3,39 @@ import assert from 'node:assert/strict';
 import {createApp,type Env} from '../src/index';
 import {fixtureAuth,writeHeaders,prepareDatabase} from './fixtures';
 import {createHash} from 'node:crypto';
-import {placesInput,searchPlaces,createPlacesLimiter} from '../src/places';
+import {placesInput,searchPlaces,createPlacesLimiter,isAddressQuery} from '../src/places';
 const env:Env={PLACES_PROVIDER:'tomtom',TOMTOM_API_KEY:'synthetic-test-key-not-real'};
 const result={id:'bank-1',type:'poi',title:'玉山銀行',position:{coordinates:[120.3,22.63]},address:{countryCodeIso2:'TW',municipality:'高雄市',street:'中山路',houseNumber:'1'}};
+
+test('one search field distinguishes Taiwan addresses from shop names without treating branch names as addresses',()=>{
+ for(const query of ['高雄市楠梓區高雄大學路700號','臺北市信義區市府路１號','忠孝東路四段','博愛路１段２巷３弄','金門縣金城鎮民權路32-1號','臺東縣長濱鄉長濱村31號'])assert.equal(isAddressQuery(query),true,query);
+ for(const query of ['玉山銀行','玉山銀行中山路分行','麥當勞中山路店','七賢路咖啡','臺北101','高雄大學','家樂福'])assert.equal(isAddressQuery(query),false,query);
+});
+
+test('complete addresses use country-wide geocoding, retain Taiwan offshore islands and label street-only matches honestly',async()=>{
+ let lookup=0;
+ const address={...result,type:'address',id:'door',title:'金門縣金城鎮民權路32號',position:{coordinates:[118.32,24.43]},address:{countryCodeIso2:'TW',houseNumber:'32'}};
+ const street={...address,id:'street',type:'street',title:'金門縣金城鎮民權路',address:{countryCodeIso2:'TW'}};
+ const output=await searchPlaces(placesInput({query:'金門縣金城鎮民權路３２號',city:'TPE',latitude:25.123456}),env,async(u,init)=>{
+  if(String(u).endsWith('/caption'))return Response.json({copyrightsCaption:'©TomTom'});
+  lookup++;const url=new URL(String(u)),headers=new Headers(init?.headers);
+  assert.equal(url.pathname,'/maps/orbis/places/geocode');assert.equal(url.searchParams.get('query'),'金門縣金城鎮民權路32號');
+  assert.equal(url.searchParams.get('countryCodesIso2'),'TW');assert.equal(url.searchParams.get('position'),null);assert.equal(url.searchParams.get('radiusInMeters'),null);
+  assert.equal(url.searchParams.has('key'),false);assert.equal(headers.get('TomTom-Api-Key'),env.TOMTOM_API_KEY);assert.equal(headers.get('TomTom-Api-Version'),'2');
+  assert.equal(init?.method,'GET');assert.equal(init?.body,undefined);assert.equal(init?.redirect,'manual');assert.equal(String(u).includes('25.123456'),false);
+  return Response.json({results:[street,address,{...address,id:'foreign',address:{countryCodeIso2:'CN'}},address]});
+ });
+ assert.equal(lookup,1);assert.equal(output.items.length,2);assert.equal(output.items[0].precision,'address');assert.equal(output.items[0].address,address.title);
+ assert.equal(output.items[1].precision,'street');assert.equal(JSON.stringify(output).includes(env.TOMTOM_API_KEY!),false);
+});
+
+test('an address without a city uses only a fixed public city preference and no radius constraint',async()=>{
+ await searchPlaces(placesInput({query:'中山路1號',city:'TPE'}),env,async(u)=>{
+  if(String(u).endsWith('/caption'))return Response.json({copyrightsCaption:'©TomTom'});
+  const url=new URL(String(u));assert.equal(url.searchParams.get('position'),'121.5654,25.0330');assert.equal(url.searchParams.get('radiusInMeters'),null);
+  return Response.json({results:[]});
+ });
+});
 test('parallel searches obey the shared monthly budget and database failure sends no provider request',async()=>{
  const pg=await prepareDatabase();let calls=0;
  try{
