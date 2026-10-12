@@ -2,7 +2,7 @@
 
 **看清前方，安心出發。**
 
-**目前版本：[V2.0 AI 版（v2.0.0）](https://github.com/Apoke0524/accident-api/releases/tag/v2.0.0)** · [版本說明](docs/releases/v2.0.0.md)
+**目前版本：[V2.1 AI 版（v2.1.0）](https://github.com/Apoke0524/accident-api/releases/tag/v2.1.0)** · [版本說明](docs/releases/v2.1.0.md)
 
 目前支援高雄市與臺北市的機車騎乘輔助網頁應用程式，整合歷史事故資料、民眾道路通報、路線比較、語音提醒與 AI 騎乘報告，提供從出發前規劃、騎乘中提醒到行程結束後回顧的一站式體驗。
 
