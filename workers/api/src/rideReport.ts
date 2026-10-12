@@ -46,15 +46,20 @@ export async function createRideCoach(store:Database,id:string,owner:string,body
   WHERE trip_id=$1 AND coach_status<>'ready' AND (lease_until IS NULL OR lease_until<now())
   AND EXISTS(SELECT 1 FROM rider_trip WHERE id=$1 AND user_id=$2) RETURNING trip_id`,[id,owner]);
  if(!claimed.length)throw new HttpError(409,'coach_in_progress');
+ const charged:string[]=[];
  try{
   // Conservative application budgets, not claims about Google's free allowance.
   const day=new Date().toISOString().slice(0,10),month=day.slice(0,7);
-  for(const [key,window,max] of [['coach-user:'+owner+':'+day,86400,10],['coach-project:'+day,86400,100],['coach-project:'+month,32*86400,2000]] as const){if(!(await consumeLimit(store,key,{window,max})).allowed)throw new CoachError('coach_quota_exceeded');}
+  for(const [key,window,max] of [['coach-user:'+owner+':'+day,86400,10],['coach-project:'+day,86400,100],['coach-project:'+month,32*86400,2000]] as const){if(!(await consumeLimit(store,key,{window,max})).allowed)throw new CoachError('coach_quota_exceeded');charged.push(key);}
   const coach=await generateCoach(a,env,send);
   const saved=await store.query(`UPDATE rider_trip_report SET coach=$3::jsonb,coach_status='ready',lease_until=NULL,updated_at=now() WHERE trip_id=$1
    AND EXISTS(SELECT 1 FROM rider_trip WHERE id=$1 AND user_id=$2) RETURNING analysis,coach,coach_status`,[id,owner,JSON.stringify(coach)]);
   if(!saved.length)throw new HttpError(404,'not_found');return saved[0];
  }catch(error){
+  // A rejected request never generated tokens; restore only this call's reservations.
+  if(error instanceof CoachError&&error.upstreamStatus===400){for(const key of charged){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));const bucket=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');await store.query('UPDATE auth_rate_limit SET count=greatest(0,count-1) WHERE key=$1',[bucket]);}}
+  // Only fixed diagnostic categories; never log a trip, prompt, provider text or credentials.
+  console.warn('Ride coach provider failure',JSON.stringify({code:error instanceof CoachError?error.code:'coach_unavailable',reason:error instanceof CoachError?error.reason:'internal',upstreamStatus:error instanceof CoachError?error.upstreamStatus:undefined}));
   const quota=error instanceof CoachError&&error.code==='coach_quota_exceeded';
   await store.query("UPDATE rider_trip_report SET coach_status=$2,lease_until=NULL,updated_at=now() WHERE trip_id=$1 AND coach_status='pending'",[id,quota?'quota':'unavailable']);
   if(error instanceof HttpError)throw error;
