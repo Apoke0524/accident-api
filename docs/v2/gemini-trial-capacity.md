@@ -18,7 +18,13 @@ AI Studio 選中上述專案時，`gemini-3.1-flash-lite` Free Tier 顯示：
 
 若 30 天每天都使用每日上限，理論上約 15,000 次請求；這不是 Google 提供的固定月額度，也不保證全部成功。限額與模型可用性會變更，請以 [AI Studio Rate Limit](https://aistudio.google.com/usage?tab=rate-limit) 的專案值為準。[官方速率說明](https://ai.google.dev/gemini-api/docs/rate-limits)。
 
-App 採更保守的共用限制：每帳號 10 次／UTC 日、全專案 100 次／UTC 日、2,000 次／UTC 月。失敗／重試也占嘗試次數，所以成功份數通常少於或等於 2,000；單帳號在 30 天最多 300 次嘗試。成功報告再次查看使用資料庫快取，不再呼叫 Gemini。沒有自動付費或額度耗盡後切換模型。
+App 採更保守的共用限制：每帳號 10 次／UTC 日、全專案 100 次／UTC 日、2,000 次／UTC 月。失敗／重試通常也占嘗試次數；供應商以 HTTP 400 拒絕、未生成內容時，會補回該次已預留的額度。成功份數通常少於或等於 2,000；單帳號在 30 天最多 300 次計入額度的嘗試。成功報告再次查看使用資料庫快取，不再呼叫 Gemini。沒有自動付費或額度耗盡後切換模型。
+
+## 正式站連線設定
+
+2026-10-12 的實際行程排查確認：Gemini 曾以 HTTP 400 拒絕 Cloudflare 預設執行位置的請求，原因為連線區域不支援。Worker 的 `placement.region` 現設定為 `gcp:us-east4`；此設定影響整個 API 的執行位置，部署時需一併驗證登入、搜尋與路由。配置方式見 [Cloudflare Placement](https://developers.cloudflare.com/workers/configuration/placement/)。
+
+生成請求最多等待 45 秒，前端等待 60 秒。診斷只記錄固定錯誤分類和 HTTP 狀態，不記錄供應商原始回應、提示內容、行程位置或金鑰。部署驗收須包含已同意的真實行程生成及已保存報告重開，不能只以模擬供應商測試認定正式串接成功。
 
 ## 實測單次用量
 

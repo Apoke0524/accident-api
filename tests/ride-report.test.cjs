@@ -34,6 +34,13 @@ test('AI progress and failures use the action status; initial loading failures r
  assert.equal(s.nodes.rideReportBody.hidden,true);assert.match(s.nodes.rideReportMessage.textContent,/登入已失效/);assert.equal(s.nodes.rideReportActionMessage.textContent,'');
 });
 const detailed={...report,analysis:{...report.analysis,scoreReady:true,score:88,brakingScore:85,corneringScore:91,reasons:[],counts:{braking:1,cornering:1},events:[{type:'braking',at:1,latitude:22.7,longitude:120.3,intensity:1.5,detail:'持續減速',measurements:{speedKmh:25,durationMs:1000,decelerationMps2:4}},{type:'cornering',at:2,latitude:22.701,longitude:120.3,intensity:1.8,detail:'過彎動作',measurements:{speedKmh:25,durationMs:1000,rotationDegS:50}}]}};
+test('coach failures distinguish provider validation, provider availability and storage without losing the saved report',async()=>{
+ for(const [error,expected] of [['coach_invalid_response',/格式或內容/],['coach_unavailable',/AI 服務/],['database_unavailable',/儲存服務/]]){
+  const s=setup(detailed);await s.root.RideReport.show('trip');s.nodes.rideReportConsent.checked=true;
+  s.setResponse(async()=>({ok:false,json:async()=>({error})}));await s.nodes.rideReportGenerate.onclick();
+  assert.match(s.nodes.rideReportActionMessage.textContent,expected);assert.equal(s.nodes.rideReportGenerate.disabled,false);assert.equal(s.nodes.rideReportScore.textContent,'88');assert.equal(s.nodes.rideReportBody.hidden,false);
+ }
+});
 test('full report shows both subscores, event intensity and split GPS track without bridging gaps',async()=>{
  const s=setup(detailed);await s.root.RideReport.show('trip');assert.equal(s.nodes.rideReportSubscores.children[0].children[1].textContent,'85 / 100');
  s.setResponse(async()=>({ok:true,json:async()=>({raw_available:true,chunks:[{payload:{gps:[[1,22.7,120.3,5,8,0,1],[1001,22.7001,120.3,5,8,0,0],[10001,22.701,120.3,5,8,0,0]]}}]})}));

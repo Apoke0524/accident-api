@@ -375,6 +375,10 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 headers.set('Allow', 'GET, POST, DELETE, OPTIONS');
                 return json({error:'method_not_allowed'}, 405);
             } catch (error) {
+                if (!(error instanceof HttpError)&&/^\/api\/rides\/[^/]+\/coach$/.test(new URL(request.url).pathname)) {
+                    const sqlState=(error as {code?:unknown})?.code;
+                    console.warn('Ride coach request failure',JSON.stringify({code:error instanceof HttpError?error.code:'database_unavailable',reason:error instanceof SyntaxError?'invalid_payload':'internal',sqlState:typeof sqlState==='string'&&/^[0-9A-Z]{5}$/.test(sqlState)?sqlState:undefined}));
+                }
                 if(error instanceof PlacesError){if(error.status===429)headers.set('Retry-After','60');return json({error:error.code},error.status);}
                 if(error instanceof RoutingError){if(error.status===429)headers.set('Retry-After','60');return json({error:error.code},error.status);}
                 return json({ error:error instanceof HttpError ? error.code : 'database_unavailable' }, error instanceof HttpError ? error.status : 503);

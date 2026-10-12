@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-10-06",
   "workers_dev": true,
+  // Keep Gemini requests in a supported server region instead of a variable edge egress.
+  "placement": { "region": "gcp:us-east4" },
   "triggers": { "crons": ["0 * * * *"] },
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "public-preview", "binding": "ASSETS", "run_worker_first": ["/api/*", "/health", "/health/*"] },
