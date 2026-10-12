@@ -73,6 +73,47 @@ test('gaps and missing speed or motion cannot manufacture events, and insufficie
  const rotating=fixture();for(const p of rotating.chunks[0].motion)p[4]=100;for(const p of rotating.chunks[0].gps)p[4]=0;
  assert.equal(analyseRide(rotating.chunks,rotating.start,rotating.end,'granted').counts.cornering,0);
 });
+
+test('field sensitivity captures a corroborated slowdown without needing a full stop, while keeping corner events identical',()=>{
+ const f=fixture();f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=9.8;f.chunks[0].gps[12][4]=7.6;
+ for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=1.6;p[4]=50;}
+ const previous=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,version:'experimental-3',brakeMps2:2.5});
+ const current=analyseRide(f.chunks,f.start,f.end,'granted');
+ assert.equal(previous.counts.braking,0);assert.equal(current.counts.braking,1);assert.ok(current.events.find(e=>e.type==='braking')!.measurements!.speedKmh>0);
+ assert.equal(current.version,'experimental-4');assert.equal(current.scoringStatus,'experimental');assert.ok(current.brakingScore!<100);
+ assert.deepEqual(current.events.filter(e=>e.type==='cornering'),previous.events.filter(e=>e.type==='cornering'));assert.equal(current.corneringScore,previous.corneringScore);
+});
+
+test('lower braking threshold still excludes coasting, vibration without slowing, gentle slowing and interrupted samples',()=>{
+ const make=()=>{const f=fixture();f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=9.8;f.chunks[0].gps[12][4]=7.6;for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000)p[1]=1.6;return f;};
+ for(const variant of ['coasting','vibration','gentle','gap']){
+  const f=make();if(variant==='coasting')for(const p of f.chunks[0].motion)p[1]=0;
+  if(variant==='vibration')for(const p of f.chunks[0].gps)p[4]=8;
+  if(variant==='gentle'){f.chunks[0].gps[11][4]=10.5;f.chunks[0].gps[12][4]=9;}
+  if(variant==='gap')f.chunks[0].gps[11][6]=f.chunks[0].gps[12][6]=1;
+  assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.braking,0,variant);
+ }
+});
+
+test('one sustained braking action counts once and a later separate action can count again',()=>{
+ const f=fixture();for(let s=10;s<=14;s++)f.chunks[0].gps[s][4]=20-(s-10)*2.2;
+ f.chunks[0].gps[20][4]=12;f.chunks[0].gps[21][4]=9.8;f.chunks[0].gps[22][4]=7.6;
+ for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+14000||p[0]>=f.start+20000&&p[0]<=f.start+22000)p[1]=1.6;
+ const a=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(a.counts.braking,2);assert.ok(a.events[1].at-a.events[0].at>=analysisConfig.cooldownMs);
+});
+
+test('completed older reports retain their saved counts and advice when sensitivity changes',async()=>{
+ const pg=await prepareDatabase();try{
+  const db:Database={query:async(text,values=[]) => (await pg.query(text,values)).rows as Record<string,unknown>[]},f=fixture();
+  f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=9.8;f.chunks[0].gps[12][4]=7.6;for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000)p[1]=1.6;
+  const old=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,version:'experimental-3',brakeMps2:2.5});delete old.track;
+  await pg.query("INSERT INTO rider_trip(id,user_id,started_at,ended_at,permission,status) VALUES ($1,'test-user',to_timestamp($2/1000.0),to_timestamp($3/1000.0),'granted','complete')",[id,f.start,f.end]);
+  await pg.query('INSERT INTO rider_trip_chunk VALUES ($1,0,$2::jsonb)',[id,JSON.stringify(f.chunks[0])]);
+  const coach={tips:[{category:'maintain',text:'已保存的建議。'}]};await pg.query("INSERT INTO rider_trip_report(trip_id,analysis,coach,coach_status) VALUES ($1,$2::jsonb,$3::jsonb,'ready')",[id,JSON.stringify(old),JSON.stringify(coach)]);
+  const saved=await readRideReport(db,id,'test-user');assert.equal(saved.analysis.version,'experimental-3');assert.equal(saved.analysis.counts.braking,0);assert.deepEqual(saved.coach,coach);
+  assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.braking,1);assert.ok(saved.analysis.track!.length);
+ }finally{await pg.close();}
+});
 test('Gemini request allowlists anonymous aggregates and validates grounded JSON tips, limits and failures',async()=>{
  const f=fixture(),a=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true}),env={GEMINI_ENABLED:'1',GEMINI_API_KEY:'test-only-not-a-credential'};
  let request:any;const respond=(tips:unknown,finishReason='STOP')=>new Response(JSON.stringify({candidates:[{finishReason,content:{parts:[{text:JSON.stringify({tips})}]}}],usageMetadata:{promptTokenCount:200,candidatesTokenCount:50,totalTokenCount:250}}));
