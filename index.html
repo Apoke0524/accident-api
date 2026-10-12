@@ -139,10 +139,10 @@
         <div class="dialog-heading"><div><p class="dialog-kicker">地圖偏好</p><h2 id="layersTitle">圖層與資料</h2></div><button type="button" class="dialog-close" data-close-dialog="map-legend" aria-label="關閉圖層與說明">×</button></div>
         <div class="severity-legend"><span><i class="legend-dot a1-dot"></i>A1 死亡事故</span><span><i class="legend-dot history-dot"></i>A2 受傷等事故</span><span><i class="legend-dot report-dot"></i>通報</span></div>
         <p class="legend-note">淺色圓圈是合併資料數，點一下展開；橘色個別標記有 A1 紀錄。數字是來源紀錄累計，不是即時風險或死傷人數。</p>
-        <label for="historyCity">資料地區</label>
+        <div class="history-settings"><label for="historyCity">資料地區</label>
         <select id="historyCity"><option value="KHH">高雄市</option><option value="TPE">臺北市 · 2016–2022</option></select>
         <label for="historyView">歷史資料</label>
-        <select id="historyView"><option value="priority">重點區域</option><option value="all">全部彙整區域</option></select>
+        <select id="historyView"><option value="priority">重點區域</option><option value="all">全部彙整區域</option></select></div>
         <p id="areaSummary">正在整理區域…</p>
         <p class="legend-note">重點區域：50 公尺內至少 1 筆 A1，或至少 3 筆 A2。依已載入的歷史資料整理。</p>
         <button id="focusPriorityBtn" type="button" disabled>查看重點區域範圍</button>
