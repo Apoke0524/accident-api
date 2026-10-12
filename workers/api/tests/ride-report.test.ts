@@ -47,6 +47,20 @@ test('experimental scoring requires corroboration and sustained movement, never 
  assert.ok(corner.measurements!.rotationDegS!>=analysisConfig.cornerDegS);assert.ok(corner.measurements!.speedKmh>=analysisConfig.minimumSpeedMps*3.6);
  for(const p of f.chunks[0].gps)p[4]=0;assert.equal(analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true}).counts.cornering,0);
 });
+test('revised sensitivity captures moderate sustained braking but ignores milder turning and uncorroborated slowing',()=>{
+ const f=fixture();f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=9.3;f.chunks[0].gps[12][4]=6.6;
+ for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=2.1;p[4]=40;}
+ const old=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,brakeMps2:3,cornerDegS:35});
+ assert.deepEqual(old.counts,{braking:0,cornering:1});
+ const current=analyseRide(f.chunks,f.start,f.end,'granted');assert.deepEqual(current.counts,{braking:1,cornering:0});
+ assert.ok(current.brakingScore!<100);assert.equal(current.corneringScore,100);
+ for(const p of f.chunks[0].motion)p[1]=0;
+ assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.braking,0);
+ f.chunks[0].gps[11][4]=10.5;f.chunks[0].gps[12][4]=9;
+ for(const p of f.chunks[0].motion)p[1]=5;
+ assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.braking,0);
+});
+
 test('gaps and missing speed or motion cannot manufacture events, and insufficient coverage never returns zero counts',()=>{
  const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=50;}
  f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=8;f.chunks[0].gps[12][4]=4;

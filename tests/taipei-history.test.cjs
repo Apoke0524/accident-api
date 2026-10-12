@@ -18,6 +18,8 @@ test('city-aware loading fetches one requested city, rejects corruption and keep
  vm.createContext(context);for(const file of ['historyQuality','historyCodec','dataSource'])vm.runInContext(fs.readFileSync(__dirname+'/../JS/'+file+'.js','utf8'),context);
  assert.equal((await context.window.loadHistoricalRecords()).records.length,5238);assert.equal(requests.some(u=>u.includes('taipei-')),false);
  requests.length=0;assert.equal((await context.window.loadHistoricalRecords('TPE')).records.length,157962);assert.equal(requests.some(u=>u.includes('kaohsiung-')),false);
+ requests.length=0;const together=await context.window.loadAllHistoricalRecords();assert.equal(together.records.length,163200);assert.equal(together.metadata.datasets.length,2);assert.equal(together.metadata.excludedCoordinates,6525);
+ assert.equal(requests.filter(u=>u.includes('kaohsiung-')).length,1);assert.equal(requests.filter(u=>u.includes('taipei-')).length,1);
  assert.equal(context.window.historyCityForPoint({lat:25.03,lng:121.56}),'TPE');
  corrupted=true;await assert.rejects(context.window.loadHistoricalRecords('TPE'));
 });
