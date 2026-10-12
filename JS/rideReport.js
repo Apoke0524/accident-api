@@ -4,7 +4,7 @@
  let selected=null,revision=0,eventLayer=null,currentReport=null,mapTrip=null,exportBusy=false,exportRequest=null;
  const exportErrors={report_email_unverified:'請先在個人檔案確認 Email，才能寄送報告。',auth_mail_quota:'本月共用寄信額度已達 1,500 封，仍可下載 PDF。',report_mail_rate_limit:'同一趟每 10 分鐘最多寄一次，每個帳戶每小時最多 5 次。請先查看信箱。',auth_mail_unavailable:'寄送狀態無法確認，請先查看信箱再重試；仍可下載 PDF。',auth_mail_not_configured:'寄信服務暫時不可用，仍可下載 PDF。',report_export_unavailable:'PDF 暫時無法匯出，請稍後重試。',report_export_rate_limit:'匯出過於頻繁，請稍候一分鐘。'};
  function resetExport(){exportRequest?.abort();exportRequest=null;exportBusy=false;el('rideEmailDialog').close();el('rideReportDownload').disabled=false;el('rideReportEmail').disabled=false;el('rideEmailConfirm').disabled=false;}
- async function exportReport(action){if(!selected||!currentReport||exportBusy)return;const id=selected,who=owner(),v=revision,controller=new AbortController();exportRequest=controller;exportBusy=true;el('rideReportDownload').disabled=true;el('rideReportEmail').disabled=true;el('rideEmailConfirm').disabled=true;const status=el(action==='email'?'rideEmailMessage':'rideReportMessage');status.textContent=action==='email'?'正在交給 Gmail 寄送，請不要重複點擊…':'正在準備 PDF…';const timer=setTimeout(()=>controller.abort(),45000);
+ async function exportReport(action){if(!selected||!currentReport||exportBusy)return;const id=selected,who=owner(),v=revision,controller=new AbortController();exportRequest=controller;exportBusy=true;el('rideReportDownload').disabled=true;el('rideReportEmail').disabled=true;el('rideEmailConfirm').disabled=true;const status=el(action==='email'?'rideEmailMessage':'rideReportActionMessage');status.textContent=action==='email'?'正在交給 Gmail 寄送，請不要重複點擊…':'正在準備 PDF…';const timer=setTimeout(()=>controller.abort(),45000);
   try{const response=await fetch(API_BASE_URL+'/api/rides/'+id+'/'+action,{method:action==='email'?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:action==='email'?{'Content-Type':'application/json'}:undefined,body:action==='email'?JSON.stringify({consent:true}):undefined});
    if(!response.ok){const data=await response.json();throw Error(exportErrors[data.error]||'暫時無法完成，請稍後重試。');}
    if(action==='pdf'){if(!response.headers.get('Content-Type')?.startsWith('application/pdf'))throw Error('PDF 格式異常，請稍後重試。');const blob=await response.blob();if(v!==revision||who!==owner())return;const url=URL.createObjectURL(blob),link=node('a','');link.href=url;link.download='riding-report.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='PDF 已下載，內含私人事件位置，請妥善保存。';}
@@ -13,7 +13,7 @@
   finally{clearTimeout(timer);if(v===revision){exportBusy=false;exportRequest=null;el('rideReportDownload').disabled=false;el('rideReportEmail').disabled=false;el('rideEmailConfirm').disabled=false;}}
  }
  el('rideReportDownload').onclick=()=>exportReport('pdf');
- el('rideReportEmail').onclick=async()=>{if(!selected||exportBusy)return;const v=revision,who=owner();el('rideReportEmail').disabled=true;try{const response=await fetch(API_BASE_URL+'/api/account/security',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});const data=await response.json();if(v!==revision||who!==owner())return;if(!response.ok)throw Error('請重新登入後再試。');if(!data.emailVerified)throw Error(exportErrors.report_email_unverified);if(!data.mailEnabled)throw Error(exportErrors.auth_mail_not_configured);el('rideEmailRecipient').textContent=root.currentAccount.email;el('rideEmailMessage').textContent='';el('rideEmailDialog').showModal();}catch(error){if(v===revision)el('rideReportMessage').textContent=error.message;}finally{if(v===revision)el('rideReportEmail').disabled=false;}};
+ el('rideReportEmail').onclick=async()=>{if(!selected||exportBusy)return;const v=revision,who=owner();el('rideReportEmail').disabled=true;try{const response=await fetch(API_BASE_URL+'/api/account/security',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});const data=await response.json();if(v!==revision||who!==owner())return;if(!response.ok)throw Error('請重新登入後再試。');if(!data.emailVerified)throw Error(exportErrors.report_email_unverified);if(!data.mailEnabled)throw Error(exportErrors.auth_mail_not_configured);el('rideEmailRecipient').textContent=root.currentAccount.email;el('rideEmailMessage').textContent='';el('rideEmailDialog').showModal();}catch(error){if(v===revision)el('rideReportActionMessage').textContent=error.message;}finally{if(v===revision)el('rideReportEmail').disabled=false;}};
  el('rideEmailConfirm').onclick=()=>exportReport('email');el('rideEmailClose').onclick=()=>el('rideEmailDialog').close();
  const names={observation_too_short:'有效觀測未滿 30 秒',motion_rate_low:'動作資料不足',motion_gap:'動作資料有中斷',gps_gap:'定位資料有缺口',gps_insufficient:'定位品質不足',background_interruption:'曾切換背景或鎖屏',non_monotonic_samples:'資料時間順序異常',distance_too_short:'有效距離未滿 100 公尺',calibration_pending:'手機架方向與事件門檻待實測校準',raw_expired:'原始資料已到期',analysis_coverage_low:'有效感測區間不足（須達 30 秒、50% 覆蓋及 100 公尺）',analysis_capacity:'行程較長，暫保留軌跡與基本摘要，完整事件分析待開放'};
  const errors={coach_data_insufficient:'這趟資料尚未達評分條件，保留基本報告，不會呼叫 AI。',coach_not_configured:'AI 教練尚未開放；基本報告仍可查看。',coach_quota_exceeded:'試用額度暫時用完，基本報告仍可查看。',coach_in_progress:'這份報告正在生成，稍後重新開啟即可。',ride_not_finished:'行程尚未結束，請先結束導航並等待保存。',sign_in_required:'登入已失效，請重新登入。'};
@@ -33,7 +33,7 @@
  function clearMap(){eventLayer?.remove();eventLayer=null;mapTrip=null;el('rideMapReview').hidden=true;}
  async function eventMap(eventIndex=null){
   const id=selected,report=currentReport,who=owner(),v=revision;if(!id||!report)return;
-  el('rideReportMap').disabled=true;el('rideReportMessage').textContent='正在讀取軌跡與事件…';
+  el('rideReportMap').disabled=true;el('rideReportActionMessage').textContent='正在讀取軌跡與事件…';
   try{
    const trip=mapTrip?.id===id?mapTrip.trip:await api(id,'');
    if(v!==revision||who!==owner()||id!==selected)return;
@@ -43,13 +43,13 @@
    if(segments.length)layers.push(L.polyline(segments,{color:'#1764c0',weight:4}));
    const markers=report.analysis.events.map((event,index)=>L.circleMarker([event.latitude,event.longitude],{radius:index===eventIndex?10:7,color:event.type==='braking'?'#bd5b22':'#7656b7',weight:2,fillOpacity:.8}).bindPopup(eventDetails(event)));
    layers.push(...markers);
-   if(!layers.length){el('rideReportMessage').textContent=trip.raw_available?'這趟尚無可用軌跡或事件。':'原始軌跡已到期，沒有可顯示的事件。';return;}
+   if(!layers.length){el('rideReportActionMessage').textContent=trip.raw_available?'這趟尚無可用軌跡或事件。':'原始軌跡已到期，沒有可顯示的事件。';return;}
    eventLayer=L.layerGroup(layers).addTo(map);root.isFollowMode=false;
    if(eventIndex!==null){const event=report.analysis.events[eventIndex];map.setView([event.latitude,event.longitude],17);markers[eventIndex].openPopup();}
    else {const positions=segments.flat().concat(report.analysis.events.map(e=>[e.latitude,e.longitude]));map.fitBounds(L.latLngBounds(positions),{padding:[55,100],maxZoom:17});}
    el('rideMapCaption').textContent=(trip.raw_available?'軌跡與事件':'軌跡已到期 · 保留事件')+' · 急煞 '+(report.analysis.counts.braking??'尚未判定')+'／過彎 '+(report.analysis.counts.cornering??'尚未判定');
-   el('rideMapReview').hidden=false;el('rideReportMessage').textContent='';el('rideReportDialog').close();
-  }catch(error){if(v===revision)el('rideReportMessage').textContent=error.message;}
+   el('rideMapReview').hidden=false;el('rideReportActionMessage').textContent='';el('rideReportDialog').close();
+  }catch(error){if(v===revision)el('rideReportActionMessage').textContent=error.message;}
   finally{if(v===revision)el('rideReportMap').disabled=false;}
  }
  function paint(report){const a=report.analysis,coach=report.coach;
@@ -64,10 +64,10 @@
   el('rideReportTips').replaceChildren();if(coach?.tips)for(const tip of coach.tips)el('rideReportTips').append(node('li',tip.text));
   const ready=report.coach_status==='ready';el('rideReportConsentWrap').hidden=!a.scoreReady||ready;el('rideReportConsent').checked=false;
   el('rideReportGenerate').disabled=!a.scoreReady||ready;el('rideReportGenerate').textContent=ready?'報告已生成':!a.scoreReady?'待資料達標後生成 AI 建議':'一鍵生成 AI 教練報告';
-  el('rideReportMessage').textContent=ready?'同一份報告已保存，再次查看不會消耗 AI 額度。':'';
+  el('rideReportActionMessage').textContent=ready?'同一份報告已保存，再次查看不會消耗 AI 額度。':'';
  }
- async function show(id){resetExport();root.closeAccount?.();clearMap();currentReport=null;const who=owner(),v=++revision;selected=id;el('rideReportDialog').showModal();el('rideReportBody').hidden=true;el('rideReportMessage').textContent='正在整理你的騎乘…';try{const report=await api(id,'report');if(v!==revision||who!==owner())return;paint(report);el('rideReportBody').hidden=false;}catch(error){if(v===revision)el('rideReportMessage').textContent=error.message;}}
- el('rideReportGenerate').onclick=async()=>{if(!selected)return;if(!el('rideReportConsent').checked){el('rideReportMessage').textContent='請先確認匿名摘要的 AI 使用方式。';el('rideReportConsent').focus();return;}const id=selected,who=owner(),v=revision;el('rideReportGenerate').disabled=true;el('rideReportMessage').textContent='正在生成教練建議…';try{const report=await api(id,'coach',{consent:true});if(v!==revision||who!==owner())return;paint(report);}catch(error){if(v===revision){el('rideReportMessage').textContent=error.message;el('rideReportGenerate').disabled=false;}}};
+ async function show(id){resetExport();root.closeAccount?.();clearMap();currentReport=null;const who=owner(),v=++revision;selected=id;el('rideReportDialog').showModal();el('rideReportBody').hidden=true;el('rideReportActionMessage').textContent='';el('rideReportMessage').textContent='正在整理你的騎乘…';try{const report=await api(id,'report');if(v!==revision||who!==owner())return;paint(report);el('rideReportMessage').textContent='';el('rideReportBody').hidden=false;}catch(error){if(v===revision)el('rideReportMessage').textContent=error.message;}}
+ el('rideReportGenerate').onclick=async()=>{if(!selected)return;if(!el('rideReportConsent').checked){el('rideReportActionMessage').textContent='請先確認匿名摘要的 AI 使用方式。';el('rideReportConsent').focus();return;}const id=selected,who=owner(),v=revision;el('rideReportGenerate').disabled=true;el('rideReportActionMessage').textContent='正在生成教練建議…';try{const report=await api(id,'coach',{consent:true});if(v!==revision||who!==owner())return;paint(report);}catch(error){if(v===revision){el('rideReportActionMessage').textContent=error.message;el('rideReportGenerate').disabled=false;}}};
  el('rideReportMap').onclick=()=>void eventMap();
  el('rideMapReturn').onclick=()=>{if(selected&&currentReport){el('rideMapReview').hidden=true;el('rideReportDialog').showModal();}};
  el('rideMapClose').onclick=()=>{revision++;resetExport();selected=null;currentReport=null;clearMap();};
