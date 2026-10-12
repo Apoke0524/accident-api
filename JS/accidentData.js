@@ -133,7 +133,7 @@ async function loadHistoryForPoint(point) {
         }
 
         historicalAreas = window.HistoryAreas.group(accidents);
-        window.historyExcludedCount=accidents.length-historicalAreas.reduce((n,a)=>n+a.count,0);
+        window.historyExcludedCount=(metadata.excludedCoordinates||0)+accidents.length-historicalAreas.reduce((n,a)=>n+a.count,0);
         window.accidentPoints = historicalAreas.filter(area=>area.eligible);
         window.voiceHistoryPoints = historicalAreas.filter(area=>area.a1>0||area.a2>0);
         renderHistoricalAreas();
@@ -170,7 +170,7 @@ function renderHistoricalAreas() {
         return marker;
     }));
     const summary=document.getElementById('areaSummary');
-    if(summary)summary.textContent=`目前畫面顯示 ${visible.length} 個區域 · 全區 ${window.accidentPoints.length} 個重點區域；${window.historyExcludedCount||0} 筆座標超出試行範圍，暫不顯示。`;
+    if(summary)summary.textContent=`目前畫面顯示 ${visible.length} 個區域 · 全區 ${window.accidentPoints.length} 個重點區域；${(window.historyExcludedCount||0).toLocaleString()} 筆座標缺少或超出來源檢查範圍，暫不顯示。`;
     const focus=document.getElementById('focusPriorityBtn');
     if(focus){focus.disabled=!window.accidentPoints.length;focus.textContent=`查看 ${window.accidentPoints.length} 個重點區域範圍`;}
 }
