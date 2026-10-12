@@ -37,6 +37,7 @@ function ui() {
  const nodes={},events={},lines=[],pending=[],controls=[];let center=start;
  const node=()=>({dataset:{},children:[],hidden:true,offsetHeight:400,setAttribute(key,value){this[key]=value;},getAttribute(key){return this[key];},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},querySelector(){return this.actions||(this.actions=node());},focus(){},close(){this.open=false;},showModal(){this.open=true;},classList:{add(){},remove(){},toggle(){}}});
  for(const id of ['routeDetailsToggle','routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status','routeChoices','routeStartBtn','routeOverLimitBtn','routeTimeDialog','routePreference','routePreferenceLabel','routeEmission','routeEmissionDetails','routeEmissionMethod','routeChangeOriginBtn','routeTimeExplanation','routeTimeFast','routeTimeSafe','routeTimeAccept','routeTimeCancel','routeOriginPin','routePickActions','routePickConfirm','routePickCancel'])nodes[id]=node();
+ for(const id of ['routeLoading','routeLoadingText'])nodes[id]=node();
  const planner=require('../JS/routePlanning.js');
  const root={routingHistory:[],routingReports:[],routingReportsReady:true,RouteRisk:require('../JS/routeRisk.js'),RoutePlanning:{...planner,plan:args=>planner.plan({...args,pause:async()=>{}})},NavigationServices:{pointValid:()=>true,routeOrigin:()=>null,googleDirections:()=>'',routeCandidates:(_,__,___,signal)=>new Promise((resolve,reject)=>pending.push({resolve,reject,signal})),search:()=>new Promise(resolve=>pending.push({resolve}))}};
  const layer=()=>{const l={remove(){this.removed=true;},addTo(){return this;},getBounds(){return[];},bindTooltip(){return this;}};return l;};
@@ -49,6 +50,22 @@ function ui() {
 const routeResult={candidates:[{coordinates:[[120.3,22.73],[120.28,22.74]],distance:2000,duration:180}]};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
+test('planning feedback is immediate, prevents duplicate starts and late cancelled responses cannot hide a newer request',async()=>{
+ const app=ui();app.root.NavigationServices.routeOrigin=()=>start;app.root.startNavigation(end.lat,end.lng);await app.fire('routeGpsBtn');
+ assert.equal(app.nodes.routeLoading.hidden,false);assert.match(app.nodes.routeLoadingText.textContent,/正在規劃路線/);assert.equal(app.nodes.routePanel['aria-busy'],'true');assert.equal(app.nodes.routeGpsBtn.disabled,true);assert.equal(app.nodes.routePickBtn.disabled,true);
+ await app.fire('routeGpsBtn');await app.fire('routePickBtn');assert.equal(app.pending.length,1);assert.equal(app.root.getNavigationState().picking,false);
+ await app.fire('routeCloseBtn');assert.equal(app.nodes.routeLoading.hidden,true);assert.equal(app.pending[0].signal.aborted,true);assert.equal(app.nodes.routeGpsBtn.disabled,false);
+ app.root.startNavigation(end.lat,end.lng);await app.fire('routeGpsBtn');app.pending[0].resolve(routeResult);await flush();assert.equal(app.nodes.routeLoading.hidden,false);
+ app.pending[1].resolve(routeResult);await flush();assert.equal(app.nodes.routeLoading.hidden,true);assert.equal(app.nodes.routePanel['aria-busy'],'false');assert.equal(app.nodes.routeGpsBtn.disabled,false);assert.ok(app.nodes.routeChoices.children.length>0);
+});
+
+test('timeout or provider failure clears the loading feedback and leaves retry controls enabled',async()=>{
+ for(const failure of [Object.assign(new Error(),{name:'AbortError'}),new Error('路線服務暫時無法使用')]){
+  const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');await app.fire('routePickConfirm');assert.equal(app.nodes.routeLoading.hidden,false);
+  app.pending[0].reject(failure);await flush();assert.equal(app.nodes.routeLoading.hidden,true);assert.equal(app.nodes.routePickBtn.disabled,false);assert.equal(app.nodes.routePanel['aria-busy'],'false');assert.match(app.nodes.routeMessage.textContent,failure.name==='AbortError'?/逾時/:/暫時無法使用/);
+ }
+});
+
 test('route cards expose labeled A1, A2 and citizen report counts for the selected path',async()=>{
  const app=ui();app.root.startNavigation(end.lat,end.lng);await app.fire('routePickBtn');app.events.click({latlng:start});await app.fire('routePickConfirm');app.pending[0].resolve(routeResult);await flush();
  const card=app.nodes.routeChoices.children[0],counts=card.children.find(x=>x.className==='route-choice-counts');
@@ -59,7 +76,7 @@ test('ending navigation during replanning remains available and aborts the late 
  let ended=0;app.root.RideCapture={finish(){ended++;}};
  const far={timestamp:Date.now(),coords:{latitude:22.72,longitude:120.3,accuracy:5,speed:8}};
  for(let n=0;n<3;n++)app.root.onNavigationPosition(far);
- assert.equal(app.nodes.routeStartBtn.disabled,false);const request=app.pending.at(-1);assert.equal(app.root.getNavigationState().planning,true);
+ assert.equal(app.nodes.routeStartBtn.disabled,false);const request=app.pending.at(-1);assert.equal(app.root.getNavigationState().planning,true);assert.equal(app.nodes.routeLoading.hidden,false);assert.match(app.nodes.routeLoadingText.textContent,/重新規劃/);
  await app.fire('routeStartBtn');assert.equal(ended,1);assert.equal(app.root.getNavigationState().active,false);assert.equal(request.signal.aborted,true);
  request.resolve(routeResult);await flush();assert.equal(app.root.getNavigationState().planning,false);assert.equal(app.nodes.routeStartBtn.textContent,'開始導航 · 安全優先');
 });
