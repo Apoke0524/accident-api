@@ -1,19 +1,41 @@
 (function(root) {
     const el=id=>document.getElementById(id);
     const form=el('authForm'),message=el('authMessage');
-    let mode='login',busy=false,user=null,pending=null,resendAt=0,signupEnabled=false;
+    const resumeKey='accident-api:pending-signup:v1';
+    let mode='login',busy=false,user=null,pending=null,resendAt=0,signupEnabled=false,recovered=false;
+    function clearResume(){try{root.sessionStorage.removeItem(resumeKey);}catch{}}
+    function saveResume(){
+        if(!pending){clearResume();return;}
+        // Only the pending challenge and its lifetime survive a reload. Never store passwords or codes.
+        try{root.sessionStorage.setItem(resumeKey,JSON.stringify({version:1,email:el('authEmail').value.trim().toLowerCase(),challenge:pending.challenge,expiresAt:pending.expiresAt,resendAt,savedAt:Date.now()}));}catch{}
+    }
+    function readResume(){
+        try{
+            const value=JSON.parse(root.sessionStorage.getItem(resumeKey)),now=Date.now();
+            if(value?.version===1&&typeof value.email==='string'&&value.email.length<=254&&/^[^\s<>\r\n@]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value.email)&&typeof value.challenge==='string'&&/^[a-f0-9-]{36}$/.test(value.challenge)&&
+                Number.isFinite(value.savedAt)&&value.savedAt<=now+5000&&now-value.savedAt<86400000&&Number.isFinite(value.expiresAt)&&value.expiresAt<=value.savedAt+605000&&Number.isFinite(value.resendAt)&&value.resendAt<=value.savedAt+65000)return value;
+        }catch{}
+        clearResume();return null;
+    }
     function notice(text){message.textContent=text;}
     function setBusy(value){busy=value;for(const id of ['authSubmitBtn','authLoginTab','authRegisterTab','continueAccountBtn','switchAccountBtn','signupCodeBack'])el(id).disabled=value;updateResend();}
-    function updateResend(){const seconds=Math.max(0,Math.ceil((resendAt-Date.now())/1000));el('signupCodeResend').disabled=busy||seconds>0;el('signupCodeResend').textContent=seconds?'重新寄送（'+seconds+' 秒）':'重新寄送';}
+    function updateResend(){const seconds=Math.max(0,Math.ceil((resendAt-Date.now())/1000));el('signupCodeResend').disabled=busy||seconds>0;el('signupCodeResend').textContent=seconds?'重新寄送（'+seconds+' 秒）':'重新寄送';
+        const expired=Boolean(pending&&pending.expiresAt<=Date.now());el('signupCode').disabled=expired;
+        el('signupCodeHint').textContent=expired?'驗證碼已過期或失效，請重新寄送。':'10 分鐘內有效；驗證成功才會建立帳號。';
+        el('authSubmitBtn').disabled=busy||expired;
+    }
     function codeStep(value){
         pending=value;el('authCredentials').hidden=Boolean(value);el('signupCodeGroup').hidden=!value;el('signupCode').required=Boolean(value);el('signupCode').value='';
         for(const id of ['authEmail','authPassword','authPasswordConfirm'])el(id).disabled=Boolean(value);
+        el('signupResumePasswords').hidden=!(value&&recovered);
+        for(const id of ['signupResumePassword','signupResumeConfirm']){el(id).disabled=!(value&&recovered);el(id).required=Boolean(value&&recovered);if(!value)el(id).value='';}
         el('authSubmitBtn').textContent=value?'驗證並完成註冊':mode==='register'?'寄送驗證碼':'登入並開啟地圖';
         if(value){el('signupCodeRecipient').textContent='驗證碼已寄至 '+el('authEmail').value.trim();el('signupCode').focus?.();}
+        saveResume();updateResend();
     }
     function selectMode(next,allowBusy=false){
         if(busy&&!allowBusy)return;
-        if(pending){el('authPassword').value='';el('authPasswordConfirm').value='';}mode=next;codeStep(null);const register=mode==='register';
+        if(pending){el('authPassword').value='';el('authPasswordConfirm').value='';}recovered=false;mode=next;codeStep(null);const register=mode==='register';
         el('authLoginTab').setAttribute('aria-pressed',String(!register));el('authRegisterTab').setAttribute('aria-pressed',String(register));
         el('authTitle').textContent=register?'建立你的帳號':'歡迎回來';
         el('authSubtitle').textContent=register?'註冊後，開始使用地圖與語音提醒。':'登入帳號，開始使用地圖與語音提醒。';
@@ -52,14 +74,17 @@
     }
     form.addEventListener('submit',async event=>{
         event.preventDefault();if(busy||!form.reportValidity())return;
+        if(pending&&pending.expiresAt<=Date.now()){updateResend();notice('請重新寄送驗證碼，再完成註冊。');return;}
         if(mode==='register'&&!signupEnabled){notice('驗證碼寄送暫時無法使用，請稍後再註冊，或使用 Google 登入。');return;}
         if(mode==='register'&&!pending&&el('authPassword').value!==el('authPasswordConfirm').value){notice('兩次輸入的密碼不同，請再確認一次。');return;}
+        if(recovered&&el('signupResumePassword').value!==el('signupResumeConfirm').value){notice('兩次輸入的密碼不同，請再確認一次。');return;}
         const prepared=mode==='register'&&!pending?Promise.resolve(false):chooseVoice();
         setBusy(true);notice(mode==='register'?(pending?'正在驗證並建立帳號…':'正在寄送驗證碼…'):'正在登入…');
-        const email=el('authEmail').value.trim().toLowerCase(),password=el('authPassword').value;
+        const email=el('authEmail').value.trim().toLowerCase(),password=recovered?el('signupResumePassword').value:el('authPassword').value;
         try{
-            if(mode==='register'&&!pending){const result=await api('signup-code',{email});resendAt=Date.now()+result.resendAfter*1000;codeStep(result);notice('請查看收件匣或垃圾郵件，輸入 6 位驗證碼。');return;}
+            if(mode==='register'&&!pending){const result=await api('signup-code',{email});resendAt=Date.now()+result.resendAfter*1000;codeStep({...result,expiresAt:Date.now()+result.expiresIn*1000});notice('請查看收件匣或垃圾郵件，輸入 6 位驗證碼。');return;}
             await api(mode==='register'?'sign-up/email':'sign-in/email',{email,password,...(mode==='register'?{challenge:pending.challenge,code:el('signupCode').value.trim()}:{})});
+            clearResume();
             const identity=await api('get-session');
             el('authPassword').value='';el('authPasswordConfirm').value='';codeStep(null);
             await enter(identity,prepared);notice('');
@@ -68,10 +93,10 @@
     });
     el('authLoginTab').addEventListener('click',()=>selectMode('login'));
     el('authRegisterTab').addEventListener('click',()=>selectMode('register'));
-    el('signupCodeBack').addEventListener('click',()=>{if(busy)return;codeStep(null);notice('修改完成後，請重新寄送驗證碼。');});
+    el('signupCodeBack').addEventListener('click',()=>{if(busy)return;recovered=false;codeStep(null);notice('修改完成後，請重新寄送驗證碼。');});
     el('signupCodeResend').addEventListener('click',async()=>{
         if(busy||!pending||Date.now()<resendAt)return;setBusy(true);
-        try{const result=await api('signup-code',{email:el('authEmail').value.trim().toLowerCase()});resendAt=Date.now()+result.resendAfter*1000;codeStep(result);notice('新驗證碼已寄送，請使用最新信件。');}
+        try{const result=await api('signup-code',{email:el('authEmail').value.trim().toLowerCase()});resendAt=Date.now()+result.resendAfter*1000;codeStep({...result,expiresAt:Date.now()+result.expiresIn*1000});notice('新驗證碼已寄送，請使用最新信件。');}
         catch(error){notice(error.message);}finally{setBusy(false);}
     });
     setInterval(updateResend,1000);
@@ -120,14 +145,22 @@
     async function initialise(){
         const returned=new URL(location.href).searchParams.has('auth_return');
         if(returned)root.history.replaceState(null,'',location.pathname+location.hash);
-        selectMode('login');
+        const saved=readResume();selectMode(saved&&!returned?'register':'login');
+        if(saved&&!returned){recovered=true;el('authEmail').value=saved.email;el('authPassword').value='';el('authPasswordConfirm').value='';resendAt=saved.resendAt;codeStep(saved);notice('已恢復註冊進度，請輸入驗證碼並再次設定密碼。');}
+        setBusy(true);
         try{const config=await api('config');signupEnabled=config.signupCodeEnabled===true;el('googleLoginBtn').disabled=!config.googleEnabled;
             el('googleHint').textContent=config.googleEnabled?'使用 Google 即可登入或建立帳號。':'Google 登入尚在設定中，目前可使用 Email。';
             if(!config.emailEnabled){notice('登入服務尚在設定中，請稍後再試。');return;}
-            const identity=await api('get-session');if(identity?.user){user=identity.user;form.hidden=true;el('authContinue').hidden=false;el('authCurrentName').textContent=`${user.name||'你的帳號'}，歡迎回來。`;
+            const identity=await api('get-session');if(identity?.user){codeStep(null);recovered=false;user=identity.user;form.hidden=true;el('authContinue').hidden=false;el('authCurrentName').textContent=`${user.name||'你的帳號'}，歡迎回來。`;
                 if(returned){el('authTitle').textContent='Google 登入成功';el('authSubtitle').textContent='點「繼續開啟地圖」，同時啟用語音提醒。';}
             }else if(returned){notice('Google 登入未完成，請使用原本的登入方式或重試。');}
+            else if(pending&&signupEnabled){
+                const state=await api('signup-code/resume',{email:saved.email,challenge:saved.challenge});
+                pending.expiresAt=state.active?Date.now()+state.expiresIn*1000:0;resendAt=Date.now()+state.resendAfter*1000;saveResume();updateResend();
+                if(!state.active)notice('驗證碼已過期或失效，請重新寄送後完成註冊。');
+            }
         }catch(error){el('googleHint').textContent='暫時無法確認 Google 登入，請重新整理。';notice(error.message);}
+        finally{setBusy(false);}
     }
     initialise();
 })(window);

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 async function setup(options={}){
-    const elements=new Map(),events=new Map(),timers=new Map(),calls=[];
+    const elements=new Map(),events=new Map(),timers=new Map(),calls=[],requests=[],storage=options.storage||new Map();
     let identity=options.identity||null,blocked=false,socialUrl='https://accounts.google.com/oauth';
     const el=id=>{
         if(!elements.has(id))elements.set(id,{value:'',hidden:false,style:{},attributes:{},handlers:{},
@@ -13,13 +13,14 @@ async function setup(options={}){
     el('authEmail').value='rider@example.invalid';el('authPassword').value='test-password-long';el('authPasswordConfirm').value='test-password-long';el('splashVoiceSelect').value='zh';
     el('authContinue').hidden=true;
     const popup={closed:false,location:{replace(url){popup.url=url;}},close(){this.closed=true;}};
-    const context={document:{getElementById:el},location:{href:options.returned?'https://worker.test/?auth_return=1':'https://worker.test/',origin:'https://worker.test',pathname:'/',hash:'',assign(url){calls.push('redirect');context.redirect=url;}},history:{replaceState(){calls.push('clear-return');}},API_BASE_URL:'https://worker.test',URL,AbortSignal,Promise,Date,
+    const context={sessionStorage:{getItem(key){if(options.storageBlocked)throw Error('blocked');return storage.get(key)||null;},setItem(key,value){if(options.storageBlocked)throw Error('blocked');storage.set(key,value);},removeItem(key){if(options.storageBlocked)throw Error('blocked');storage.delete(key);}},document:{getElementById:el},location:{href:options.returned?'https://worker.test/?auth_return=1':'https://worker.test/',origin:'https://worker.test',pathname:'/',hash:'',assign(url){calls.push('redirect');context.redirect=url;}},history:{replaceState(){calls.push('clear-return');}},API_BASE_URL:'https://worker.test',URL,AbortSignal,Promise,Date,
         open(){popup.closed=false;return popup;},setInterval(fn){timers.set(1,fn);return 1;},clearInterval(id){timers.delete(id);},
         addEventListener(name,fn){events.set(name,fn);},removeEventListener(name,fn){if(events.get(name)===fn)events.delete(name);},
         changeVoicePack(){},prepareVoiceFromGesture(){calls.push('voice');return Promise.resolve(true);},forceStartSystem(){calls.push('enter');},loadUserReports(){},stopTracking(){calls.push('stop-gps');},stopVoicePlayback(){calls.push('stop-voice');},
-        async fetch(url,requestOptions){const route=url.split('/api/auth/')[1];calls.push(route);
+        async fetch(url,requestOptions){const route=url.split('/api/auth/')[1];calls.push(route);requests.push({route,body:requestOptions.body?JSON.parse(requestOptions.body):undefined});
             if(route==='config')return Response.json({emailEnabled:true,googleEnabled:true,signupCodeEnabled:options.signupEnabled!==false});
-            if(route==='signup-code')return Response.json({challenge:'isolated-challenge',resendAfter:60});
+            if(route==='signup-code')return Response.json({challenge:'11111111-1111-4111-8111-111111111111',expiresIn:600,resendAfter:60});
+            if(route==='signup-code/resume')return Response.json(options.resumeState||{active:true,expiresIn:590,resendAfter:50});
             if(route==='get-session')return Response.json(identity);
             if(route==='sign-out'){identity=null;return Response.json({success:true});}
             if(route==='sign-in/social')return Response.json({url:socialUrl});
@@ -28,8 +29,42 @@ async function setup(options={}){
         }
     };
     context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../JS/auth.js'),'utf8'),context);await flush();
-    return {context,el,calls,events,timers,popup,setIdentity(value){identity=value;},setSocialUrl(value){socialUrl=value;},block(){blocked=true;},submit(){return el('authForm').handlers.submit({preventDefault(){}});}};
+    return {context,el,calls,requests,storage,events,timers,popup,setIdentity(value){identity=value;},setSocialUrl(value){socialUrl=value;},block(){blocked=true;},submit(){return el('authForm').handlers.submit({preventDefault(){}});}};
 }
+
+test('reload restores the pending code step without storing passwords, codes or sending another email',async()=>{
+    const before=await setup();before.el('authRegisterTab').handlers.click();await before.submit();before.el('signupCode').value='123456';
+    const saved=[...before.storage.values()].join('');assert.doesNotMatch(saved,/test-password-long|123456/);
+    const app=await setup({storage:before.storage});assert.deepEqual(app.calls,['config','get-session','signup-code/resume']);
+    assert.equal(app.el('signupCodeGroup').hidden,false);assert.equal(app.el('authCredentials').hidden,true);assert.equal(app.el('signupResumePasswords').hidden,false);
+    assert.equal(app.el('authEmail').value,'rider@example.invalid');assert.equal(app.el('authPassword').value,'');assert.equal(app.el('authPasswordConfirm').value,'');
+    assert.equal(app.el('signupCodeResend').disabled,true);assert.equal(app.el('signupResumePassword').required,true);
+    app.el('signupCode').value='123456';app.el('signupResumePassword').value='resumed-password';app.el('signupResumeConfirm').value='different';
+    await app.submit();assert.match(app.el('authMessage').textContent,/密碼不同/);assert.ok(!app.calls.includes('sign-up/email'));
+    app.el('signupResumeConfirm').value='resumed-password';await app.submit();
+    assert.equal(app.requests.find(r=>r.route==='sign-up/email').body.password,'resumed-password');assert.ok(app.calls.includes('enter'));
+    assert.equal(app.storage.size,0);assert.equal(app.el('signupResumePassword').value,'');assert.equal(app.el('signupResumeConfirm').value,'');
+});
+
+test('expired or superseded codes restore with an explicit resend action and cannot submit until a fresh code arrives',async()=>{
+    const before=await setup();before.el('authRegisterTab').handlers.click();await before.submit();
+    const app=await setup({storage:before.storage,resumeState:{active:false,expiresIn:0,resendAfter:0}});
+    assert.equal(app.el('signupCodeGroup').hidden,false);assert.equal(app.el('signupCode').disabled,true);assert.equal(app.el('authSubmitBtn').disabled,true);
+    assert.equal(app.el('signupCodeResend').disabled,false);assert.match(app.el('signupCodeHint').textContent,/過期或失效/);
+    app.calls.length=0;await app.submit();assert.deepEqual(app.calls,[]);
+    await app.el('signupCodeResend').handlers.click();assert.deepEqual(app.calls,['signup-code']);assert.equal(app.el('signupCode').disabled,false);
+    assert.equal(app.el('authSubmitBtn').disabled,false);assert.equal(app.el('signupResumePasswords').hidden,false);
+    app.el('signupCodeBack').handlers.click();assert.equal(app.storage.size,0);assert.equal(app.el('authCredentials').hidden,false);
+});
+
+test('malformed state, explicit cancellation and an existing session do not resurrect a signup',async()=>{
+    const malformed=new Map([['accident-api:pending-signup:v1','{"version":1,"email":"wrong"}']]);
+    const app=await setup({storage:malformed});assert.equal(app.storage.size,0);assert.equal(app.el('signupCodeGroup').hidden,true);
+    app.el('authRegisterTab').handlers.click();await app.submit();app.el('authLoginTab').handlers.click();assert.equal(app.storage.size,0);
+    app.el('authRegisterTab').handlers.click();app.el('authPassword').value='12345678';app.el('authPasswordConfirm').value='12345678';await app.submit();
+    const signedIn=await setup({storage:app.storage,identity:{user:{id:'signed-in'}}});assert.equal(signedIn.storage.size,0);assert.equal(signedIn.el('authContinue').hidden,false);assert.ok(!signedIn.calls.includes('signup-code/resume'));
+    const blocked=await setup({storageBlocked:true});blocked.el('authRegisterTab').handlers.click();await blocked.submit();assert.equal(blocked.el('signupCodeGroup').hidden,false);
+});
 test('registration checks confirmation and primes voice before the first network await',async()=>{
     const app=await setup();app.el('authRegisterTab').handlers.click();
     app.el('authPasswordConfirm').value='different';await app.submit();assert.match(app.el('authMessage').textContent,/密碼不同/);assert.ok(!app.calls.includes('sign-up/email'));

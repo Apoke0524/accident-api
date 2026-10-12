@@ -29,6 +29,27 @@ async function fixture(){
  return {pg,store,sent,signupMail,env,send,call,credentials,cookie,fail(){failing=true;},recover(){failing=false;},async clearLimits(){await pg.exec('DELETE FROM auth_rate_limit');}};
 }
 const lastToken=(sent:string[],kind:string)=>new URLSearchParams(new URL(sent.at(-1)!.match(/https:\/\/worker\.test\/#[^\s]+/)![0]).hash.slice(1)).get(kind)!;
+
+test('Resuming validates the pending challenge without mail, passwords, accounts or verification guesses',async()=>{
+ const f=await fixture();try{
+  await f.clearLimits();const email='resume@example.invalid';
+  const {challenge}=await (await f.call('/api/auth/signup-code',{email})).json() as {challenge:string};
+  const code=f.sent.at(-1)!.match(/驗證碼是：([0-9]{6})/)![1],sent=f.sent.length;
+  const resume=await f.call('/api/auth/signup-code/resume',{email,challenge});assert.equal(resume.status,200);
+  assert.equal(resume.headers.get('cache-control'),'no-store');assert.equal(resume.headers.has('set-cookie'),false);
+  const state=await resume.json() as {active:boolean;expiresIn:number;resendAfter:number};
+  assert.equal(state.active,true);assert.ok(state.expiresIn>0&&state.expiresIn<=600);assert.ok(state.resendAfter>0&&state.resendAfter<=60);
+  assert.equal(f.sent.length,sent);assert.equal((await f.pg.query('SELECT id FROM auth_user WHERE email=$1',[email])).rows.length,0);
+  assert.equal((await f.pg.query("SELECT key FROM auth_rate_limit WHERE key LIKE 'signup-code:%'")).rows.length,0);
+  assert.deepEqual(await (await f.call('/api/auth/signup-code/resume',{email:'other@example.invalid',challenge})).json(),{active:false,expiresIn:0,resendAfter:0});
+  assert.equal((await f.call('/api/auth/signup-code/resume',{email,challenge:'invalid'})).status,400);
+  assert.equal((await f.call('/api/auth/sign-up/email',{email,password:'12345678',challenge,code})).status,200);
+  assert.deepEqual(await (await f.call('/api/auth/signup-code/resume',{email,challenge})).json(),{active:false,expiresIn:0,resendAfter:0});
+  await f.clearLimits();const expired=await (await f.call('/api/auth/signup-code',{email:'expired-resume@example.invalid'})).json() as {challenge:string};
+  await f.pg.exec("UPDATE auth_verification SET expires_at=now()-interval '1 second'");
+  assert.deepEqual(await (await f.call('/api/auth/signup-code/resume',{email:'expired-resume@example.invalid',challenge:expired.challenge})).json(),{active:false,expiresIn:0,resendAfter:0});
+ }finally{await f.pg.close();}
+});
 test('Signup verifies before account creation and mail outages never create accounts',async()=>{
  const f=await fixture();try{
   assert.equal(f.signupMail.length,1);assert.match(f.signupMail[0],/驗證碼是：[0-9]{6}/);assert.doesNotMatch(f.signupMail[0],/verify-email/);

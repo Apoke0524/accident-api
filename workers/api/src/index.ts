@@ -11,7 +11,7 @@ import {exportRide} from './rideExport';
 import {type PdfEnv} from './ridePdf';
 import {type CoachEnv} from './rideCoach';
 import {authMailEnabled,tokenIdentifier,type AuthMailEnv} from './authMail';
-import {issueSignupCode,consumeSignupCode} from './signupCode';
+import {issueSignupCode,consumeSignupCode,resumeSignupCode} from './signupCode';
 
 export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv,PdfEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
@@ -168,7 +168,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     return json(await routeCandidates(input,env,routeFetch,request.signal));
                 }
                 if(url.pathname.startsWith('/api/auth/')) {
-                    if(url.pathname==='/api/auth/signup-code'||url.pathname==='/api/auth/sign-up/email'){
+                    if(url.pathname==='/api/auth/signup-code'||url.pathname==='/api/auth/signup-code/resume'||url.pathname==='/api/auth/sign-up/email'){
                         if(request.method!=='POST')return json({error:'method_not_allowed'},405);
                         if(!origin)return json({error:'origin_required'},403);
                         let body:Record<string,unknown>;
@@ -176,6 +176,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                         catch(error){if(error instanceof HttpError)throw error;throw new HttpError(400,'invalid_auth_request');}
                         const store=connect(env),ip=request.headers.get('cf-connecting-ip')||'unknown';
                         if(url.pathname==='/api/auth/signup-code')return json(await issueSignupCode(env,store,body.email,ip,routeFetch));
+                        if(url.pathname==='/api/auth/signup-code/resume')return json(await resumeSignupCode(env,store,body,ip));
                         const credentials=await consumeSignupCode(env,store,body,ip);
                         const internal=new Request(request.url,{method:'POST',headers:request.headers,body:JSON.stringify(credentials)});
                         const response=await authFactory(env,internal,store,{verifiedSignup:true}).handler(internal);
