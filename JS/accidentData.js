@@ -97,39 +97,28 @@ window.deleteUserReport = async function(element, reportId, event) {
     }
 };
 
-const historyLoads=new Map();let historyRevision=0,historyCity=null,historyMoveTimer,historyPending=null,requestedHistoryCity=null;
-window.ensureHistoryForPoint = function(point) {
-    const city=window.historyCityForPoint(point);
-    if(city===historyCity&&Array.isArray(window.routingHistory))return Promise.resolve();
-    if(city===requestedHistoryCity&&historyPending)return historyPending;
-    requestedHistoryCity=city;
-    const pending=loadHistoryForPoint(point).finally(()=>{if(historyPending===pending)historyPending=null;});
+let historyMoveTimer,historyPending=null;
+window.ensureHistoryForPoint = function() {
+    if(Array.isArray(window.routingHistory))return Promise.resolve();
+    if(historyPending)return historyPending;
+    const pending=loadHistory().finally(()=>{if(historyPending===pending)historyPending=null;});
     historyPending=pending;return pending;
 };
-async function loadHistoryForPoint(point) {
-    const city=window.historyCityForPoint(point);
-    if(city===historyCity&&Array.isArray(window.routingHistory))return;
-    const revision=++historyRevision;
+async function loadHistory() {
     window.routingHistory=null;window.accidentPoints=[];window.voiceHistoryPoints=[];
     historicalAreas=[];if(markers)window.replaceMapMarkers('history',[]);
-    const loadingSummary=document.getElementById('areaSummary');if(loadingSummary)loadingSummary.textContent='正在載入所選地區資料…';
+    const loadingSummary=document.getElementById('areaSummary');if(loadingSummary)loadingSummary.textContent='正在載入台北與高雄資料…';
     const loadingFocus=document.getElementById('focusPriorityBtn');if(loadingFocus)loadingFocus.disabled=true;
-    setDataState('historyState',city==='TPE'?'臺北歷史資料載入中':'歷史資料載入中','loading');
+    setDataState('historyState','台北與高雄歷史資料載入中','loading');
     try {
-        if(!historyLoads.has(city))historyLoads.set(city,window.loadHistoricalRecords(city).catch(error=>{historyLoads.delete(city);throw error;}));
-        const {records:accidents,metadata}=await historyLoads.get(city);
-        if(revision!==historyRevision)throw Error('地圖地區已切換，請重新規劃。');
-        historyCity=city;
+        const {records:accidents,metadata}=await window.loadAllHistoricalRecords();
         window.routingHistory = accidents;
         window.historyMetadata = metadata;
-        const citySelector=document.getElementById('historyCity');if(citySelector)citySelector.value=city;
         const qualityNote=document.getElementById('historyQualityNote');
         const limitsNote=document.getElementById('historyLimitsNote');
-        if(limitsNote)limitsNote.textContent=metadata.officialEventId?'台北資料已核對官方事故主檔識別與日期；歷史累計不代表目前事故機率。座標缺少或異常的紀錄不繪製，也不納入沿線比較。':'高雄原始資料缺少事故日期與事件識別，紀錄數不代表獨立事故數或事故機率。座標超出來源檢查範圍的紀錄不繪製。';
-        if(qualityNote && metadata.quality) {
-            const q=metadata.quality;
-            const period=metadata.period?`${metadata.period.start.slice(0,10)}–${metadata.period.end.slice(0,10)}`:'未知';
-            qualityNote.textContent=metadata.officialEventId?`臺北市 · 事故期間 ${period} · 官方事故主檔 ${metadata.sourceCount.toLocaleString()} 筆；${metadata.excludedCoordinates.toLocaleString()} 筆座標缺少或異常，暫不繪製。`:`高雄市 · 擷取 ${metadata.capturedAt?.slice(0,10)||'未提供'} · 事故期間${period}；${q.exactDuplicateRows} 筆重複內容列保留，尚未確認獨立事故數。`;
+        if(limitsNote)limitsNote.textContent='台北資料已核對官方事故主檔識別與日期；高雄原始資料缺少事故日期與事件識別。歷史累計不代表事故機率或獨立事故數，座標缺少或異常的紀錄不繪製，也不納入沿線比較。';
+        if(qualityNote) {
+            qualityNote.textContent=metadata.datasets.map(source=>source.officialEventId?`臺北市 · 事故期間 ${source.period.start}–${source.period.end} · 官方事故主檔 ${source.sourceCount.toLocaleString()} 筆；${source.excludedCoordinates.toLocaleString()} 筆座標缺少或異常。`:`高雄市 · 擷取 ${source.capturedAt?.slice(0,10)||'未提供'} · 事故期間未知；${source.quality.exactDuplicateRows} 筆重複內容列保留。`).join(' ');
         }
 
         historicalAreas = window.HistoryAreas.group(accidents);
@@ -140,8 +129,7 @@ async function loadHistoryForPoint(point) {
 
         setDataState('historyState', `歷史紀錄 ${accidents.length.toLocaleString()} 筆`, 'ready');
     } catch (err) {
-        if(revision!==historyRevision)throw err;
-        window.routingHistory = null;historyCity=null;
+        window.routingHistory = null;
         console.error(err);
         const statusDiv = document.getElementById('status');
         setDataState('historyState', '歷史資料載入失敗', 'error');
@@ -152,7 +140,7 @@ async function loadAccidentData() {
     void loadUserReports();
     markers=window.createReportLayer().addTo(map);
     map.on('moveend',()=>{clearTimeout(historyMoveTimer);historyMoveTimer=setTimeout(()=>{
-        const point=map.getCenter();if(window.historyCityForPoint(point)!==historyCity)void window.ensureHistoryForPoint(point).catch(()=>{});else renderHistoricalAreas();
+        if(!Array.isArray(window.routingHistory))void window.ensureHistoryForPoint().catch(()=>{});else renderHistoricalAreas();
     },300);});
     await window.ensureHistoryForPoint(map.getCenter()).catch(()=>{});
 }
@@ -164,8 +152,9 @@ function renderHistoricalAreas() {
     const visible=historicalAreas.filter(area=>(showAll||area.eligible)&&(!bounds||bounds.contains([area.lat,area.lng])));
     window.replaceMapMarkers('history',visible.map(area=>{
         const severity=window.historySeverity(area);
+        const areaMetadata=window.historyMetadata?.datasets?.find(source=>source.city===window.historyCityForPoint(area));
         const marker=L.marker([area.lat,area.lng],{pane:'historyMarkers',historyArea:area,historyCount:area.count,historyA1:area.a1,historyA2:area.a2,historyUnknown:area.unknown,title:`${area.eligible?'重點區域 · ':''}歷史紀錄 ${area.count} 筆 · ${severity.label}`,icon:window.historyMarkerIcon(area)});
-        marker.bindPopup(`<article class="area-card ${severity.className}"><div class="area-eyebrow"><span class="severity-chip">${severity.label}</span><small>${area.eligible?'重點區域':'一般區域'}</small></div><h3>${area.count}<span> 筆原始紀錄</span></h3><p class="area-site">${escapeMapText(area.site)}</p><div class="area-breakdown"><div class="a1-stat"><span>死亡事故 <small>A1</small></span><strong>${area.a1}<small> 筆</small></strong></div><div class="a2-stat"><span>受傷等事故 <small>A2</small></span><strong>${area.a2}<small> 筆</small></strong></div>${area.unknown?`<div><span>未分類</span><strong>${area.unknown} 筆</strong></div>`:''}</div><details class="area-explanation"><summary>分類與資料說明</summary><p>A1：當場或 24 小時內死亡；A2：受傷或超過 24 小時死亡。筆數為原始紀錄，並非死傷人數或已去重事故數。</p><p>橘色個別標記表示有 A1 紀錄；群聚使用淺色圓圈，數字包含其中所有類別。錨點周圍 50 公尺彙整，至少 1 筆 A1 或 3 筆 A2 列為重點；${window.historyMetadata?.officialEventId?"台北資料已核對官方事故主檔識別與日期；歷史累計不代表目前事故機率。":"缺少日期與事件 ID，無法計算事故機率。"}</p></details></article>`,{maxWidth:300,autoPanPaddingTopLeft:[12,145],autoPanPaddingBottomRight:[12,140]});
+        marker.bindPopup(`<article class="area-card ${severity.className}"><div class="area-eyebrow"><span class="severity-chip">${severity.label}</span><small>${area.eligible?'重點區域':'一般區域'}</small></div><h3>${area.count}<span> 筆原始紀錄</span></h3><p class="area-site">${escapeMapText(area.site)}</p><div class="area-breakdown"><div class="a1-stat"><span>死亡事故 <small>A1</small></span><strong>${area.a1}<small> 筆</small></strong></div><div class="a2-stat"><span>受傷等事故 <small>A2</small></span><strong>${area.a2}<small> 筆</small></strong></div>${area.unknown?`<div><span>未分類</span><strong>${area.unknown} 筆</strong></div>`:''}</div><details class="area-explanation"><summary>分類與資料說明</summary><p>A1：當場或 24 小時內死亡；A2：受傷或超過 24 小時死亡。筆數為原始紀錄，並非死傷人數或已去重事故數。</p><p>橘色個別標記表示有 A1 紀錄；群聚使用淺色圓圈，數字包含其中所有類別。錨點周圍 50 公尺彙整，至少 1 筆 A1 或 3 筆 A2 列為重點；${areaMetadata?.officialEventId?"台北資料已核對官方事故主檔識別與日期；歷史累計不代表目前事故機率。":"缺少日期與事件 ID，無法計算事故機率。"}</p></details></article>`,{maxWidth:300,autoPanPaddingTopLeft:[12,145],autoPanPaddingBottomRight:[12,140]});
         window.keepHistoryPopupVisible(marker);
         return marker;
     }));
@@ -175,10 +164,6 @@ function renderHistoricalAreas() {
     if(focus){focus.disabled=!window.accidentPoints.length;focus.textContent=`查看 ${window.accidentPoints.length} 個重點區域範圍`;}
 }
 document.getElementById('historyView')?.addEventListener('change',renderHistoricalAreas);
-document.getElementById('historyCity')?.addEventListener('change',event=>{
-    map.setView(event.target.value==='TPE'?[25.0330,121.5654]:[22.7333,120.2855],14);
-    void window.ensureHistoryForPoint(map.getCenter()).catch(()=>{});
-});
 document.getElementById('focusPriorityBtn')?.addEventListener('click',()=>{
     if(!window.accidentPoints.length)return;
     map.fitBounds(window.accidentPoints.map(area=>[area.lat,area.lng]),{padding:[45,90],maxZoom:14});

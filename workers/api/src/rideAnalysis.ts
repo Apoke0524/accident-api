@@ -1,7 +1,7 @@
 // Collection quality is separate from calibrated behavioural scoring.
 // Prototype observations are enabled for field testing, explicitly separate from validated scoring.
 export interface AnalysisConfig {version:string;calibrated:boolean;experimental?:boolean;brakeMps2:number;cornerDegS:number;minimumSpeedMps:number;holdMs:number;cooldownMs:number}
-export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-2',calibrated:false,experimental:true,brakeMps2:3,cornerDegS:35,minimumSpeedMps:3,holdMs:400,cooldownMs:3000});
+export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-3',calibrated:false,experimental:true,brakeMps2:2.5,cornerDegS:45,minimumSpeedMps:3,holdMs:400,cooldownMs:3000});
 export interface RideEvent {type:'braking'|'cornering';at:number;latitude:number;longitude:number;intensity:number;detail:string;measurements?:{speedKmh:number;durationMs:number;decelerationMps2?:number;rotationDegS?:number}}
 export interface Analysis {version:string;durationSeconds:number;distanceKm:number;gpsSamples:number;motionSamples:number;reasons:string[];scoreReady:boolean;score:number|null;brakingScore:number|null;corneringScore:number|null;events:RideEvent[];counts:{braking:number|null;cornering:number|null};scoringStatus?:'experimental'|'calibrated'|'unavailable';observedSeconds?:number;coveragePercent?:number;track?:number[][][];recording?:{permission:string;maxGpsGapMs:number;maxMotionGapMs:number|null;motionHz:number;knownSpeedPercent:number};}
 const distance=(a:number[],b:number[])=>{const r=Math.PI/180,x=(b[1]-a[1])*r,y=(b[2]-a[2])*r;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(x/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(y/2)**2)));};
