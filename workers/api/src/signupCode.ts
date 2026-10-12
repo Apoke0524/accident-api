@@ -14,6 +14,17 @@ async function codeHash(secret:string,challenge:string,code:string){
     return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
 }
 const identifier=async(challenge:string)=>'signup-code:'+await tokenIdentifier(challenge);
+export async function resumeSignupCode(env:Env,store:Database,body:Record<string,unknown>,ip:string){
+    if(!authMailEnabled(env)||!env.AUTH_SECRET)throw new HttpError(503,'auth_mail_not_configured');
+    const email=signupEmail(body.email);
+    if(typeof body.challenge!=='string'||! /^[a-f0-9-]{36}$/.test(body.challenge))throw new HttpError(400,'invalid_signup_code');
+    if(!(await consumeLimit(store,'signup-resume-ip:'+ip,{window:600,max:60})).allowed)throw new HttpError(429,'auth_rate_limit');
+    const rows=await store.query("SELECT expires_at,created_at FROM auth_verification WHERE identifier=$1 AND value::jsonb->>'email'=$2 AND expires_at>now()",[await identifier(body.challenge),email]);
+    const row=rows[0];
+    if(!row)return {active:false,expiresIn:0,resendAfter:0};
+    const now=Date.now();
+    return {active:true,expiresIn:Math.max(0,Math.ceil((new Date(row.expires_at as string).getTime()-now)/1000)),resendAfter:Math.max(0,Math.ceil((new Date(row.created_at as string).getTime()+60000-now)/1000))};
+}
 export async function issueSignupCode(env:Env,store:Database,value:unknown,ip:string,send:typeof fetch){
     if(!authMailEnabled(env)||!env.AUTH_SECRET)throw new HttpError(503,'auth_mail_not_configured');
     const email=signupEmail(value);
