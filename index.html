@@ -70,6 +70,7 @@
         <h2 id="routeTitle">選擇你的路線</h2>
         <div class="route-heading"><strong id="routeDestination"></strong><button id="routeCloseBtn" type="button" aria-label="關閉路線規劃">×</button></div>
         <p id="routeMessage" role="status"></p>
+        <div id="routeLoading" hidden role="status" aria-live="polite" aria-atomic="true"><span class="route-loading-spinner" aria-hidden="true"></span><strong id="routeLoadingText">正在規劃路線，請稍候</strong></div>
         <p id="rideStatus" class="ride-status" role="status" hidden></p>
         <div class="route-actions"><button id="routeGpsBtn" type="button">使用目前位置</button><button id="routePickBtn" type="button">地圖選起點</button></div>
         <div id="routePickActions" hidden><button id="routePickConfirm" class="route-primary" type="button">確認這個起點</button><button id="routePickCancel" class="route-secondary" type="button">取消選點</button></div>

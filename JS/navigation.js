@@ -33,10 +33,16 @@
         return snapshot;
     }
     const message=(text,attention=false)=>{el('routeMessage').textContent=text;el('routeMessage').dataset.attention=String(attention);};
+    function planningFeedback(busy,replanning=false){
+        document.body.classList.toggle('route-planning-busy',busy);el('routePanel').setAttribute('aria-busy',String(busy));
+        if(el('routeLoading'))el('routeLoading').hidden=!busy;
+        if(el('routeLoadingText'))el('routeLoadingText').textContent=replanning?'正在重新規劃，請稍候':'正在規劃路線，請稍候';
+        for(const id of ['routeGpsBtn','routePickBtn','routePickConfirm','routeChangeOriginBtn'])el(id).disabled=busy;
+    }
     function routeDetails(open){document.body.classList.toggle('route-details-expanded',open);el('routeDetailsToggle').setAttribute('aria-expanded',String(open));el('routeDetailsToggle').textContent=open?'收起詳情':'詳情';}
     el('routeDetailsToggle').addEventListener('click',()=>routeDetails(el('routeDetailsToggle').getAttribute('aria-expanded')!=='true'));
     function cancelPicking(){picking=false;map.getContainer().classList.remove('pick-route-origin');document.body.classList.remove('route-origin-picking');el('routeOriginPin').hidden=true;el('routePickActions').hidden=true;el('routePickBtn').setAttribute('aria-pressed','false');}
-    function cancelRequest(){routeRevision++;routeRequest?.abort();routeRequest=null;cancelPicking();el('routeTimeDialog')?.close();el('routeStartBtn').disabled=false;}
+    function cancelRequest(){routeRevision++;routeRequest?.abort();routeRequest=null;planningFeedback(false);cancelPicking();el('routeTimeDialog')?.close();el('routeStartBtn').disabled=false;}
     function directions(){el('googleDirections').href=services.googleDirections(destination,origin);}
     root.stopNavigation=function(){
         stopGuidance();
@@ -96,6 +102,7 @@
         if(replanning){root.cancelNavigationVoice?.();if(guidance)paintGuide({text:'偏離路線，正在重新規劃',reliable:false});}
         cancelRequest();routeDetails(false);const previousOrigin=origin;origin=point;directions();
         const revision=routeRevision,controller=new AbortController();routeRequest=controller;
+        planningFeedback(true,replanning);
         const timeout=setTimeout(()=>controller.abort(),35000);message(replanning?'偏離路線，正在依「'+labels[preference]+'」重新規劃…':'正在比較機車路線…');el('routeStartBtn').disabled=!active;
         try {
             if(root.ensureHistoryForPoint)await root.ensureHistoryForPoint(origin);
@@ -103,7 +110,7 @@
             const snapshot=sources();
             const result=await root.RoutePlanning.plan({origin,destination,...snapshot,signal:controller.signal,request:services.routeCandidates});
             if(revision!==routeRevision)return;
-            routePlan=result;renderChoices();choose(result.selection[preference],preference,!replanning);
+            routePlan=result;renderChoices();planningFeedback(false);choose(result.selection[preference],preference,!replanning);
             const same=result.choices.length===1?'三種偏好目前找到同一路徑。':'';
             message([same,...result.warnings].filter(Boolean).join(' ')||'依沿線資料比較，請選擇路線。');
             if(replanning&&preference==='safe'&&result.selection.requiresUserChoice){active=false;stopGuidance();pendingReplan=true;document.body.classList.remove('route-navigation-active');showTimeChoice();}
@@ -111,7 +118,7 @@
             if(revision!==routeRevision)return;
             origin=previousOrigin;directions();
             message((error.name==='AbortError'?'路線等候逾時，請重試或開啟 Google Maps。':error.message||'無法連線到路線服務，請重試。')+(routeLine?' 保留上一條參考路線。':''),true);
-        } finally {clearTimeout(timeout);if(revision===routeRevision){routeRequest=null;el('routeStartBtn').disabled=false;}}
+        } finally {clearTimeout(timeout);if(revision===routeRevision){routeRequest=null;planningFeedback(false);el('routeStartBtn').disabled=false;}}
     }
     root.startNavigation=function(lat,lng,name='選定目的地') {
         const target={lat,lng};if(!services.pointValid(target))return;
@@ -190,12 +197,13 @@
     el('placeQuery').addEventListener('input',()=>{searchRevision++;searchRequest?.abort();el('searchResults').hidden=true;});
     el('placeQuery').addEventListener('keydown',event=>{if(event.key==='Escape'){searchRevision++;searchRequest?.abort();el('searchResults').hidden=true;}});
     el('routeGpsBtn').addEventListener('click',()=>{
+        if(routeRequest)return;
         const point=services.routeOrigin(typeof latestPosition==='undefined'?null:latestPosition,typeof lastGpsTime==='undefined'?0:lastGpsTime);
         if(!point){message('尚無可用定位。請啟用定位，或點「地圖選起點」。');return;}
         plan(point);
     });
     el('routePickBtn').addEventListener('click',()=>{
-        if(!destination)return;
+        if(!destination||routeRequest)return;
         root.RideCapture?.finish();root.RideCapture?.cancelStart();
         cancelRequest();picking=true;active=false;root.isFollowMode=false;
         stopGuidance();
