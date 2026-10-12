@@ -20,19 +20,23 @@ function routeSteps(route:{legs?:unknown},coordinates:number[][]):RouteStep[]{
   return {type:m.type,modifier:m.modifier||'',road:s.name,location:m.location,shapeIndex:index!,distance:s.distance,duration:s.duration,exit:m.exit??null,bearing:m.bearing_after??null};
  });
 }
-const inside=(p:unknown):p is {lat:number;lng:number}=>{
-    if(!p||typeof p!=='object'||Array.isArray(p))return false;
+const region=(p:unknown):'KHH'|'TPE'|null=>{
+    if(!p||typeof p!=='object'||Array.isArray(p))return null;
     const {lat,lng}=p as {lat:number;lng:number};
-    return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=22.45&&lat<=23.5&&lng>=120.15&&lng<=121.05;
+    if(!Number.isFinite(lat)||!Number.isFinite(lng))return null;
+    if(lat>=24.95&&lat<=25.25&&lng>=121.45&&lng<=121.68)return 'TPE';
+    return lat>=22.45&&lat<=23.5&&lng>=120.15&&lng<=121.05?'KHH':null;
 };
 export function routeInput(value:unknown) {
     if(!value||typeof value!=='object'||Array.isArray(value))throw new RoutingError(400,'invalid_route_request');
     const body=value as Record<string,unknown>;
-    if(!inside(body.origin)||!inside(body.destination))throw new RoutingError(400,'outside_route_coverage');
-    if(Math.hypot(body.origin.lat-body.destination.lat,body.origin.lng-body.destination.lng)<0.00001)throw new RoutingError(400,'same_route_endpoints');
+    const city=region(body.origin);
+    if(!city||region(body.destination)!==city)throw new RoutingError(400,'outside_route_coverage');
+    const origin=body.origin as {lat:number;lng:number},destination=body.destination as {lat:number;lng:number};
+    if(Math.hypot(origin.lat-destination.lat,origin.lng-destination.lng)<0.00001)throw new RoutingError(400,'same_route_endpoints');
     const excluded=body.excluded??[];
-    if(!Array.isArray(excluded)||excluded.length>8||excluded.some(p=>!Array.isArray(p)||p.length!==2||!inside({lng:p[0],lat:p[1]})))throw new RoutingError(400,'invalid_route_exclusions');
-    return {origin:body.origin,destination:body.destination,excluded:excluded as number[][]};
+    if(!Array.isArray(excluded)||excluded.length>8||excluded.some(p=>!Array.isArray(p)||p.length!==2||region({lng:p[0],lat:p[1]})!==city))throw new RoutingError(400,'invalid_route_exclusions');
+    return {origin,destination,excluded:excluded as number[][]};
 }
 export function providerURL(env:RoutingEnv) {
     if(!env.ROUTING_URL)throw new RoutingError(503,'routing_not_configured');

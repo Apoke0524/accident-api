@@ -14,12 +14,13 @@ export function placesInput(value:unknown){
     if(!value||typeof value!=='object'||Array.isArray(value))throw new PlacesError(400,'invalid_search_request');
     const body=value as Record<string,unknown>;
     if(typeof body.query!=='string'||!body.query.trim()||body.query.trim().length>120||/[\u0000-\u001f]/.test(body.query))throw new PlacesError(400,'invalid_search_request');
-    return {query:body.query.trim()};
+    if(body.city!==undefined&&!['KHH','TPE'].includes(body.city as string))throw new PlacesError(400,'invalid_search_request');
+    return {query:body.query.trim(),city:body.city as 'KHH'|'TPE'|undefined};
 }
 export async function searchPlaces(input:ReturnType<typeof placesInput>,env:PlacesEnv,send:typeof fetch=fetch,signal?:AbortSignal){
     if(env.PLACES_PROVIDER!=='tomtom'||!env.TOMTOM_API_KEY)throw new PlacesError(503,'places_not_configured');
     // A fixed public city centre biases brand searches; the user's precise location is never sent.
-    const payload={query:input.query,maxResults:20,filters:{countryCodesIso2:['TW'],types:['poi','address','street','intersection']},preferences:{geometry:{type:'point',coordinates:[120.3014,22.6273]}}};
+    const payload={query:input.query,maxResults:20,filters:{countryCodesIso2:['TW'],types:['poi','address','street','intersection']},preferences:{geometry:{type:'point',coordinates:input.city==='TPE'?[121.5654,25.0330]:[120.3014,22.6273]}}};
     let response:Response;
     try{response=await send('https://api.tomtom.com/maps/orbis/places/discover',{method:'POST',redirect:'manual',
         headers:{'TomTom-Api-Key':env.TOMTOM_API_KEY,'TomTom-Api-Version':'3','Attributes':'results(id,type,title,subtitles,position(type,coordinates),address(countryCodeIso2,municipality,municipalitySubdivision,street,houseNumber))','Content-Type':'application/json','Accept-Language':'zh-TW,zh;q=0.9'},

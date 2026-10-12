@@ -14,10 +14,19 @@ async function inspect(frontend,api) {
     if(crypto.createHash('sha256').update(data).digest('hex')!==manifest.sha256)throw Error('History checksum mismatch');
     const records=JSON.parse(data);
     if(records.length!==manifest.count)throw Error('History count mismatch');
+    const additional=[];
+    for(const dataset of manifest.additionalDatasets||[]){
+        if(dataset.city!=='TPE'||!/^taipei-\d{8}-[a-f0-9]{12}\.json$/.test(dataset.file))throw Error('Unsafe additional filename');
+        const {response,ms}=await get(new URL('/data/'+dataset.file,frontend)),bytes=Buffer.from(await response.arrayBuffer());
+        if(crypto.createHash('sha256').update(bytes).digest('hex')!==dataset.sha256)throw Error('Additional history checksum mismatch');
+        const rows=require('../JS/historyCodec.js').decode(JSON.parse(bytes));
+        if(rows.length!==dataset.count)throw Error('Additional history count mismatch');
+        additional.push({city:dataset.city,count:rows.length,version:dataset.version,ms});
+    }
     const {response:ready,ms:apiMs}=await get(new URL('/health/ready',api));
     const readiness=await ready.json();
     if(readiness.status!=='ready'||readiness.photos!=='configured')throw Error('API or photo storage unconfigured');
-    console.log(JSON.stringify({historyVersion:manifest.version,historyCount:records.length,historyMs,apiVersion:readiness.version,apiMs,status:'passed'}));
+    console.log(JSON.stringify({historyVersion:manifest.version,historyCount:records.length,historyMs,additional,apiVersion:readiness.version,apiMs,status:'passed'}));
 }
 if(require.main===module) {
     const [frontend,api]=process.argv.slice(2);
