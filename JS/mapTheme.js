@@ -21,9 +21,9 @@
           if(state)state.textContent='新版底圖載入中';
           if(button)button.textContent='切換基本底圖';
           try {
-            if(typeof maplibregl==='undefined'||typeof L.maplibreGL!=='function')throw Error('Vector renderer unavailable');
+            if(typeof maplibregl==='undefined'||typeof root.createNavigationVectorLayer!=='function')throw Error('Vector renderer unavailable');
             // Recreate the GL layer after removal; its previous GL context is disposed.
-            vector=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty'}).addTo(map);
+            vector=root.createNavigationVectorLayer({style:'https://tiles.openfreemap.org/styles/liberty'});vector.addTo(map);
             const gl=vector.getMaplibreMap();
             gl.on('load',()=>{
                 if(current!==generation)return;

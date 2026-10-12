@@ -3,6 +3,22 @@ const coords=[[120.3,22.64],[120.301,22.64],[120.302,22.64],[120.302,22.641],[12
 const step=(type,modifier,shapeIndex,road='建國路')=>({type,modifier,shapeIndex,road,distance:100,duration:12});
 const route={coordinates:coords,distance:420,duration:60,directionsAvailable:true,steps:[step('depart','',0),step('turn','left',2),step('arrive','',4)]};
 const pos=(lng,lat,t,speed=8,accuracy=5)=>({timestamp:t,coords:{longitude:lng,latitude:lat,speed,accuracy}});
+
+test('route camera distinguishes isolated turns from nearby consecutive turns and complex junctions',()=>{
+ const now=Date.now(),evaluate=steps=>create({...route,steps:[step('depart','',0),...steps,step('arrive','',4)]}).update(pos(120.3,22.64,now),now).camera;
+ assert.equal(evaluate([step('turn','left',1)]).zoom,17);
+ assert.equal(evaluate([step('new name','straight',1),step('continue','straight',2)]).zoom,17);
+ assert.equal(evaluate([step('turn','left',1),step('turn','right',2)]).reason,'consecutive_turns');
+ for(const type of ['roundabout','fork','merge','off ramp'])assert.equal(evaluate([step(type,'right',1)]).reason,'complex_junction');
+ assert.equal(evaluate([step('turn','sharp left',1)]).zoom,18);
+ assert.equal(evaluate([step('roundabout','',4)]).zoom,17,'distant complexity does not zoom early');
+});
+test('stopping near a junction does not advance the camera along a drifted fix; bad fixes supply no camera',()=>{
+ const now=Date.now(),e=create({...route,steps:[step('depart','',0),step('roundabout','',1),step('arrive','',4)]});
+ assert.equal(e.update(pos(120.3,22.64,now),now).camera.zoom,18);
+ assert.equal(e.update(pos(120.30015,22.64,now+1000,0),now+1000).camera.zoom,18);
+ assert.equal(e.update(pos(120.302,22.641,now+2000,8,100),now+2000).camera,undefined);
+});
 test('Chinese instructions cover turns, forks, ramps, roundabouts and unknown metadata without inventing lanes',()=>{
  assert.match(instruction(step('turn','left',1)),/左轉.*建國路/);assert.match(instruction(step('turn','right',1)),/右轉/);assert.match(instruction({...step('roundabout','',1),exit:3}),/第 3 個出口/);assert.match(instruction(step('fork','slight right',1)),/靠右/);assert.match(instruction(step('off ramp','right',1)),/離開匝道/);assert.match(instruction(step('unknown','',1)),/依道路指示/);
 });

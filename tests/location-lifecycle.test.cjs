@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 function setup(options={}){
  const nodes={locationControl:{dataset:{},setAttribute(key,value){this[key]=value;}},status:{dataset:{}},statusHeading:{},statusText:{style:{}},enableLocationBtn:{addEventListener(_,fn){this.click=fn;}},locationHint:{}};
  const watches=[],cleared=[],intervals=[],views=[];let now=100000;
- const marker={addTo(){return this;},setLatLng(){},setRotationAngle(angle){this.angle=angle;},setIcon(icon){this.icon=icon;},remove(){}};
+ const marker={addTo(){return this;},setLatLng(){},options:{},update(){this.angle=this.options.rotation;},setIcon(icon){this.icon=icon;},remove(){}};
  const context={console:{log(){},warn(){},error(){}},Date:{now:()=>now},Math,isNaN,
  document:{getElementById:id=>nodes[id],createElement:()=>({}),head:{appendChild(){}},...options.document},
  navigator:{geolocation:{watchPosition(success,error){watches.push({success,error});return watches.length;},clearWatch:id=>cleared.push(id)}},
@@ -13,6 +13,18 @@ function setup(options={}){
  return {context,nodes,views,marker,watches,cleared,intervals,run:code=>vm.runInContext(code,context),advance:ms=>now+=ms};
 }
 const fix={coords:{latitude:22.73,longitude:120.28,speed:0,heading:0,accuracy:5}};
+
+test('navigation turns the map below an upright arrow and preserves bearing on stop or GPS failure',()=>{
+ let bearing=0;const headings=[],pauses=[],map={getZoom:()=>17,getBearing:()=>bearing,setHeading(h){headings.push(h);bearing=-h;},stopHeadingUp(){pauses.push(true);},setBearing(h){bearing=h;},panTo(){},setView(){}};
+ const app=setup({context:{map,getNavigationState:()=>({active:true}),getNavigationCameraContext:()=>({active:true,reliable:true,revision:1,zoom:17})}});app.context.startTracking();
+ const publish=(speed,heading)=>app.watches[0].success({coords:{...fix.coords,speed,heading}});
+ publish(10,90);assert.deepEqual(headings,[90]);assert.equal(app.marker.angle,0);
+ publish(0,0);assert.equal(bearing,-90);assert.equal(app.run('currentHeading'),90);assert.deepEqual(headings,[90]);
+ publish(10,null);assert.equal(bearing,-90);assert.equal(app.run('riderMode'),'dot');
+ app.context.isFollowMode=false;publish(10,180);assert.deepEqual(headings,[90]);assert.equal(app.marker.angle,90);
+ app.watches[0].error({code:2});assert.ok(pauses.length>=2);assert.equal(bearing,-90);
+ app.context.resetNavigationCamera();assert.equal(bearing,0);
+});
 test('browsing does not request GPS until an explicit activation',()=>{
  const app=setup();assert.equal(app.watches.length,0);app.nodes.enableLocationBtn.click();assert.equal(app.watches.length,1);assert.match(app.nodes.statusText.textContent,/等待/);
 });
@@ -59,7 +71,7 @@ test('stationary north/creeping fixes retain west; stale and unknown direction c
 });
 test('manual browsing is respected on the first fix; one location click resumes camera without a new watch',()=>{
  const app=setup();app.context.startTracking();app.context.isFollowMode=false;app.watches[0].success(fix);
- assert.equal(app.views.length,0);app.context.followCurrentLocation();assert.equal(app.views.length,1);assert.equal(app.views[0].zoom,18);assert.equal(app.watches.length,1);assert.equal(app.context.isFollowMode,true);
+ assert.equal(app.views.length,0);app.context.followCurrentLocation();assert.equal(app.views.length,1);assert.equal(app.views[0].zoom,17);assert.equal(app.watches.length,1);assert.equal(app.context.isFollowMode,true);
 });
 test('missing speed freezes auto zoom; malformed/stale GPS cannot recenter or change remembered heading',()=>{
  const app=setup();app.context.startTracking();const publish=coords=>app.watches[0].success({coords:{...fix.coords,...coords}});

@@ -9,26 +9,35 @@ test('stopping preserves the last moving bearing, including valid north; unknown
  assert.equal(camera.update(fix(20,0),5000).heading,0);
  camera.reset();assert.equal(camera.update(fix(0,0),6000).heading,null);
 });
-test('initial known speed selects a useful zoom; missing speed cannot be treated as stopped',()=>{
- for(const [speed,zoom]of [[0,18],[15,17],[35,16],[50,15]])assert.equal(create().update(fix(speed),1000).zoom,zoom);
- const c=create();c.update(fix(50),1000);assert.equal(c.update(fix(null),2000).zoom,null);
- assert.equal(c.update(fix(50),3000).zoom,15);
+const route=(zoom=17,revision=1)=>({active:true,reliable:true,zoom,revision});
+test('speed and stopping never select zoom; only matched navigation can change it',()=>{
+ for(const speed of [0,15,35,50,null]){
+  assert.equal(create().update(fix(speed),1000).zoom,null);
+  assert.equal(create().update(fix(speed),1000,route()).zoom,17);
+ }
+ const c=create();c.update(fix(50),1000,route());
+ assert.equal(c.update(fix(0),2000,route()).zoom,17);
+ assert.equal(c.update(fix(0),3000,{active:false}).zoom,null);
 });
-test('cruise zoom requires sustained speed and hysteresis prevents threshold flicker',()=>{
- const c=create();c.update(fix(30),1000);
- for(const t of [2000,3000,4000])assert.equal(c.update(fix(46),t).zoom,16);
- assert.equal(c.update(fix(46),5000).zoom,15);
- for(const [t,speed]of [[6000,44],[7000,39],[8000,45],[9000,38]])assert.equal(c.update(fix(speed),t).zoom,15);
- for(const t of [10000,11000,12000])assert.equal(c.update(fix(37),t).zoom,15);
- assert.equal(c.update(fix(37),13000).zoom,16);
+test('complex route zoom waits two seconds; nearby view returns only after six seconds',()=>{
+ const c=create();c.update(fix(30),1000,route());
+ assert.equal(c.update(fix(30),2000,route(18)).zoom,17);
+ assert.equal(c.update(fix(30),3000,route(18)).zoom,17);
+ assert.equal(c.update(fix(30),4000,route(18)).zoom,18);
+ for(let t=5000;t<11000;t+=1000)assert.equal(c.update(fix(30),t,route()).zoom,18);
+ assert.equal(c.update(fix(30),11000,route()).zoom,17);
 });
-test('one speed spike, signal gap or inaccurate fix cannot complete a zoom transition',()=>{
- const c=create();c.update(fix(30),1000);c.update(fix(50),2000);
- assert.equal(c.update(fix(30),3000).zoom,16);
- c.update(fix(50),4000);assert.equal(c.update(fix(50),8000).zoom,16);
- assert.equal(c.update(fix(0,0,100),9000).usable,false);
- assert.equal(c.update(fix(50),10000).zoom,16);
- assert.equal(c.update(fix(50),11000).zoom,16);
+test('gaps, inaccurate fixes and unmatched or replanning routes cannot finish a transition',()=>{
+ const c=create();c.update(fix(30),1000,route());c.update(fix(30),2000,route(18));
+ assert.equal(c.update(fix(30),6000,route(18)).zoom,17);
+ assert.equal(c.update(fix(30,0,100),7000,route(18)).usable,false);
+ assert.equal(c.update(fix(30),8000,route(18)).zoom,17);
+ assert.equal(c.update(fix(30),9000,{...route(18),reliable:false}).zoom,null);
+ assert.equal(c.update(fix(30),10000,route(18)).zoom,17);
+ assert.equal(c.update(fix(30),11000,route(18)).zoom,17);
+ assert.equal(c.update(fix(30),12000,route(18)).zoom,18);
+ assert.equal(c.update(fix(30),13000,route(17,2)).zoom,17);
+ assert.equal(c.update(fix(30),14000,route(15,2)).zoom,null);
 });
 test('invalid coordinates and heading are not trusted; stopped fixes do not turn north',()=>{
  const c=create();c.update(fix(20,180),1000);
