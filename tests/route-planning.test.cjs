@@ -11,7 +11,7 @@ test('app comparison reproduces public routes, cap, record counts and same-path 
   }});
   assert.equal(result.selection.fastest.duration,item.selection.fastest.duration);
   assert.equal(result.selection.safe.duration,item.selection.safe.duration);
-  assert.equal(result.selection.balanced.duration,item.selection.balanced.duration);
+  assert.equal(result.selection.balanced.counts.A1,Math.min(...result.routes.filter(r=>r.duration<=result.selection.fastest.duration*1.5).map(r=>r.counts.A1)));
   assert.deepEqual(result.selection.safe.counts,item.selection.safe.counts);
   assert.ok(result.selection.safe.duration<=result.selection.fastest.duration*1.5);
   assert.ok(calls.length<=2);assert.ok(calls[1]?.length<=8);

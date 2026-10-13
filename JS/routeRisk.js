@@ -60,9 +60,13 @@ function selectCandidates(candidates,{safeTimeRatio=provisional.safeTimeRatio}={
  const limit=fastest.duration*safeTimeRatio,rank=(a,b)=>a.weightedExposure-b.weightedExposure||a.duration-b.duration||a.id.localeCompare(b.id);
  const best=[...candidates].sort(rank)[0],allowed=candidates.filter(c=>c.duration<=limit);
  const safe=[...allowed].sort(rank)[0];
- const between=allowed.filter(c=>c.duration>fastest.duration&&c.duration<safe.duration);
- const balanced=[...(between.length?between:allowed.filter(c=>c.duration<=safe.duration))].sort((a,b)=>
-  ((a.counts?.A1||0)+(a.counts?.report||0))-((b.counts?.A1||0)+(b.counts?.report||0))||
+ // Apply the PRD's A1 priority before preferring an intermediate travel time.
+ const minA1=Math.min(...allowed.map(c=>c.counts?.A1||0));
+ const fewerA1=allowed.filter(c=>(c.counts?.A1||0)===minA1);
+ const minReports=Math.min(...fewerA1.map(c=>c.counts?.report||0));
+ const eligible=fewerA1.filter(c=>(c.counts?.report||0)===minReports);
+ const between=eligible.filter(c=>c.duration>fastest.duration&&c.duration<safe.duration);
+ const balanced=[...(between.length?between:eligible)].sort((a,b)=>
   Math.abs(a.duration-(fastest.duration+safe.duration)/2)-Math.abs(b.duration-(fastest.duration+safe.duration)/2)||rank(a,b))[0];
  return {status:best.duration>limit?'better_exposure_over_limit':'within_limit',fastest,safe,balanced,timeLimitSeconds:limit,
   overLimitOption:best.duration>limit?best:null,requiresUserChoice:best.duration>limit,

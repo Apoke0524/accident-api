@@ -2,6 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {analyseRide,analysisConfig} from '../src/rideAnalysis';import {coachInput,generateCoach} from '../src/rideCoach';
 import {prepareDatabase,fixtureAuth,writeHeaders} from './fixtures';import {createApp,type Database,type Env} from '../src/index';
 import {createRideCoach,readRideReport} from '../src/rideReport';
+import {handleRides} from '../src/rides';
 const id='f4138cc1-8104-4f7d-911b-3c02bb642779';
 function fixture(){const start=Math.floor(Date.now()/1000)*1000-61000+123,gps:number[][]=[],motion:number[][]=[];for(let s=0;s<=60;s++)gps.push([start+s*1000,22.64+s*.00006,120.3,5,8,0,s===0?1:0]);for(let ms=0;ms<=60000;ms+=40)motion.push([start+ms,0,0,0,0,0,0]);return {start,end:start+60000,chunks:[{gps,motion,gaps:[]}]};}
 test('prototype analysis is explicitly experimental; disabled collection and corrupted timing never score',()=>{
@@ -126,6 +127,42 @@ test('Gemini request allowlists anonymous aggregates and validates grounded JSON
  await assert.rejects(()=>generateCoach(a,env,async()=>new Response('x'.repeat(40000))),/coach_invalid_response/);
  await assert.rejects(()=>generateCoach({...a,scoreReady:false},env,good),/coach_data_insufficient/);
 });
+test('coach cites recorded evidence, excludes quality metrics and rejects unsupported or generic advice',async()=>{
+ const f=fixture();for(const p of f.chunks[0].motion)p[4]=55;
+ const a=analyseRide(f.chunks,f.start,f.end,'granted'),env={GEMINI_ENABLED:'1',GEMINI_API_KEY:'test-only-not-a-credential'};
+ const input=coachInput(a);assert.ok(input.observations.length);assert.equal('coveragePercent' in input,false);
+ assert.ok(!JSON.stringify(input).includes('latitude'));assert.ok(!JSON.stringify(input).includes(String(f.start)));
+ const send=(tip:unknown):typeof fetch=>async()=>new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({tips:[tip]})}]}}]}));
+ const valid={category:'cornering',eventRef:1,text:'手機觀測到這次轉向較急，建議入彎前先減速，彎中維持平順操作。'};
+ const good=await generateCoach(a,env,send(valid));assert.equal(good.tips[0].eventRef,1);assert.equal(good.version,'event-coach-1');
+ for(const tip of [{...valid,eventRef:999},{...valid,eventRef:undefined},{...valid,category:'braking'},{...valid,text:'覆蓋率達 93%，建議保持專注。'}])await assert.rejects(()=>generateCoach(a,env,send(tip)),/coach_invalid_response/);
+});
+
+test('history uses server-checked sample order instead of a legacy callback warning',async()=>{
+ const pg=await prepareDatabase();try{const db:Database={query:async(t,v=[]) => (await pg.query(t,v)).rows as Record<string,unknown>[]},f=fixture();
+ await pg.query("INSERT INTO rider_trip(id,user_id,started_at,ended_at,status,permission,summary) VALUES($1,'test-user',to_timestamp($2/1000.0),to_timestamp($3/1000.0),'complete','granted',$4::jsonb)",[id,f.start,f.end,JSON.stringify({reasons:['non_monotonic_samples'],movingAt:f.start+3000})]);
+ await pg.query('INSERT INTO rider_trip_chunk VALUES($1,0,$2::jsonb)',[id,JSON.stringify(f.chunks[0])]);await readRideReport(db,id,'test-user');
+ const history=await handleRides(db,'test-user','/api/rides','GET',null) as any;
+ assert.ok(!history.trips[0].summary.reasons.includes('non_monotonic_samples'));assert.equal(history.trips[0].summary.movingAt,f.start+3000);
+ await pg.query("UPDATE rider_trip_report SET analysis=jsonb_set(analysis,'{reasons}','[\"non_monotonic_samples\"]'::jsonb) WHERE trip_id=$1",[id]);
+ assert.ok(((await handleRides(db,'test-user','/api/rides','GET',null)) as any).trips[0].summary.reasons.includes('non_monotonic_samples'));
+ }finally{await pg.close();}
+});
+
+test('legacy coach refresh is explicit, preserves advice on failure and then caches the grounded version',async()=>{
+ const pg=await prepareDatabase();try{const db:Database={query:async(t,v=[]) => (await pg.query(t,v)).rows as Record<string,unknown>[]},f=fixture(),old={tips:[{text:'舊建議。'}]},env={GEMINI_ENABLED:'1',GEMINI_API_KEY:'test-only-not-a-credential'};
+ await pg.query("INSERT INTO rider_trip(id,user_id,started_at,ended_at,permission,status) VALUES($1,'test-user',to_timestamp($2/1000.0),to_timestamp($3/1000.0),'granted','complete')",[id,f.start,f.end]);
+ await pg.query('INSERT INTO rider_trip_chunk VALUES($1,0,$2::jsonb)',[id,JSON.stringify(f.chunks[0])]);await readRideReport(db,id,'test-user');
+ await pg.query("UPDATE rider_trip_report SET coach=$2::jsonb,coach_status='ready' WHERE trip_id=$1",[id,JSON.stringify(old)]);
+ let calls=0;const good:typeof fetch=async()=>{calls++;return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({tips:[{category:'maintain',text:'保持平順操作；沒有觀測事件不等於安全保證。'}]})}]}}]});};
+ assert.deepEqual((await createRideCoach(db,id,'test-user',{consent:true},env,good)).coach,old);assert.equal(calls,0);
+ await assert.rejects(()=>createRideCoach(db,id,'test-user',{consent:true,refresh:true},env,async()=>Response.json({candidates:[]})),/coach_invalid_response/);
+ assert.equal((await readRideReport(db,id,'test-user')).coach_status,'ready');assert.deepEqual((await readRideReport(db,id,'test-user')).coach,old);
+ const updated=await createRideCoach(db,id,'test-user',{consent:true,refresh:true},env,good);assert.equal((updated.coach as any).version,'event-coach-1');assert.ok(updated.analysis.track.length);
+ await createRideCoach(db,id,'test-user',{consent:true,refresh:true},env,good);assert.equal(calls,1);
+ }finally{await pg.close();}
+});
+
 test('private report lease deduplicates concurrent Gemini requests, retains reports after raw expiry and cascades deletion',async()=>{
  const pg=await prepareDatabase();try{
  const db:Database={query:async(text,values=[]) => (await pg.query(text,values)).rows as Record<string,unknown>[]},f=fixture();

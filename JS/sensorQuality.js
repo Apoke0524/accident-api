@@ -7,7 +7,9 @@
   if(config.minimumValidRatio>1)throw Error('invalid_quality_config');
   let start=null,end=null,motion=0,validMotion=0,gps=0,validGps=0,lastMotion=null,lastGps=null,firstValidGps=null,lastValidGps=null,firstValidMotion=null,lastValidMotion=null,maxMotionGap=0,maxGpsGap=0,hidden=false,outOfOrder=0;
   function motionSample(sample,time){
-   if(!Number.isFinite(time)||time<0||lastMotion!==null&&time<=lastMotion){outOfOrder++;return;}
+   if(!Number.isFinite(time)||time<0||lastMotion!==null&&time<lastMotion){outOfOrder++;return;}
+   // Browser callbacks can share Date.now()'s millisecond; that is not clock reversal.
+   if(time===lastMotion)return;
    if(start===null)start=time;end=time;motion++;
    if(lastMotion!==null)maxMotionGap=Math.max(maxMotionGap,time-lastMotion);lastMotion=time;
    // Linear acceleration and rotation rate must both exist. Gravity alone isn't braking data.
@@ -17,7 +19,8 @@
    }
   }
   function gpsSample(sample,time){
-   if(!Number.isFinite(time)||time<0||lastGps!==null&&time<=lastGps){outOfOrder++;return;}
+   if(!Number.isFinite(time)||time<0||lastGps!==null&&time<lastGps){outOfOrder++;return;}
+   if(time===lastGps)return;
    gps++;if(lastGps!==null)maxGpsGap=Math.max(maxGpsGap,time-lastGps);lastGps=time;
    const c=sample?.coords;
    if(c&&typeof c.accuracy==='number'&&Number.isFinite(c.accuracy)&&c.accuracy>=0&&c.accuracy<=config.maximumGpsAccuracyM&&
