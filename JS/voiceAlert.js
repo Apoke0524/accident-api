@@ -103,8 +103,9 @@ function playNextVoice() {
 }
 
 window.changeVoicePack = function(packName) {
-    if (['zh', 'tw', 'en'].includes(packName)) currentVoicePack = packName;
+    if (['zh', 'tw', 'en'].includes(packName)) {currentVoicePack = packName;window.cancelNavigationVoice?.();}
 };
+window.getNavigationLanguage=()=>currentVoicePack==='en'?'en':'zh';
 
 window.unlockAudio = function() {
     return window.playWarningVoice('hello');
@@ -120,17 +121,18 @@ window.cancelNavigationVoice=function(){
 };
 window.prepareNavigationVoiceFromGesture=function(){
     if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return false;
-    if(!activeVoice){const prime=new window.SpeechSynthesisUtterance(' ');prime.volume=0;prime.lang='zh-TW';window.speechSynthesis.speak(prime);}
+    if(!activeVoice){const prime=new window.SpeechSynthesisUtterance(' ');prime.volume=0;prime.lang=window.getNavigationLanguage()==='en'?'en-US':'zh-TW';window.speechSynthesis.speak(prime);}
     return true;
 };
 window.playNavigationVoice=function(text,options={}){
     if(typeof text!=='string'||text.length>220||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return Promise.resolve(false);
     window.cancelNavigationVoice();
-    return new Promise(resolve=>{voiceQueue.push({type:'navigation',text,options,resolve,expiresAt:Date.now()+4000});playNextVoice();});
+    return new Promise(resolve=>{voiceQueue.push({type:'navigation',text,language:window.getNavigationLanguage(),options,resolve,expiresAt:Date.now()+4000});playNextVoice();});
 };
 function playTurnSpeech(request){
     activeVoice=request;let done=false,started=false;
-    const utterance=new window.SpeechSynthesisUtterance(request.text);utterance.lang='zh-TW';utterance.rate=1;
+    const utterance=new window.SpeechSynthesisUtterance(request.text);utterance.lang=request.language==='en'?'en-US':'zh-TW';utterance.rate=1;
+    const voice=window.speechSynthesis.getVoices?.().find(v=>request.language==='en'?/^en(?:-|$)/i.test(v.lang):/^zh(?:-|$)/i.test(v.lang));if(voice)utterance.voice=voice;
     const finish=()=>{if(done)return;done=true;clearTimeout(timer);utterance.onstart=null;utterance.onend=null;utterance.onerror=null;if(!started)request.resolve(false);if(activeVoice===request)activeVoice=null;request.options.onFinished?.();playNextVoice();};
     request.finish=finish;
     const timer=setTimeout(()=>{window.speechSynthesis.cancel();finish();window.onNavigationVoiceBlocked?.();},15000);

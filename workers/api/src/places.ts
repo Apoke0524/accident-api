@@ -46,14 +46,17 @@ export async function searchPlaces(input:ReturnType<typeof placesInput>,env:Plac
         throw new PlacesError(503,timeout?'places_timeout':'places_network_error');
     }
     if(!response.ok)throw new PlacesError(response.status===429?429:503,response.status===429?'places_quota_exceeded':response.status===401||response.status===403?'places_authorization_required':'places_upstream_'+response.status);
+    let data:any;try{data=JSON.parse(await readBounded(response,1024*1024));}catch{throw new PlacesError(503,'invalid_places_response');}
+    // Accept a filtered empty object, but never mistake an error object for no matches.
+    if(data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length===0)data={results:[]};
+    if(!data||!Array.isArray(data.results)||data.results.length>100)throw new PlacesError(503,'invalid_places_response');
+    if(!data.results.length)return {provider:'tomtom',items:[]};
     // Generate the required attribution via TomTom's Copyright API; the key stays in headers.
     let attribution:string;
     try{const copyright=await send('https://api.tomtom.com/maps/orbis/copyrights/caption',{redirect:'manual',headers:{'TomTom-Api-Key':env.TOMTOM_API_KEY,'TomTom-Api-Version':'2','Accept':'application/json'},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(4000)]):AbortSignal.timeout(4000)});
         if(!copyright.ok){await copyright.body?.cancel();throw Error('copyright');}const text=await readBounded(copyright,2048);
         const value=JSON.parse(text).copyrightsCaption;if(typeof value!=='string'||!value.includes('TomTom')||value.length>200)throw Error('copyright');attribution=value;}
     catch{await response.body?.cancel();throw new PlacesError(503,'places_attribution_unavailable');}
-    let data:any;try{data=JSON.parse(await readBounded(response,1024*1024));}catch{throw new PlacesError(503,'invalid_places_response');}
-    if(!data||!Array.isArray(data.results)||data.results.length>100)throw new PlacesError(503,'invalid_places_response');
     const items=[],seen=new Set<string>();
     for(const result of data.results){
         const coords=result?.position?.coordinates,address=result?.address;

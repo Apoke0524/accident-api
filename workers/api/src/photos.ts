@@ -9,7 +9,7 @@ export async function hash(bytes: Uint8Array): Promise<string> {
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource)), b=>b.toString(16).padStart(2,'0')).join('');
 }
 
-export async function saveMultipart(request: Request, store: Database, images: ImageStore,userId:string) {
+export async function saveMultipart(request: Request, store: Database, images: ImageStore,userId:string,protect?:(body:ReturnType<typeof reportBody>)=>Promise<string>) {
     const bytes = await limitedBody(request, 600 * 1024);
     let form: FormData;
     try { form = await new Response(bytes as BodyInit, {headers:{'Content-Type':request.headers.get('Content-Type')!}}).formData(); }
@@ -34,18 +34,19 @@ export async function saveMultipart(request: Request, store: Database, images: I
     if (existing.length) {
         if (existing[0].request_hash !== digest||existing[0].user_id!==userId) throw new HttpError(409, 'request_key_conflict');
         if((await store.query("SELECT report_id FROM report_moderation WHERE report_id=$1 AND status='resolved'",[existing[0].id])).length)throw new HttpError(409,'report_already_resolved');
-        return {status:'success', id:existing[0].id, replayed:true};
+        return {status:body.type==='其他'?'pending':'success', id:existing[0].id, replayed:true};
     }
     const reference = photo ? `kv:${key}-${photoHash}.jpg` : '';
+    const dedupe=protect?await protect(body):null;
     if (photo) {
         try { await images.put(reference.slice(3), photo); }
         catch { throw new HttpError(503,'image_storage_unavailable'); }
     }
     // An ambiguous database timeout may have committed. Keep the image for retry/reconciliation.
-    const rows = await store.query('INSERT INTO auth_reports (accident_type, location_name, situation, description, photo_key, latitude, longitude, request_key, request_hash, image_url, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,\'\',$10) ON CONFLICT (request_key) DO UPDATE SET request_key = EXCLUDED.request_key WHERE auth_reports.request_hash = EXCLUDED.request_hash AND auth_reports.user_id = EXCLUDED.user_id RETURNING id',
-        [body.type,body.location,body.situation,body.description,reference,body.latitude,body.longitude,key,digest,userId]);
+    const rows = await store.query('INSERT INTO auth_reports (accident_type, location_name, situation, description, photo_key, latitude, longitude, request_key, request_hash, image_url, user_id,dedupe_key) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,\'\',$10,$11) ON CONFLICT (request_key) DO UPDATE SET request_key = EXCLUDED.request_key WHERE auth_reports.request_hash = EXCLUDED.request_hash AND auth_reports.user_id = EXCLUDED.user_id RETURNING id',
+        [body.type,body.location,body.situation,body.description,reference,body.latitude,body.longitude,key,digest,userId,dedupe]);
     if (!rows.length) throw new HttpError(409, 'request_key_conflict');
     if (!Number.isInteger(rows[0].id) || Number(rows[0].id) <= 0) throw new HttpError(503, 'report_not_saved');
     if((await store.query("SELECT report_id FROM report_moderation WHERE report_id=$1 AND status='resolved'",[rows[0].id])).length)throw new HttpError(409,'report_already_resolved');
-    return {status:'success', id:rows[0].id};
+    return {status:body.type==='其他'?'pending':'success', id:rows[0].id};
 }

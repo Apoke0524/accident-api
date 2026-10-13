@@ -35,7 +35,7 @@ test('binary photos commit once, survive ambiguous retries, and expose sync fail
         assert.equal((await replay.json() as {replayed:boolean}).replayed,true);
         assert.equal(writes,1);
         assert.equal((await pg.query('SELECT * FROM auth_reports')).rows.length,1);
-        assert.equal((await send('other')).status,409);
+        assert.equal((await send('車禍')).status,409);
         const result=await app.fetch(new Request('https://worker.test/api/reports?id=1'),env);
         const {imageUrl}=await result.json() as {imageUrl:string};
         assert.ok(imageUrl.startsWith('/api/images/'));

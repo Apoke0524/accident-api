@@ -13,7 +13,7 @@
             const mode=moving&&bearing?'arrow':'dot';
             // Zoom is driven only by the current matched route, never by stopping or speed.
             if(!context?.active){zoom=null;routeRevision=null;invalidate();return {usable:true,mode,heading,zoom:null};}
-            if(context.revision!==routeRevision){zoom=null;routeRevision=context.revision;invalidate();}
+            if(context.revision!==routeRevision){routeRevision=context.revision;invalidate();}
             if(!context.reliable||![17,18].includes(context.zoom)){invalidate();return {usable:true,mode,heading,zoom:null};}
             const next=context.zoom;
             if(!lastFix||now-lastFix>3000)candidate=null;

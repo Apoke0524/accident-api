@@ -8,7 +8,6 @@ import type {AuthFactory} from '../src/auth';
 async function fixture(){
     const pg=await prepareDatabase();
     for(const id of ['rider-1','rider-2','rider-3','government'])await pg.query("INSERT INTO auth_user(id,name,email,created_at,updated_at) VALUES($1,$1,$2,now(),now())",[id,id+'@example.invalid']);
-    await pg.exec(await readFile(new URL('../migrations/005-report-resolution.sql',import.meta.url),'utf8'));
     const store:Database={query:async(text,values=[])=> (await pg.query<Record<string,unknown>>(text,values)).rows};
     const auth:AuthFactory=(_env,request)=>({handler:async()=>new Response(null,{status:404}),api:{getSession:async()=>{
         const id=request.headers.get('Cookie');return id&&['test-user','rider-1','rider-2','rider-3','government'].includes(id)?{user:{id,email:id+'@example.invalid',name:id},session:{id}}:null;
