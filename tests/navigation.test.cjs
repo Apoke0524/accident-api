@@ -19,6 +19,13 @@ test('planning accepts a recent snapshot but rejects stale, inaccurate and malfo
  for(const accuracy of [undefined,NaN,-1,51])assert.equal(api.routeOrigin({coords:{...position.coords,accuracy}},1000,2000),null);
  assert.equal(api.routeOrigin(null,1000,2000),null);
 });
+test('moving reroutes project a bounded origin ahead without guessing when heading is unavailable',()=>{
+ const app=ui(),moving={coords:{latitude:start.lat,longitude:start.lng,accuracy:5,speed:10,heading:90}},projected=app.root.predictNavigationOrigin(moving);
+ assert.ok(projected.lng>start.lng);
+ const travelled=Math.hypot((projected.lat-start.lat)*111320,(projected.lng-start.lng)*111320*Math.cos(start.lat*Math.PI/180));
+ assert.ok(travelled<=80.1);
+ const unchanged=app.root.predictNavigationOrigin({coords:{...moving.coords,heading:null}});assert.equal(unchanged.lat,start.lat);assert.equal(unchanged.lng,start.lng);
+});
 test('joined Taiwan city/district addresses are tokenized and matching roads precede districts',async()=>{
  let url;const api=services(async u=>{url=u;return reply({features:[feature('楠梓區'),feature('德民路')]});});
  const results=await api.search('高雄市楠梓區德民路');
@@ -81,7 +88,7 @@ test('camera context follows matched maneuvers and clears on bad GPS, replanning
  app.events.dragstart();assert.equal(app.root.isFollowMode,false);assert.ok(pauses>0);
  publish({accuracy:100},now+1);assert.equal(app.root.getNavigationCameraContext().reliable,false);
  for(let i=0;i<3;i++)publish({latitude:22.72},now+2+i);
- assert.equal(app.root.getNavigationState().planning,true);assert.equal(app.root.getNavigationCameraContext().reliable,false);
+  assert.equal(app.root.getNavigationState().planning,true);assert.equal(app.root.getNavigationCameraContext().reliable,false);assert.match(app.nodes.turnInstruction.textContent,/偏離路線/);assert.doesNotMatch(app.nodes.turnInstruction.textContent,/訊號不穩/);
  app.pending.at(-1).resolve(routeResult);await flush();assert.ok(app.root.getNavigationCameraContext().revision>revision);assert.equal(app.root.getNavigationCameraContext().reliable,false,'new route has no old camera match');
  await app.fire('routeStartBtn');assert.equal(app.root.getNavigationCameraContext().active,false);assert.ok(resets>0);
 });

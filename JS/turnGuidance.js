@@ -44,9 +44,14 @@
    const dense=nearby.some((s,i)=>s.at<=progress+200&&nearby[i+1]&&nearby[i+1].at-s.at>=15&&nearby[i+1].at-s.at<=180);
    return {zoom:special||dense?18:17,complex:special||dense,reason:special?'complex_junction':dense?'consecutive_turns':'simple_route'};
   }
-  function health(now=Date.now()){return !lastObserved||now-lastObserved>5000?{available,text:'定位訊號不穩，暫停轉向提醒',distance:'',speech:null,reliable:false}:null;}
+  function health(now=Date.now()){
+   if(lastObserved&&now-lastObserved<=5000)return null;
+   const language=options.language?.()==='en'?'en':'zh';
+   return {available,text:language==='en'?'Location signal is unstable. Turn guidance paused':'定位訊號不穩，暫停轉向提醒',distance:'',speech:null,reliable:false};
+  }
   function update(position,now=Date.now()){
-   if(!available)return unavailable;
+   const language=options.language?.()==='en'?'en':'zh';
+   if(!available)return {...unavailable,text:language==='en'?'Turn-by-turn data is unavailable. Follow the map and road signs':'這條路線沒有路口資料，請依地圖與道路標誌行駛'};
    const c=position?.coords,t=position?.timestamp;
    if(!c||!Number.isFinite(t)||now-t>5000||t>now+1000||t<= (lastTime??-Infinity)||!Number.isFinite(c.accuracy)||c.accuracy<0||c.accuracy>35||!Number.isFinite(c.latitude)||Math.abs(c.latitude)>90||!Number.isFinite(c.longitude)||Math.abs(c.longitude)>180||Number.isFinite(c.speed)&&c.speed>60){lastFix=null;lastObserved=null;return health(now);}
    const elapsed=lastTime===null?0:(t-lastTime)/1000,speed=Number.isFinite(c.speed)&&c.speed>=0?c.speed:null,p=[c.longitude,c.latitude];
@@ -71,12 +76,13 @@
    while(index<steps.length-1&&progress>cumulative[steps[index].shapeIndex]+12)index++;
    const step=steps[index],remaining=Math.max(0,cumulative[step.shapeIndex]-progress),total=cumulative.at(-1),left=Math.max(0,total-progress);
    let speech=null,phase=remaining<=Math.max(22,(speed??0)*2)?'near':remaining<=Math.max(60,Math.min(250,(speed??0)*12))?'advance':null;
-   const language=options.language?.()==='en'?'en':'zh';if(language!==speechLanguage){speechLanguage=language;spoken.clear();retryAfter.clear();}
+   if(language!==speechLanguage){speechLanguage=language;spoken.clear();retryAfter.clear();}
    if(speed!==null&&speed>=1.4&&phase&&!spoken.has(index+':'+phase)&&now>=(retryAfter.get(index+':'+phase)||0)){
     spoken.add(index+':'+phase);if(phase==='near')spoken.add(index+':advance');
-    speech={key:index+':'+phase,text:(phase==='advance'?(language==='en'?'In '+metres(remaining,'en')+', ':'前方 '+metres(remaining)+'，'):(language==='en'?'Now, ':'現在，'))+instruction(step,language),token,index};
+    const spokenInstruction=language==='en'?instruction(step,language).replace(/^Turn\b/,'turn'):instruction(step,language);
+    speech={key:index+':'+phase,text:(phase==='advance'?(language==='en'?'In '+metres(remaining,'en')+', ':'前方 '+metres(remaining)+'，'):(language==='en'?'Now, ':'現在，'))+spokenInstruction,token,index};
    }
-   return {available,reliable:true,index,step,camera:camera(),text:instruction(step),distance:metres(remaining),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
+   return {available,reliable:true,index,step,camera:camera(),text:instruction(step,language),distance:metres(remaining,language),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
   }
   function speechFailed(speech,now=Date.now()){if(!speech||speech.index!==index)return;spoken.delete(speech.key);retryAfter.set(speech.key,now+1500);}
   return {update,health,speechFailed,steps:available?steps:[],available,isRelevant(key){return !!lastFix&&Date.now()-lastFix<5000&&key.index===index;},canArrive(){return available?index===steps.length-1&&cumulative.at(-1)-progress<25:false;}};

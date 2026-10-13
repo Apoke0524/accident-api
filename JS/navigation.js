@@ -2,27 +2,36 @@
     const el=id=>document.getElementById(id),services=root.NavigationServices;
     let searchRequest=null,searchRevision=0,lastSearch=0,searchMarker=null;
     let destination=null,origin=null,routeRequest=null,routeRevision=0,routeLine=null,originMarker=null,picking=false;
-    let routePlan=null,selectedRoute=null,preference='safe',active=false,offRouteUpdates=0,lastReplan=0,pendingReplan=false;
+    let routePlan=null,selectedRoute=null,preference='safe',active=false,offRouteUpdates=0,lastReplan=0,pendingReplan=false,lastNavigationPosition=null;
     let alternativeLines=[];
     function clearAlternatives(){alternativeLines.forEach(line=>line.remove());alternativeLines=[];}
     const labels={fastest:'最快',safe:'安全優先',balanced:'平衡'};
     let guidance=null,guideTimer=null,guideRevision=0,turnVoice=true,cameraContext=null;
     function stopGuidance(){guideRevision++;guidance=null;cameraContext=null;root.pauseNavigationCamera?.();if(guideTimer!==null)clearInterval(guideTimer);guideTimer=null;root.cancelNavigationVoice?.();if(el('turnBanner'))el('turnBanner').hidden=true;el('turnStepsDialog')?.close();}
-    function paintGuide(value){if(!el('turnBanner')||!active)return;const location=root.getLocationStatus?.();if(!value.reliable&&location&&location.state!=='active')value={...value,text:location.title+' · 暫停轉向提醒'};el('turnBanner').hidden=false;el('turnInstruction').textContent=value.text;el('turnDistance').textContent=value.distance||'路口導航';el('turnRemaining').textContent=value.reliable?'剩餘 '+root.TurnGuidance.metres(value.remainingMetres)+' · 約 '+Math.ceil(value.remainingSeconds/60)+' 分鐘':'轉向提醒以可靠定位為準';
+    function paintGuide(value){if(!el('turnBanner')||!active)return;const language=root.getNavigationLanguage?.()==='en'?'en':'zh',location=root.getLocationStatus?.(),localizeStatus=text=>{if(language!=='en')return text;return ({'定位未獲允許':'Location permission denied','定位暫時無法取得':'Location temporarily unavailable','定位等候逾時':'Location request timed out','定位訊號中斷':'Location signal interrupted','定位誤差較大':'Location accuracy is low'})[text]||text;};if(!value.reliable&&location&&location.state!=='active')value={...value,text:localizeStatus(location.title)+' · '+(language==='en'?'Turn guidance paused':'暫停轉向提醒')};el('turnBanner').hidden=false;el('turnInstruction').textContent=value.text;el('turnDistance').textContent=value.distance||(language==='en'?'Turn guidance':'路口導航');el('turnRemaining').textContent=value.reliable?(language==='en'?'Remaining '+root.TurnGuidance.metres(value.remainingMetres,'en')+' · about '+Math.ceil(value.remainingSeconds/60)+' min':'剩餘 '+root.TurnGuidance.metres(value.remainingMetres)+' · 約 '+Math.ceil(value.remainingSeconds/60)+' 分鐘'):(language==='en'?'Turn guidance requires reliable location':'轉向提醒以可靠定位為準');
         if(!value.reliable){cameraContext=null;root.cancelNavigationVoice?.();}
         if(value.speech){const revision=guideRevision,engine=guidance;if(turnVoice&&root.playNavigationVoice)Promise.resolve(root.playNavigationVoice(value.speech.text,{isRelevant:()=>active&&turnVoice&&revision===guideRevision&&engine.isRelevant(value.speech),onInterrupted:()=>engine.speechFailed(value.speech)})).then(started=>{if(!started)engine.speechFailed(value.speech);});else engine.speechFailed(value.speech);}
         for(let i=0;i<(el('turnStepsList')?.children.length||0);i++)el('turnStepsList').children[i].setAttribute('aria-current',i===value.index?'step':'false');
     }
     root.onNavigationLocationState=state=>{if(active&&state.state!=='active')paintGuide({reliable:false,text:state.title,distance:'',speech:null});};
-    function startGuidance(){stopGuidance();if(!root.TurnGuidance||!selectedRoute||!active)return;guidance=root.TurnGuidance.create(selectedRoute,{language:()=>root.getNavigationLanguage?.()||'zh'});el('turnStepsList').replaceChildren();guidance.steps.forEach(s=>{const row=document.createElement('li');row.textContent=root.TurnGuidance.instruction(s)+' · '+root.TurnGuidance.metres(s.distance);el('turnStepsList').append(row);});
-        paintGuide(guidance.available?{text:'等待可靠定位，準備路口導航'}:guidance.update(null));
-        guideTimer=setInterval(()=>{if(guidance?.available){const status=guidance.health();if(status)paintGuide(status);}},1000);
+    function startGuidance(){stopGuidance();if(!root.TurnGuidance||!selectedRoute||!active)return;const language=root.getNavigationLanguage?.()==='en'?'en':'zh';guidance=root.TurnGuidance.create(selectedRoute,{language:()=>language});el('turnStepsList').replaceChildren();guidance.steps.forEach(s=>{const row=document.createElement('li');row.textContent=root.TurnGuidance.instruction(s,language)+' · '+root.TurnGuidance.metres(s.distance,language);el('turnStepsList').append(row);});
+        const initial=lastNavigationPosition?guidance.update(lastNavigationPosition,Date.now()):null;
+        paintGuide(initial||(guidance.available?{text:language==='en'?'Waiting for reliable location to start turn guidance':'等待可靠定位，準備路口導航'}:guidance.update(null)));
+        guideTimer=setInterval(()=>{if(guidance?.available&&!routeRequest){const status=guidance.health();if(status)paintGuide(status);}},1000);
     }
     el('turnSteps')?.addEventListener('click',()=>el('turnStepsDialog').showModal());el('turnStepsClose')?.addEventListener('click',()=>el('turnStepsDialog').close());
     el('turnVoice')?.addEventListener('click',()=>{turnVoice=!turnVoice;if(turnVoice&&!root.prepareNavigationVoiceFromGesture?.())turnVoice=false;if(!turnVoice)root.cancelNavigationVoice?.();el('turnVoice').textContent=turnVoice?'語音開啟':'語音關閉';el('turnVoice').setAttribute('aria-pressed',String(turnVoice));});
     root.onNavigationVoiceBlocked=()=>{turnVoice=false;if(el('turnVoice')){el('turnVoice').textContent='啟用語音';el('turnVoice').setAttribute('aria-pressed','false');}};
     root.canNavigationArrive=()=>guidance?.available?guidance.canArrive():true;
     const minutes=seconds=>(seconds/60).toFixed(1);
+    function predictNavigationOrigin(position,seconds=4){
+        const c=position?.coords,current={lat:c?.latitude,lng:c?.longitude};
+        if(!services.pointValid(current)||!Number.isFinite(c?.speed)||c.speed<1.38||!Number.isFinite(c?.heading)||c.heading<0||c.heading>=360)return current;
+        const metres=Math.min(80,c.speed*seconds),bearing=c.heading*Math.PI/180,lat=current.lat*Math.PI/180;
+        const next={lat:current.lat+(metres*Math.cos(bearing))/6371000*180/Math.PI,lng:current.lng+(metres*Math.sin(bearing))/(6371000*Math.max(0.2,Math.cos(lat)))*180/Math.PI};
+        return services.pointValid(next)?next:current;
+    }
+    root.predictNavigationOrigin=predictNavigationOrigin;
     function emission(route){const fuel=root.FuelEconomy,bike=root.BikePreferences?.read(root.currentAccount?.id);return fuel?.catalog?fuel.estimate(fuel.catalog,bike,route.distance/1000):null;}
     function emissionText(value){return value?'估算 CO₂e：約 '+Math.round(value.kg*1000)+' g':'估算 CO₂e：待補油耗資料';}
     function showEmission(){if(!selectedRoute)return;const value=emission(selectedRoute);el('routeEmission').textContent=emissionText(value);el('routeEmissionDetails').hidden=!value;
@@ -60,7 +69,7 @@
         stopGuidance();
         root.RideCapture?.finish();root.RideCapture?.cancelStart();
         cancelRequest();clearAlternatives();routeLine?.remove();routeLine=null;originMarker?.remove();originMarker=null;
-        destination=null;origin=null;el('routePanel').hidden=true;
+        destination=null;origin=null;lastNavigationPosition=null;el('routePanel').hidden=true;
         routePlan=null;selectedRoute=null;active=false;offRouteUpdates=0;pendingReplan=false;root.resetNavigationCamera?.();
         el('routeChoices').replaceChildren();el('routeStartBtn').hidden=true;el('routeOverLimitBtn').hidden=true;
         document.body.classList.remove('route-planning-open','route-navigation-active','route-choices-ready');routeDetails(false);
@@ -114,7 +123,7 @@
         el('routeTimeDialog').showModal();
     }
     async function plan(point,replanning=false) {
-        if(replanning){root.cancelNavigationVoice?.();if(guidance)paintGuide({text:'偏離路線，正在重新規劃',reliable:false});}
+        if(replanning){root.cancelNavigationVoice?.();if(guidance)paintGuide({text:root.getNavigationLanguage?.()==='en'?'Off route, recalculating':'偏離路線，正在重新規劃',reliable:false});}
         cancelRequest();routeDetails(false);const previousOrigin=origin;origin=point;directions();
         const revision=routeRevision,controller=new AbortController();routeRequest=controller;
         planningFeedback(true,replanning);
@@ -175,12 +184,14 @@
     root.getNavigationCameraContext=()=>({active,revision:guideRevision,...(active&&!routeRequest&&cameraContext&&Date.now()-cameraContext.at<=3000?cameraContext:{reliable:false,zoom:null})});
     root.getActiveRouteCoordinates=()=>active?selectedRoute?.coordinates:null;
     root.onNavigationPosition=position=>{
-        if(!active||routeRequest||!destination)return;
+        if(!active||!destination)return;
+        lastNavigationPosition=position;
+        if(routeRequest)return;
         const guide=guidance?.update(position);if(guide){cameraContext=guide.reliable&&guide.camera?{...guide.camera,reliable:true,at:Date.now()}:null;paintGuide(guide);}
         const distance=root.RoutePlanning.deviation(position,selectedRoute);
         if(distance===null){offRouteUpdates=0;return;}
         offRouteUpdates=distance>60||guide?.offRoute?offRouteUpdates+1:0;
-        if(offRouteUpdates>=3&&Date.now()-lastReplan>=30000){lastReplan=Date.now();offRouteUpdates=0;void plan({lat:position.coords.latitude,lng:position.coords.longitude},true);}
+        if(offRouteUpdates>=3&&Date.now()-lastReplan>=30000){lastReplan=Date.now();offRouteUpdates=0;void plan(predictNavigationOrigin(position),true);}
     };
     function selectPlace(place) {
         searchRequest?.abort();searchRevision++;el('searchResults').hidden=true;

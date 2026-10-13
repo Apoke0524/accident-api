@@ -1492,6 +1492,9 @@ dialog#status:not([open]) { display:none; }
 /* Keep turn guidance short so the road remains visible on a phone. */
 #turnBanner { position:fixed; top:86px; left:calc(50% - 200px); width:400px; z-index:1001; box-sizing:border-box; padding:14px 18px; border-radius:20px; background:var(--account-surface,#fff); color:var(--account-ink,#203a4d); box-shadow:0 6px 28px #10263624; border:1px solid #8a9eac40; font:14px/1.5 system-ui; }
 #turnBanner[hidden] { display:none; }
+#enableVoiceBtn { z-index:1000; }
+/* Navigation has its own voice control in the turn banner; avoid two controls occupying the same corner. */
+body.route-navigation-active #enableVoiceBtn { display:none!important; }
 .turn-heading { display:flex; align-items:center; gap:8px; }
 #turnDistance { flex:1; font-size:28px; font-weight:800; line-height:1.2; letter-spacing:-.5px; }
 .turn-heading button { min-height:44px; padding:6px 10px; border:1px solid #8a9eac55; border-radius:10px; color:inherit; background:transparent; }
