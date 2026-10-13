@@ -12,6 +12,7 @@ import {type PdfEnv} from './ridePdf';
 import {type CoachEnv} from './rideCoach';
 import {authMailEnabled,tokenIdentifier,type AuthMailEnv} from './authMail';
 import {issueSignupCode,consumeSignupCode,resumeSignupCode} from './signupCode';
+import {protectReport} from './reportSubmission';
 
 export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv,PdfEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
@@ -57,11 +58,11 @@ export function reportBody(value: unknown) {
         return body[key] as number;
     };
     const type = text('type', '').trim();
-    if (!type || type.length > 50) throw new HttpError(400, 'invalid_report_request');
+    if (!['車禍','施工','障礙物','塞車','其他'].includes(type)) throw new HttpError(400, 'invalid_report_type');
     const imageUrl = text('imageUrl', '');
     if (imageUrl && !/^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[a-zA-Z0-9+/=\r\n]+$/.test(imageUrl)) throw new HttpError(400, 'invalid_image');
     const location=text('location','自訂地點'), situation=text('situation','待確認'), description=text('description','');
-    if(location.length>255||situation.length>100||description.length>10000)throw new HttpError(400,'report_text_too_long');
+    if(location.length>255||situation.length>100||description.length>1000)throw new HttpError(400,'report_text_too_long');
     return { type, location, situation, description,
         latitude: coordinate('latitude', 90), longitude: coordinate('longitude', 180), imageUrl };
 }
@@ -311,7 +312,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     if(url.pathname==='/api/moderation/access'&&request.method==='GET')return json({canModerate:authorized});
                     if(!authorized)return json({error:'moderator_required'},403);
                     if(url.pathname==='/api/moderation/reports'&&request.method==='GET') {
-                        return json(await store.query(`SELECT r.id,r.type,r.description,COALESCE(m.status,'active') AS status,
+                        return json(await store.query(`SELECT r.id,r.type,r.description,COALESCE(m.status,'active') AS status,r.created_at AS "createdAt",r.expires_at AS "expiresAt",
                             COALESCE(m.vote_count,0) AS "resolutionVotes",m.updated_at AS "updatedAt"
                             FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id ORDER BY r.id DESC`));
                     }
@@ -337,11 +338,11 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                         return json({imageUrl:reference.startsWith('kv:') ? '/api/images/'+reference.slice(3) : reference});
                     }
                     const identity=request.headers.has('Cookie')?await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}}):null;
-                    const rows = await store.query(`SELECT r.id,r.type,r.description,r.latitude,r.longitude,r.user_id,
+                    const rows = await store.query(`SELECT r.id,r.type,r.description,r.latitude,r.longitude,r.user_id,r.created_at AS "createdAt",r.expires_at AS "expiresAt",
                         COALESCE(m.vote_count,0) AS "resolutionVotes",
                         EXISTS(SELECT 1 FROM report_resolution_votes v WHERE v.report_id=r.id AND v.round=m.round AND v.user_id=$1) AS "hasVoted"
                         FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id
-                        WHERE COALESCE(m.status,'active')='active' ORDER BY r.id DESC`,[identity?.user.id||null]);
+                        WHERE COALESCE(m.status,'active')='active' AND r.expires_at>now() ORDER BY r.id DESC`,[identity?.user.id||null]);
                     return json(rows.map(({user_id,...row})=>({...row,canResolve:Boolean(identity&&user_id===identity.user.id),canVote:Boolean(identity),resolutionThreshold,latitude:Number(row.latitude),longitude:Number(row.longitude)})));
                 }
                 if(!['POST','DELETE'].includes(request.method)){headers.set('Allow','GET, POST, DELETE, OPTIONS');return json({error:'method_not_allowed'},405);}
@@ -356,16 +357,17 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 if (request.method === 'POST' && url.pathname === '/api/reports') {
                     if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
                         if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
-                        return json(await saveMultipart(request,store,env.IMAGES,identity.user.id));
+                        return json(await saveMultipart(request,store,env.IMAGES,identity.user.id,body=>protectReport(store,identity.user.id,request.headers.get('cf-connecting-ip')||'unknown',body)));
                     }
                     let value: unknown;
                     try { value = JSON.parse(new TextDecoder().decode(await limitedBody(request))); }
                     catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'invalid_report_request'); }
                     const body = reportBody(value);
-                    const rows = await store.query('INSERT INTO auth_reports (accident_type, location_name, situation, description, image_url, latitude, longitude, user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',
-                        [body.type, body.location, body.situation, body.description, body.imageUrl, body.latitude, body.longitude,identity.user.id]);
+                    const dedupe=await protectReport(store,identity.user.id,request.headers.get('cf-connecting-ip')||'unknown',body);
+                    const rows = await store.query('INSERT INTO auth_reports (accident_type, location_name, situation, description, image_url, latitude, longitude, user_id,dedupe_key) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',
+                        [body.type, body.location, body.situation, body.description, body.imageUrl, body.latitude, body.longitude,identity.user.id,dedupe]);
                     if (!rows.length || !Number.isInteger(rows[0].id) || (rows[0].id as number) <= 0) throw new HttpError(503, 'report_not_saved');
-                    return json({status:'success', id:rows[0].id});
+                    return json({status:body.type==='其他'?'pending':'success', id:rows[0].id});
                 }
                 if (request.method === 'DELETE' && /^\/api\/reports\/[^/]+$/.test(url.pathname)) {
                     const id=reportId(url.pathname.split('/').pop()!);
@@ -375,6 +377,8 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 headers.set('Allow', 'GET, POST, DELETE, OPTIONS');
                 return json({error:'method_not_allowed'}, 405);
             } catch (error) {
+                if((error as {code?:string;constraint?:string})?.code==='23505'&&(error as {constraint?:string}).constraint==='auth_reports_dedupe_idx')return json({error:'report_duplicate'},409);
+                if(error instanceof HttpError&&error.code==='report_rate_limited')headers.set('Retry-After','60');
                 if (!(error instanceof HttpError)&&/^\/api\/rides\/[^/]+\/coach$/.test(new URL(request.url).pathname)) {
                     const sqlState=(error as {code?:unknown})?.code;
                     console.warn('Ride coach request failure',JSON.stringify({code:error instanceof HttpError?error.code:'database_unavailable',reason:error instanceof SyntaxError?'invalid_payload':'internal',sqlState:typeof sqlState==='string'&&/^[0-9A-Z]{5}$/.test(sqlState)?sqlState:undefined}));

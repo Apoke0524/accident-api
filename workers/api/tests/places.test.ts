@@ -7,6 +7,11 @@ import {placesInput,searchPlaces,createPlacesLimiter,isAddressQuery} from '../sr
 const env:Env={PLACES_PROVIDER:'tomtom',TOMTOM_API_KEY:'synthetic-test-key-not-real'};
 const result={id:'bank-1',type:'poi',title:'玉山銀行',position:{coordinates:[120.3,22.63]},address:{countryCodeIso2:'TW',municipality:'高雄市',street:'中山路',houseNumber:'1'}};
 
+test('empty filtered responses return no matches without an attribution request; malformed objects stay errors',async()=>{
+ for(const empty of [{},{results:[]}]){let calls=0;const output=await searchPlaces(placesInput({query:'高熊車站'}),env,async()=>{calls++;return Response.json(empty);});assert.equal(output.items.length,0);assert.equal(calls,1);}
+ for(const bad of [{error:'private'},[],{results:null}])await assert.rejects(searchPlaces(placesInput({query:'乱碼'}),env,async()=>Response.json(bad)),/invalid_places_response/);
+});
+
 test('one search field distinguishes Taiwan addresses from shop names without treating branch names as addresses',()=>{
  for(const query of ['高雄市楠梓區高雄大學路700號','臺北市信義區市府路１號','忠孝東路四段','博愛路１段２巷３弄','金門縣金城鎮民權路32-1號','臺東縣長濱鄉長濱村31號'])assert.equal(isAddressQuery(query),true,query);
  for(const query of ['玉山銀行','玉山銀行中山路分行','麥當勞中山路店','七賢路咖啡','臺北101','高雄大學','家樂福'])assert.equal(isAddressQuery(query),false,query);

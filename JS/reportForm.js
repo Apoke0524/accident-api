@@ -32,9 +32,20 @@ document.addEventListener("DOMContentLoaded", () => {
     window.visualViewport?.addEventListener('resize', fitReportViewport);
     window.visualViewport?.addEventListener('scroll', fitReportViewport);
 
+    const feedback=document.getElementById('reportFeedback'),descInput=document.getElementById('accidentDesc');
+    function showFeedback(text){if(feedback){feedback.textContent=text;feedback.hidden=false;}}
+    function updateCount(){const counter=document.getElementById('reportCharCount');if(counter)counter.textContent=(descInput.value||'').length+' / 900 字';}
+    function updateSituations(type){
+        const select=document.getElementById('situationStatus');if(!window.ReportPresentation)return;
+        select.replaceChildren();const prompt=document.createElement('option');prompt.value='';prompt.textContent='請選擇通行情況';prompt.disabled=true;prompt.selected=true;select.append(prompt);
+        for(const value of window.ReportPresentation.situations(type)){const option=document.createElement('option');option.value=value;option.textContent=value.replace('/', ' / ');select.append(option);}
+    }
+    descInput.addEventListener('input',updateCount);
     // reset() does not fire select/radio change events. Reset dependent validation too.
     reportForm.addEventListener('reset', () => {
         window.ReportTransport.reset();
+        if(feedback)feedback.hidden=true;
+        updateSituations('');const counter=document.getElementById('reportCharCount');if(counter)counter.textContent='0 / 900 字';
         manualAddressInput.required = false;
         otherAccidentTypeInput.required = false;
         otherAccidentTypeInput.style.display = 'none';
@@ -46,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     accidentTypeSelect.addEventListener("change", (e) => {
+        updateSituations(e.target.value);
         if (e.target.value === "其他") {
             otherAccidentTypeInput.style.display = "block";
             otherAccidentTypeInput.required = true; 
@@ -114,6 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     reportBtn.addEventListener("click", () => {
+        updateSituations(accidentTypeSelect.value);
         reportModal.style.display = "flex";
         reportBtn.style.display = "none";
         fitReportViewport();
@@ -162,14 +175,15 @@ document.addEventListener("DOMContentLoaded", () => {
         submitReportBtn.innerText = "處理中...";
 
         let type = document.getElementById("accidentType").value;
-        if (type === "其他") type = document.getElementById("otherAccidentType").value.trim();
-        const desc = document.getElementById("accidentDesc").value;
+        const desc=window.ReportPresentation.description(type,otherAccidentTypeInput.value,descInput.value);
+        if(feedback)feedback.hidden=true;
         const locMode = document.querySelector('input[name="locMode"]:checked').value;
 
         let finalLat = 0;
         let finalLng = 0;
 
         try {
+            if(desc.length>1000)throw Error("說明過長，請縮短其他道路狀況或詳細說明。");
             if (locMode === "gps") {
                 if (typeof currentLat === 'undefined' || typeof currentLng === 'undefined' || (currentLat === 0 && currentLng === 0) || !latestPosition || Date.now()-lastGpsTime>3000 || latestPosition.coords.accuracy>50) {
                     throw new Error("請確認 GPS 定位。");
@@ -221,6 +235,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!apiResponse.ok) {
                 const failure=await apiResponse.json().catch(()=>({}));
+                if(failure.error==='report_rate_limited')throw Error('通報次數較多，請等候一分鐘再送出；表單已保留。');
+                if(failure.error==='report_duplicate'){window.ReportTransport.reset();throw Error('你剛剛已通報相同位置與類型，請勿重複送出。');}
+                if(failure.error==='invalid_report_type')throw Error('請選擇有效的道路通報類型。');
                 if(failure.error==='report_already_resolved'){
                     window.ReportTransport.reset();throw new Error('先前送出的通報已下架，沒有重新顯示；若是新的狀況，請確認表單後重新送出。');
                 }
@@ -229,38 +246,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const savedReport = await apiResponse.json();
             if (!Number.isInteger(savedReport.id) || savedReport.id <= 0) throw new Error('伺服器未回傳通報 ID，請重新整理確認結果。');
 
-            alert("🎉 通報成功！感謝您守護騎士安全。");
-            
-            // 💡 關鍵修復點：立刻將剛送出的資料，手動塞進雷達的監控陣列中！
-            if (typeof window.userReportedData === 'undefined') {
-                window.userReportedData = [];
-            }
-            window.userReportedData.push({
-                id: savedReport.id,
-                latitude: finalLat,
-                longitude: finalLng,
-                type: payload.type,
-                description: payload.description
+            const pending=savedReport.status==='pending';
+            window.notifyUser?.(pending?'通報已送出，審核後才會顯示在地圖。':'通報成功，感謝你分享道路狀況。');
+            // Read the authoritative public inventory. Pending reports must never
+            // be injected into the routing or warning datasets optimistically.
+            void loadUserReports().then(()=>{
+                if(pending)return;
+                const marker=window.userReportLayer?.getLayers?.().find(item=>item.reportId===savedReport.id);
+                if(!marker)return;
+                map.setView([finalLat,finalLng],17,{animate:false});
+                const parent=window.userReportLayer.getVisibleParent?.(marker);
+                if(parent&&parent!==marker)parent.spiderfy?.();marker.openPopup();
             });
-            setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
-            console.log(`📡 [系統同步] 已將新通報點(${finalLat}, ${finalLng})注入雷達監控陣列。目前共 ${window.userReportedData.length} 筆資料。`);
-            
-            const customWarningIcon = window.reportMarkerIcon();
-
-            const newMarker = L.marker([finalLat, finalLng], { icon: customWarningIcon, title:'民眾通報：'+payload.type });
-            newMarker.reportId = savedReport.id;
-            if (!window.userReportLayer) window.userReportLayer = window.createReportLayer().addTo(map);
-            newMarker.addTo(window.userReportLayer);
-            
-            const newPopupDom = window.createBeautifulPopup(savedReport.id, payload.type, payload.description, payload.imageUrl, newMarker,true);
-            newMarker.bindPopup(newPopupDom, { maxWidth: 260 });
-             
-            map.setView([finalLat, finalLng], 17, {animate:false});
-            // Clusters are deliberately non-animated. Reveal the visible cluster synchronously;
-            // zoomToShowLayer can wait for a move event even when the map is already centered.
-            const visibleReport=window.userReportLayer.getVisibleParent(newMarker);
-            if(visibleReport && visibleReport!==newMarker) visibleReport.spiderfy();
-            newMarker.openPopup();
 
             reportModal.style.display = "none";
             
@@ -273,8 +270,8 @@ document.addEventListener("DOMContentLoaded", () => {
             selectedDragLng = 0;
 
         } catch (error) {
-            console.error("通報錯誤:", error);
-            alert(`❌ 通報失敗：\n${error.message}`);
+            console.warn('通報未送出');
+            showFeedback(error.message||"通報未送出，請稍後重試；表單已保留。");
         } finally {
             submitReportBtn.disabled = false;
             submitReportBtn.innerText = "送出通報";

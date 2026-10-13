@@ -37,6 +37,9 @@
             let data;try{data=await response.json();}catch{throw Error('搜尋服務回應異常，請重試。');}
             const errors={places_not_configured:'TomTom 搜尋尚未設定。',places_authorization_required:'TomTom 金鑰尚未取得搜尋權限，請檢查設定。',places_quota_exceeded:'搜尋額度已用完，請稍後再試。',places_rate_limited:'搜尋次數較多，請稍候一分鐘再試。',sign_in_required:'請先登入，再搜尋地點。'};
             if(!response.ok){
+                if(data?.error==='places_no_results')return [];
+                if(data?.error==='places_timeout')throw Error('搜尋等候逾時，請重試或補上行政區。');
+                if(data?.error==='invalid_places_response')throw Error('搜尋回應異常，請重新搜尋；若仍無結果，試試完整名稱或地址。');
                 // Log only a bounded service code; never the query, response body or credentials.
                 const code=['database_unavailable','invalid_places_response','places_attribution_unavailable','places_unavailable','places_timeout','places_network_error',...Object.keys(errors)].includes(data?.error)||/^places_upstream_[45][0-9]{2}$/.test(data?.error)?data.error:'unknown';
                 console.warn('Places service failure',response.status,code);

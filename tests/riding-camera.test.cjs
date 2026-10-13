@@ -36,9 +36,10 @@ test('gaps, inaccurate fixes and unmatched or replanning routes cannot finish a 
  assert.equal(c.update(fix(30),10000,route(18)).zoom,17);
  assert.equal(c.update(fix(30),11000,route(18)).zoom,17);
  assert.equal(c.update(fix(30),12000,route(18)).zoom,18);
- assert.equal(c.update(fix(30),13000,route(17,2)).zoom,17);
+ assert.equal(c.update(fix(30),13000,route(17,2)).zoom,18,'rerouting keeps the current scale until a stable new context');
  assert.equal(c.update(fix(30),14000,route(15,2)).zoom,null);
 });
+test('a reroute does not immediately jump from ordinary roads to a complex-junction scale',()=>{const c=create();c.update(fix(30),1000,route());assert.equal(c.update(fix(30),2000,route(18,2)).zoom,17);assert.equal(c.update(fix(30),4000,route(18,2)).zoom,18);});
 test('invalid coordinates and heading are not trusted; stopped fixes do not turn north',()=>{
  const c=create();c.update(fix(20,180),1000);
  for(const heading of [null,NaN,Infinity,-1,360]){

@@ -65,7 +65,12 @@
   const version=++historyRevision,who=owner();el('rideRetry').hidden=!current?.ended;
   try{const data=await api('');if(version!==historyRevision||who!==owner())return;el('rideHistoryMessage').textContent=data.trips.length?'':'還沒有騎乘紀錄。';
    for(const trip of data.trips){const card=document.createElement('article');card.className='ride-history-card';const time=new Date(trip.started_at).toLocaleString('zh-TW'),s=trip.summary||{};
-    card.append(textNode('strong',time),textNode('p',trip.status==='recording'?'記錄未結束／尚未同步完成':trip.status==='interrupted'?'行程中斷':s.movingAt===null?'未偵測到騎乘，僅定位紀錄':'行程已結束'),textNode('small','資料品質：'+(s.reasons?.map(r=>reasonNames[r]||'資料不足').join('、')||'參考結果請查看騎乘報告')));
+    const distance=Number.isFinite(s.distanceKm)?s.distanceKm.toFixed(2)+' 公里':'距離待分析';
+    const seconds=Number.isFinite(s.durationSeconds)?s.durationSeconds:trip.ended_at?Math.max(0,(Date.parse(trip.ended_at)-Date.parse(trip.started_at))/1000):null;
+    const duration=Number.isFinite(seconds)?Math.round(seconds/60)+' 分鐘':'記錄中';
+    const score=s.scoreReady&&Number.isFinite(s.score)?'參考分數 '+s.score:'分數待分析';
+    const summary=textNode('p',distance+' · '+duration+' · '+score);summary.className='ride-history-summary';
+    card.append(textNode('strong',time),summary,textNode('p',trip.status==='recording'?'記錄未結束／尚未同步完成':trip.status==='interrupted'?'行程中斷':s.movingAt===null?'未偵測到騎乘，僅定位紀錄':'行程已結束'),textNode('small','資料品質：'+(s.reasons?.map(r=>reasonNames[r]||'資料不足').join('、')||'參考結果請查看騎乘報告')));
     const view=textNode('button','查看軌跡'),report=textNode('button','騎乘報告'),del=textNode('button','刪除整趟');view.type=report.type=del.type='button';view.onclick=()=>void showTrip(trip.id);report.disabled=trip.status==='recording';report.onclick=()=>{el('rideHistoryDialog').close();void root.RideReport?.show(trip.id);};del.onclick=()=>{el('rideDeleteDialog').showModal();el('rideDeleteConfirm').onclick=async()=>{el('rideDeleteConfirm').disabled=true;try{await api('/'+trip.id,undefined,'DELETE');if(current?.id===trip.id)reset();root.RideReport?.reset();el('rideDeleteDialog').close();void showHistory();}catch(error){el('rideHistoryMessage').textContent=error.message;el('rideDeleteDialog').close();}finally{el('rideDeleteConfirm').disabled=false;}};};card.append(view,report,del);el('rideHistoryList').append(card);
    }
   }catch(error){if(version===historyRevision)el('rideHistoryMessage').textContent=error.message;}

@@ -1576,3 +1576,9 @@ dialog#status:not([open]) { display:none; }
 @media(max-width:480px) { .ride-coach { padding:16px; } .ride-coach-heading h3 { font-size:17px; } #rideReportTips li { font-size:16px; } .ride-coach-actions { gap:8px; } #rideReportMap { font-size:13px; } .ride-export-menu summary { font-size:13px; padding-inline:12px; } }
 
 @media(prefers-color-scheme:dark) { .ride-coach { --coach-on-accent:#182c3e; } }
+/* Feedback remains in the page without interrupting map interaction. */
+.app-notice{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:11000;max-width:min(480px,calc(100vw - 40px));padding:14px 20px;border:1px solid var(--border,#cbd5e1);border-radius:16px;background:var(--surface,#fff);color:var(--text,#16344c);box-shadow:0 8px 24px #0003;line-height:1.5;pointer-events:none;}
+.report-feedback{flex-basis:100%;grid-column:1/-1;width:100%;margin:0 0 8px;font-size:14px;line-height:1.4;color:inherit;}
+.modal-buttons:has(.report-feedback:not([hidden])){flex-wrap:wrap;}
+.report-age{display:block;margin:4px 0 12px;color:var(--muted,#64748b);font-size:12px;}
+@media(prefers-color-scheme:dark){.app-notice{background:#1e2934;color:#edf3f8;border-color:#415567}.report-age{color:#b0c1ce}}

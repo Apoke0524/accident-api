@@ -4,6 +4,11 @@ const step=(type,modifier,shapeIndex,road='建國路')=>({type,modifier,shapeInd
 const route={coordinates:coords,distance:420,duration:60,directionsAvailable:true,steps:[step('depart','',0),step('turn','left',2),step('arrive','',4)]};
 const pos=(lng,lat,t,speed=8,accuracy=5)=>({timestamp:t,coords:{longitude:lng,latitude:lat,speed,accuracy}});
 
+test('English turn speech translates actions and distances without pretending to translate Chinese road names',()=>{
+ assert.equal(instruction(step('turn','right',1),'en'),'Turn right');assert.equal(instruction(step('turn','right',1,'Main Street'),'en'),'Turn right onto Main Street');
+ const now=Date.now(),engine=create({...route,steps:[step('depart','',0),step('turn','left',1),step('arrive','',4)]},{language:()=> 'en'});engine.update(pos(120.3,22.64,now),now);const next=engine.update(pos(120.3002,22.64,now+1000),now+1000);assert.match(next.speech.text,/In .* metres, Turn left/);assert.ok(!/[\u4e00-\u9fff]/.test(next.speech.text));
+});
+
 test('route camera distinguishes isolated turns from nearby consecutive turns and complex junctions',()=>{
  const now=Date.now(),evaluate=steps=>create({...route,steps:[step('depart','',0),...steps,step('arrive','',4)]}).update(pos(120.3,22.64,now),now).camera;
  assert.equal(evaluate([step('turn','left',1)]).zoom,17);

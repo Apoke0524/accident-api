@@ -30,7 +30,7 @@ test('shadow photo migration preserves the legacy reader and can restore the ori
 
 test('invalid photos and storage failures do not create report rows',async()=>{
     let dbWrites=0, imageWrites=0;
-    const app=createApp(()=>({query:async(text)=>{if(text.startsWith('INSERT'))dbWrites++;return [];}}),fixtureAuth);
+    const app=createApp(()=>({query:async(text)=>{if(text.startsWith('INSERT INTO auth_rate_limit'))return [{count:1,start_ms:Date.now()}];if(text.startsWith('INSERT'))dbWrites++;return [];}}),fixtureAuth);
     const env={IMAGES:{put:async()=>{imageWrites++;throw Error('quota reached');},get:async()=>null}};
     const send=(bytes:Uint8Array,type='image/jpeg')=>{
         const form=new FormData();

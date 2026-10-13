@@ -34,7 +34,7 @@ test('routing uses the configured backend and validates candidates without a car
  const external=new URL(api.googleDirections(end));assert.equal(external.searchParams.get('travelmode'),'two-wheeler');assert.equal(external.searchParams.has('origin'),false);
 });
 function ui() {
- const nodes={},events={},lines=[],pending=[],controls=[];let center=start;
+ const nodes={},events={},lines=[],pending=[],controls=[],timers=new Map();let center=start,timerId=0;
  const node=()=>({dataset:{},children:[],hidden:true,offsetHeight:400,setAttribute(key,value){this[key]=value;},getAttribute(key){return this[key];},addEventListener(key,fn){this[key]=fn;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},querySelector(){return this.actions||(this.actions=node());},focus(){},close(){this.open=false;},showModal(){this.open=true;},classList:{add(){},remove(){},toggle(){}}});
  for(const id of ['routeDetailsToggle','routePanel','routeMessage','routeDestination','googleDirections','routeGpsBtn','routePickBtn','routeCloseBtn','placeSearch','placeQuery','searchResults','followLocationBtn','status','routeChoices','routeStartBtn','routeOverLimitBtn','routeTimeDialog','routePreference','routePreferenceLabel','routeEmission','routeEmissionDetails','routeEmissionMethod','routeChangeOriginBtn','routeTimeExplanation','routeTimeFast','routeTimeSafe','routeTimeAccept','routeTimeCancel','routeOriginPin','routePickActions','routePickConfirm','routePickCancel'])nodes[id]=node();
  for(const id of ['routeInfoDialog','routeInfoTitle','routeInfoSummary','routeInfoCarbon','routeInfoGoogle','routeInfoClose','routeInfoChangeOrigin','routeLoading','routeLoadingText','turnBanner','turnStepsList','turnStepsDialog','turnInstruction','turnDistance','turnRemaining'])nodes[id]=node();
@@ -42,13 +42,34 @@ function ui() {
  const root={routingHistory:[],routingReports:[],routingReportsReady:true,RouteRisk:require('../JS/routeRisk.js'),RoutePlanning:{...planner,plan:args=>planner.plan({...args,pause:async()=>{}})},NavigationServices:{pointValid:()=>true,routeOrigin:()=>null,googleDirections:()=>'',routeCandidates:(_,__,___,signal)=>new Promise((resolve,reject)=>pending.push({resolve,reject,signal})),search:()=>new Promise(resolve=>pending.push({resolve}))}};
  const layer=()=>{const l={remove(){this.removed=true;},addTo(){return this;},getBounds(){return[];},bindTooltip(){return this;}};return l;};
  const context={window:root,document:{body:node(),getElementById:id=>nodes[id],createElement:node,addEventListener(key,fn){events['document-'+key]=fn;}},map:{on(key,fn){events[key]=fn;},getContainer:()=>node(),closePopup(){},setView(){},fitBounds(){},getCenter(){return center;},panTo(p){center=Array.isArray(p)?{lat:p[0],lng:p[1]}:p;}},
- L:{DomUtil:{create(tag,_,parent){const n=node();n.tag=tag;controls.push(n);parent?.append(n);return n;}},DomEvent:{disableClickPropagation(){},on(n,event,fn){n[event]=fn;}},Control:{extend:config=>class{addTo(){config.onAdd();}}},control:{zoom:()=>({addTo(){}})},polyline(){const l=layer();lines.push(l);return l;},circleMarker:layer},AbortController,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},Date};
+ L:{DomUtil:{create(tag,_,parent){const n=node();n.tag=tag;controls.push(n);parent?.append(n);return n;}},DomEvent:{disableClickPropagation(){},on(n,event,fn){n[event]=fn;}},Control:{extend:config=>class{addTo(){config.onAdd();}}},control:{zoom:()=>({addTo(){}})},polyline(){const l=layer();lines.push(l);return l;},circleMarker:layer,marker(){return {...layer(),bindPopup(content){this.popup=content;return this;},openPopup(){return this;}};}},AbortController,setTimeout(fn,ms){timers.set(++timerId,{fn,ms});return timerId;},clearTimeout(id){timers.delete(id);},setInterval:()=>1,clearInterval(){},Date};
  vm.runInNewContext(source('navigation.js'),context);
  const fire=async(id,event='click',extra={})=>nodes[id][event]({preventDefault(){},...extra});
- return {root,nodes,pending,lines,events,controls,fire};
+ return {root,nodes,pending,lines,events,controls,timers,fire};
 }
 const routeResult={candidates:[{coordinates:[[120.3,22.73],[120.28,22.74]],distance:2000,duration:180}]};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('search distinguishes no matches, upstream timeout and malformed service data',async()=>{
+ const api=services(async()=>reply({provider:'tomtom',items:[]}),{provider:'tomtom',enabled:true});assert.equal((await api.search('高熊車站')).length,0);
+ for(const [error,pattern] of [['places_timeout',/逾時/],['invalid_places_response',/回應異常/]])await assert.rejects(services(async()=>({ok:false,json:async()=>({error})}),{provider:'tomtom',enabled:true}).search('test'),pattern);
+ const a=ui();a.nodes.placeQuery.value='高熊車站';const task=a.fire('placeSearch','submit');a.pending[0].resolve([]);await task;assert.match(a.nodes.searchResults.children[0].textContent,/找不到符合/);assert.equal(a.nodes.searchResults['aria-busy'],'false');
+});
+
+test('search exposes a longer-wait notice and a finite deadline instead of remaining busy forever',async()=>{
+ const a=ui();a.root.NavigationServices.search=(_,signal)=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Object.assign(Error(),{name:'AbortError'}))));
+ a.nodes.placeQuery.value='85大樓';const task=a.fire('placeSearch','submit');const waiting=[...a.timers.values()].find(t=>t.ms===4000),timeout=[...a.timers.values()].find(t=>t.ms===12000);
+ waiting.fn();assert.match(a.nodes.searchResults.children[0].textContent,/仍在查詢/);timeout.fn();await task;assert.match(a.nodes.searchResults.children[0].textContent,/逾時/);assert.equal(a.nodes.searchResults['aria-busy'],'false');assert.equal(a.timers.size,0);
+});
+
+test('the first result click opens its place popup and prevents the map click from swallowing selection',async()=>{
+ const a=ui();a.nodes.placeQuery.value='車站';const task=a.fire('placeSearch','submit');a.pending[0].resolve([{name:'高雄車站',address:'高雄市',...end}]);await task;
+ let stopped=false;a.nodes.searchResults.children[0].click({stopPropagation(){stopped=true;}});assert.equal(stopped,true);assert.equal(a.nodes.searchResults.hidden,true);assert.equal(a.root.isFollowMode,false);
+});
+
+test('using current location leaves the route panel visible through planning and completion',async()=>{
+ const a=ui();a.root.NavigationServices.routeOrigin=()=>start;a.root.startNavigation(end.lat,end.lng);await a.fire('routeGpsBtn');assert.equal(a.nodes.routePanel.hidden,false);a.pending[0].resolve(routeResult);await flush();assert.equal(a.nodes.routePanel.hidden,false);assert.equal(a.nodes.routeStartBtn.hidden,false);
+});
 
 test('camera context follows matched maneuvers and clears on bad GPS, replanning and navigation end',async()=>{
  const app=ui();let resets=0,pauses=0;app.root.TurnGuidance=require('../JS/turnGuidance.js');app.root.resetNavigationCamera=()=>resets++;app.root.pauseNavigationCamera=()=>pauses++;
@@ -167,6 +188,20 @@ test('strategy selection survives deviation replanning and cancels on closure',a
  app.root.onNavigationPosition(position);assert.equal(app.pending.length,2);assert.equal(app.root.getNavigationState().planning,true);
  app.pending[1].resolve(routeResult);await flush();assert.equal(app.root.getNavigationState().preference,'balanced');assert.equal(app.root.getNavigationState().active,true);
  await app.fire('routeCloseBtn');assert.equal(app.root.getNavigationState().active,false);
+});
+
+test('over-limit avoidance during moving reroute keeps navigation and the existing recording without a dialog',async()=>{
+ const a=ui();let starts=0,finishes=0;a.root.RideCapture={requestStart:async()=>{starts++;return true;},finish(){finishes++;},cancelStart(){}};
+ a.root.NavigationServices.routeOrigin=()=>start;a.root.startNavigation(end.lat,end.lng);await a.fire('routeGpsBtn');a.pending[0].resolve(routeResult);await flush();await a.fire('routeStartBtn');const before=finishes;
+ a.root.routingHistory=[{lat:22.73,lng:120.305,type:'A1'}];const far={coords:{latitude:22.8,longitude:120.3,accuracy:5,speed:8}};for(let i=0;i<3;i++)a.root.onNavigationPosition(far);
+ a.pending[1].resolve({candidates:[{duration:100,distance:1000,coordinates:[[120.3,22.73],[120.31,22.73]]}]});await flush();a.pending[2].resolve({candidates:[{duration:151,distance:1100,coordinates:[[120.3,22.74],[120.31,22.74]]}]});await flush();
+ assert.equal(a.root.getNavigationState().active,true);assert.equal(a.nodes.routeTimeDialog.open,false);assert.equal(starts,1);assert.equal(finishes,before);assert.equal(a.nodes.routeOverLimitBtn.hidden,true);assert.match(a.nodes.routeMessage.textContent,/記錄持續/);
+});
+
+test('planning alternatives remain visible but are removed when navigation starts',async()=>{
+ const a=ui();a.root.routingHistory=[{lat:22.73,lng:120.305,type:'A2'}];a.root.NavigationServices.routeOrigin=()=>start;a.root.startNavigation(end.lat,end.lng);await a.fire('routeGpsBtn');
+ a.pending[0].resolve({candidates:[{duration:100,distance:1000,coordinates:[[120.3,22.73],[120.31,22.73]]},{duration:120,distance:1200,coordinates:[[120.3,22.73],[120.3,22.74],[120.31,22.73]]}]});await flush();
+ assert.equal(a.lines.filter(l=>!l.removed).length,2);await a.fire('routeStartBtn');assert.equal(a.root.getNavigationState().active,true);assert.equal(a.lines.filter(l=>!l.removed).length,1);
 });
 
 test('lower-exposure route over cap requires confirmation and renders its actual selected card',async()=>{

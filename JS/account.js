@@ -47,7 +47,10 @@
         identityId=id;const token=++identityRevision;savedAvatar='';showPhoto('accountPhoto','');
         if(id)readProfile(id).then(data=>{if(token===identityRevision&&root.currentAccount?.id===id){savedAvatar=avatarUrl(data);showPhoto('accountPhoto',savedAvatar);}}).catch(()=>{});
     };
-    root.closeAccount=()=>{revision++;root.GenerationPicker?.cancel();identityRevision++;profileEpoch++;profileSnapshot=null;profilePromise=null;identityId='';clearDraft();selectedMotorcycle='';pendingFuelSelection='';savedAvatar='';showPhoto('accountPhoto','');showPhoto('profilePhoto','');dialog.close();form.reset();el('profileMessage').textContent='';identity(null);};
+    root.closeAccount=()=>{revision++;root.GenerationPicker?.cancel();clearDraft();selectedMotorcycle='';pendingFuelSelection='';dialog.close();form.reset();el('profileMessage').textContent='';
+        if(!root.currentAccount){identityRevision++;profileEpoch++;profileSnapshot=null;profilePromise=null;identityId='';savedAvatar='';showPhoto('accountPhoto','');showPhoto('profilePhoto','');}
+        identity(root.currentAccount);renderDraft();
+    };
     function option(select,value,label){const item=document.createElement('option');item.value=value;item.textContent=label;select.append(item);}
     function setChoices(select,choices,value,prompt){
         select.replaceChildren();option(select,'',prompt);

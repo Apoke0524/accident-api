@@ -1,0 +1,1 @@
+(function(root){let timer;root.notifyUser=function(text){const notice=document.getElementById('appNotice');if(!notice)return;clearTimeout(timer);notice.textContent=text;notice.hidden=false;timer=setTimeout(()=>{notice.hidden=true;},6500);};})(window);

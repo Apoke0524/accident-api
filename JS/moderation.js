@@ -20,10 +20,10 @@
             if(!Array.isArray(rows))throw new Error('通報資料暫時無法讀取。');
             const cards=rows.map(row=>{
                 const card=document.createElement('article');card.className='moderation-card';
-                const title=document.createElement('h3');title.textContent=`#${row.id} ${row.type} · ${row.status==='resolved'?'已下架':'顯示中'}`;
+                const title=document.createElement('h3');const expired=!row.expiresAt||Date.parse(row.expiresAt)<=Date.now();title.textContent=`#${row.id} ${row.type} · ${row.status==='pending'?'待審核':row.status==='resolved'?'已下架':expired?'已到期':'顯示中'}`;
                 const description=document.createElement('p');description.textContent=row.description||'未補充說明';
                 const reason=document.createElement('textarea');reason.maxLength=500;reason.placeholder='請填寫下架或恢復原因';reason.setAttribute('aria-label',`通報 ${row.id} 管理原因`);
-                const action=document.createElement('button');action.type='button';const restoring=row.status==='resolved',label=restoring?'恢復顯示':'下架並保留';action.textContent=label;
+                const action=document.createElement('button');action.type='button';const restoring=row.status!=='active',label=row.status==='pending'?'審核通過':restoring?'恢復顯示':'下架並保留';action.textContent=label;action.disabled=restoring&&expired;
                 const note=document.createElement('p');note.setAttribute('role','status');let confirmed=false;
                 action.addEventListener('click',async()=>{
                     if(!reason.value.trim()){note.textContent='請填寫原因。';return;}

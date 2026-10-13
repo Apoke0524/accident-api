@@ -17,6 +17,12 @@ function setup(withGenerations=false,fuel=null){
     return {root,el,pending,picks,open:()=>el('accountAvatar').handlers.click(),save:()=>el('profileForm').handlers.submit({preventDefault(){}})};
 }
 const data={nickname:'Rider',commuteOut:'08:30',commuteBack:'',motorcycleBrand:'Test',motorcycleModel:'Model'};
+
+test('closing a profile preserves authenticated initials and photo; logout clears the identity',async()=>{
+ const s=setup(),opening=s.open();s.pending[0].resolve(Response.json({...data,hasAvatar:true,avatarVersion:'test'}));await opening;s.root.closeAccount();
+ assert.equal(s.el('accountInitial').textContent,'R');assert.equal(s.el('accountName').textContent,'Rider');assert.match(s.el('accountPhoto').src,/profile\/avatar/);
+ s.root.currentAccount=null;s.root.closeAccount();assert.equal(s.el('accountInitial').textContent,'人');assert.equal(s.el('accountPhoto').src,undefined);
+});
 test('late fuel catalog preserves saved selection and personal override; changing bike clears both',async()=>{
  let loaded;const fuel={catalog:null,ready:new Promise(r=>loaded=r),options(c){return c.entries;}};
  const s=setup(false,fuel),opening=s.open();s.pending[0].resolve(Response.json({...data,motorcycleBrand:'Yamaha',motorcycleModel:'CYGNUS X',fuelOptionId:'verified',fuelEconomyKmL:40}));await opening;
@@ -64,7 +70,7 @@ test('avatar failure reports partial save and retains the selected photo for ret
     const retry=s.save();s.pending[3].resolve(Response.json(data));await new Promise(resolve=>setImmediate(resolve));
     s.pending[4].resolve(Response.json({hasAvatar:true,avatarVersion:'saved'}));await retry;
     assert.match(s.el('accountPhoto').src,/avatar\?v=saved$/);assert.equal(s.el('profileMessage').textContent,'已儲存設定。');
-    s.root.closeAccount();assert.equal(s.el('accountPhoto').src,undefined);
+    s.root.closeAccount();assert.match(s.el('accountPhoto').src,/avatar\?v=saved/);
 });
 
 test('a delayed photo conversion cannot restore a photo after account closure',async()=>{

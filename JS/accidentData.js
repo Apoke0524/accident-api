@@ -7,6 +7,15 @@ window.routingHistory = null;
 window.routingReportsReady = false;
 window.routingReports = null;
 window.userReportLayer = null; // Shared visual group; report data stays separate.
+window.pruneExpiredReports=function(){
+    const expired=new Set((window.userReportedData||[]).filter(report=>window.ReportPresentation?.expired(report)).map(report=>report.id));
+    if(Array.isArray(window.routingReports))window.routingReports=window.routingReports.filter(report=>!window.ReportPresentation?.expired(report));
+    if(!expired.size)return;
+    window.userReportedData=window.userReportedData.filter(report=>!expired.has(report.id));
+    for(const marker of window.userReportLayer?.getLayers?.()||[])if(expired.has(marker.reportId))window.userReportLayer.removeLayer(marker);
+    setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
+};
+if(typeof setInterval==='function')setInterval(()=>window.pruneExpiredReports(),60000);
 
 const riderIcons = {
     arrow: L.divIcon({className:'rider-position',iconSize:[32,32],iconAnchor:[16,16],html:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 27L16 22L4 27Z" fill="#176cc2" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>'}),
@@ -49,12 +58,13 @@ window.fetchReportImage = async function(element, reportId, event) {
             element.style.height = "auto";
             element.style.background = "transparent";
         } else {
-            element.innerHTML = '<div style="color: #888; font-size: 13px; padding: 20px 0;">❌ 通報者未附上照片</div>';
+            element.textContent = '這則通報未附照片';
             element.dataset.loaded = "true";
         }
     } catch (err) {
         console.error("照片載入失敗:", err);
-        element.innerHTML = `<div style="color: #dc3545; font-size: 13px; padding: 20px 0; font-weight:bold; cursor:pointer;" onclick="window.fetchReportImage(this.parentElement, ${reportId}, event)">⚠️ 網路連線不穩<br><span style="font-size:11px; text-decoration:underline;">點擊此處重試</span></div>`;
+        element.textContent = '照片暫時無法載入，點擊重試';
+        element.onclick=()=>window.fetchReportImage(element,reportId);
         element.dataset.loaded = "false";
     }
 };
@@ -188,7 +198,8 @@ async function loadUserReports() {
         const reportsData = await resR.json();
         const reports = Array.isArray(reportsData) ? reportsData : reportsData?.data;
         if(!Array.isArray(reports))throw Error('通報格式不完整');
-        const routingReports=reports.map(report=>({id:report?.id,status:report?.status||'active',latitude:report?.latitude??report?.lat??report?.y,longitude:report?.longitude??report?.lng??report?.x}));
+        const visibleReports=reports.filter(report=>!window.ReportPresentation?.expired(report));
+        const routingReports=visibleReports.map(report=>({id:report?.id,status:report?.status||'active',expiresAt:report?.expiresAt,latitude:report?.latitude??report?.lat??report?.y,longitude:report?.longitude??report?.lng??report?.x}));
 
         window.userReportedData = [];
 
@@ -197,7 +208,7 @@ async function loadUserReports() {
         }
         window.replaceMapMarkers('reports', []);
 
-        reports.forEach(report => {
+        visibleReports.forEach(report => {
             const rLat = parseFloat(report.lat || report.latitude || report.y);
             const rLng = parseFloat(report.lng || report.longitude || report.x);
 
@@ -213,6 +224,7 @@ async function loadUserReports() {
                     lng: rLng,
                     type: rType,
                     description: rDesc
+                    ,createdAt:report.createdAt,expiresAt:report.expiresAt
                 });
 
                 const reportMarker = L.marker([rLat, rLng], {
@@ -229,7 +241,7 @@ async function loadUserReports() {
         });
         window.routingReports = routingReports;
         window.routingReportsReady = true;
-        setDataState('reportState', `通報 ${reports.length} 筆`, 'ready');
+        setDataState('reportState', `通報 ${visibleReports.length} 筆`, 'ready');
     } catch (reportErr) {
         window.routingReportsReady = false;
         setDataState('reportState', '通報暫時無法取得', 'error');

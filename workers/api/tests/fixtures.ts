@@ -12,6 +12,7 @@ export async function prepareDatabase(){
     await pg.exec(await readFile(new URL('../migrations/007-rides.sql',import.meta.url),'utf8'));
     await pg.exec(await readFile(new URL('../migrations/008-ride-reports.sql',import.meta.url),'utf8'));
     await pg.exec(await readFile(new URL('../migrations/009-fuel-preferences.sql',import.meta.url),'utf8'));
+    await pg.exec(await readFile(new URL('../migrations/010-report-lifecycle.sql',import.meta.url),'utf8'));
     await pg.exec("INSERT INTO auth_user (id,name,email,created_at,updated_at) VALUES ('test-user','fixture','fixture@example.invalid',now(),now())");
     return pg;
 }

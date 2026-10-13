@@ -211,6 +211,7 @@ function alertPositionReady(){
 }
 
 function checkAndPlayAlerts() {
+    window.pruneExpiredReports?.();
     if(!alertPositionReady())return;
     if (!window.welcomeVoiceDone) {
         if (updateCount % 50 === 0) console.warn("🔒 請點擊『開始導航』，並等待歡迎語音播放完畢。");

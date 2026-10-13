@@ -22,7 +22,7 @@
     <section id="splash-screen" class="auth-screen" aria-label="帳號登入">
         <div class="auth-layout">
             <div class="auth-intro"><div class="auth-brand"><span aria-hidden="true">↗</span> 機車安全預警</div>
-                <p class="auth-eyebrow">每一段路，都值得安心</p><h1>看見前方的風險，<br>好好抵達。</h1>
+                <p class="auth-eyebrow">每一段路，都值得安心</p><h1>看清前方，<br>安心出發。</h1>
                 <p>從歷史事故紀錄到現場通報，<br>讓你的每一趟騎乘，多一份提醒。</p>
                 <div class="auth-route" aria-hidden="true"><i></i><span></span><b></b></div>
                 <small>看路線、聽提醒、回顧行程</small>
@@ -111,7 +111,7 @@
         <div id="rideHistoryList"></div><p class="profile-privacy">10 天後清除原始軌跡與動作資料，保留行程摘要。次數與分數為試驗參考，尚未完成實車校準。</p>
     </dialog>
     <section id="turnBanner" hidden aria-label="路口轉向導航"><div class="turn-heading"><strong id="turnDistance"></strong><button id="turnVoice" type="button">語音開啟</button><button id="turnSteps" type="button">步驟</button></div><p id="turnInstruction"></p><small id="turnRemaining"></small></section>
-    <dialog id="turnStepsDialog" class="map-dialog ride-dialog" aria-labelledby="turnStepsTitle"><button id="turnStepsClose" class="dialog-close account-close" type="button" aria-label="關閉路線步驟">×</button><h2 id="turnStepsTitle">路線步驟</h2><p class="profile-privacy">路口資料來自道路圖資；請遵守現場號誌與標誌。待轉、車道與臨時管制請以現場為準。轉向語音使用國語。</p><ol id="turnStepsList"></ol></dialog>
+    <dialog id="turnStepsDialog" class="map-dialog ride-dialog" aria-labelledby="turnStepsTitle"><button id="turnStepsClose" class="dialog-close account-close" type="button" aria-label="關閉路線步驟">×</button><h2 id="turnStepsTitle">路線步驟</h2><p class="profile-privacy">路口資料來自道路圖資；請遵守現場號誌與標誌。待轉、車道與臨時管制請以現場為準。英文設定使用英文轉向語音；台語路況提醒搭配國語轉向。語音支援依手機而異。</p><ol id="turnStepsList"></ol></dialog>
     <dialog id="rideEmailDialog" class="map-dialog ride-dialog" aria-labelledby="rideEmailTitle"><button id="rideEmailClose" class="dialog-close account-close" type="button" aria-label="關閉寄送確認">×</button><p class="dialog-kicker">留一份，慢慢回顧</p><h2 id="rideEmailTitle">寄送你的騎乘報告</h2><p>PDF 將寄到此帳戶的已驗證 Email：</p><strong id="rideEmailRecipient"></strong><p class="profile-privacy">報告包含行程概略軌跡、事件位置與時間，不含完整 GPS 軌跡。寄送會經過 Gmail；請確認你願意以 Email 保存這份私人報告。同一趟行程每 10 分鐘最多寄一次。</p><button id="rideEmailConfirm" class="auth-primary" type="button">確認寄到我的 Email</button><p id="rideEmailMessage" role="status"></p></dialog>
     <dialog id="rideReportDialog" class="map-dialog ride-dialog" aria-labelledby="rideReportTitle">
         <button id="rideReportClose" class="dialog-close account-close" type="button" aria-label="關閉騎乘報告">×</button>
@@ -270,9 +270,9 @@
                         <option value="施工">道路施工</option>
                         <option value="障礙物">道路障礙物/掉落物</option>
                         <option value="塞車">嚴重塞車</option>
-                        <option value="其他">其他 (請自行輸入)</option>
+                        <option value="其他">其他道路狀況（待審核）</option>
                     </select>
-                    <input aria-label="其他通報類型" type="text" id="otherAccidentType" class="modern-input mt-2" placeholder="請描述事故類型 (例如：淹水、動物竄出)" style="display: none;">
+                    <input aria-label="其他道路狀況" type="text" id="otherAccidentType" maxlength="80" class="modern-input mt-2" placeholder="請描述道路狀況，例如淹水（送出後待審核）" style="display: none;">
                 </div>
 
                 <div class="form-group">
@@ -297,11 +297,12 @@
 
                 <div class="form-group">
                     <label class="section-label" for="accidentDesc">詳細說明（選填）：</label>
-                    <textarea id="accidentDesc" class="modern-input" placeholder="例如：內側車道有機車擦撞..."></textarea>
+                    <textarea id="accidentDesc" class="modern-input" maxlength="900" aria-describedby="reportCharCount" placeholder="例如：內側車道有機車擦撞..."></textarea><p id="reportCharCount" class="field-hint">0 / 900 字</p>
                 </div>
 
                 </div>
                 <div class="modal-buttons">
+                    <p id="reportFeedback" class="report-feedback" role="status" hidden></p>
                     <button type="button" id="closeModalBtn" class="modern-btn-cancel">取消</button>
                     <button type="submit" id="submitReportBtn" class="modern-btn-submit">送出通報</button>
                 </div>
@@ -347,6 +348,9 @@
     <script src="JS/historyCodec.js"></script>
     <script src="JS/dataSource.js"></script>
     <script src="JS/historyAreas.js"></script>
+    <div id="appNotice" class="app-notice" role="status" hidden></div>
+    <script src="JS/uiFeedback.js"></script>
+    <script src="JS/reportPresentation.js"></script>
     <script src="JS/accidentData.js"></script>
     <script src="JS/routeRisk.js"></script>
     <script src="JS/routePlanning.js"></script>

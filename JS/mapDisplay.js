@@ -10,7 +10,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
     }
 
     if (!imageHtml) imageHtml = '<div id="img-box-'+id+'" class="report-photo-placeholder">現場照片載入中…</div>';
-    popupContent.innerHTML = '<small class="report-card-kicker">民眾通報</small><h3>'+escapeMapText(type)+'</h3>'+imageHtml+
+    popupContent.innerHTML = '<small class="report-card-kicker">民眾通報</small><h3>'+escapeMapText(window.ReportPresentation?.displayType(type)||type)+'</h3><small class="report-age">'+escapeMapText(window.ReportPresentation?.age(moderation.createdAt)||'通報時間待確認')+'</small>'+imageHtml+
         '<p>'+(typeof description==='string' && description.trim() ? escapeMapText(description) : '未補充說明')+'</p>'+
         '<small class="report-resolution-count"></small>'+
         (canResolve||moderation.canVote?'<button type="button" class="resolve-btn"></button><button type="button" class="resolve-cancel-btn" hidden>取消</button>':'<small class="report-owner-note">登入後可確認現場已解決。</small>')+
@@ -64,7 +64,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
                 setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
                 if (window.userReportLayer) window.userReportLayer.removeLayer(marker);
                 marker.remove(); 
-                alert("通報已從地圖下架，紀錄與照片保留。");
+                window.notifyUser?.('通報已從地圖下架，紀錄與照片保留。');
                 
             } catch (error) {
                 resolveNote.hidden=false;resolveNote.textContent=error.message||'解除失敗，請稍後重試。';
@@ -75,6 +75,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
     });
 
     marker.on('popupopen',()=>{
+        const age=popupContent.querySelector('.report-age');if(age&&window.ReportPresentation)age.textContent=window.ReportPresentation.age(moderation.createdAt);
         const box=popupContent.querySelector('.report-photo-placeholder');
         if(box && box.dataset.loaded!=='true')window.fetchReportImage(box,id);
     });

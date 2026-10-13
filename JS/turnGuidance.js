@@ -3,7 +3,19 @@
  const R=6371000,rad=Math.PI/180;
  function distance(a,b){const x=(b[0]-a[0])*rad*Math.cos((a[1]+b[1])*rad/2),y=(b[1]-a[1])*rad;return Math.hypot(x,y)*R;}
  const turns={left:'左轉',right:'右轉','slight left':'向左前方行駛','slight right':'向右前方行駛','sharp left':'向左急轉','sharp right':'向右急轉',uturn:'迴轉',straight:'直行'};
- function instruction(s){
+ function instruction(s,language='zh'){
+  if(language==='en'){
+   const road=s.road&&/^[\x20-\x7e]+$/.test(s.road)?' onto '+s.road:'';
+   const turn={left:'Turn left',right:'Turn right','slight left':'Bear left','slight right':'Bear right','sharp left':'Make a sharp left','sharp right':'Make a sharp right',uturn:'Make a U-turn',straight:'Continue straight'}[s.modifier]||'Continue';
+   if(s.type==='arrive')return 'You have arrived. Stop in a safe place';
+   if(s.type==='depart')return 'Start riding'+road;
+   if(['roundabout','rotary','roundabout turn'].includes(s.type))return s.exit?'Enter the roundabout and take exit '+s.exit:'Enter the roundabout and follow road signs';
+   if(['exit roundabout','exit rotary'].includes(s.type))return 'Exit the roundabout'+road;
+   if(s.type==='merge')return 'Merge '+(s.modifier==='left'?'left':s.modifier==='right'?'right':'onto the road')+road;
+   if(s.type==='fork')return (s.modifier.includes('left')?'Keep left':s.modifier.includes('right')?'Keep right':'Continue straight')+' at the fork'+road;
+   if(['off ramp','on ramp'].includes(s.type))return turn+(s.type==='off ramp'?', leave the ramp':', enter the ramp')+road;
+   return turn+road;
+  }
   const road=s.road?'，沿'+s.road+'行駛':'',turn=turns[s.modifier];
   if(s.type==='arrive')return '抵達目的地，請在安全處停車';
   if(s.type==='depart')return '開始行駛'+road;
@@ -15,13 +27,14 @@
   if(['turn','end of road','continue','new name'].includes(s.type))return (turn||'繼續前進')+road;
   return '依道路指示前進'+road;
  }
- const metres=v=>v>=1000?(v/1000).toFixed(1)+' 公里':Math.max(0,Math.round(v/10)*10)+' 公尺';
- function create(route){
+ const metres=(v,language='zh')=>v>=1000?(v/1000).toFixed(1)+(language==='en'?' kilometres':' 公里'):Math.max(0,Math.round(v/10)*10)+(language==='en'?' metres':' 公尺');
+ function create(route,options={}){
   const coords=route.coordinates,steps=route.steps||[],cumulative=[0];
   for(let i=1;i<coords.length;i++)cumulative.push(cumulative[i-1]+distance(coords[i-1],coords[i]));
   const available=route.directionsAvailable===true&&steps.length>=2&&steps.every((s,i)=>Number.isInteger(s.shapeIndex)&&s.shapeIndex>=0&&s.shapeIndex<coords.length&&(!i||s.shapeIndex>=steps[i-1].shapeIndex));
   let progress=0,lastTime=null,lastFix=null,lastObserved=null,index=1,started=false,token=0;
   const spoken=new Set(),retryAfter=new Map();
+  let speechLanguage=null;
   const unavailable={available:false,text:'這條路線沒有路口資料，請依地圖與道路標誌行駛',distance:'',speech:null};
   const junctionTypes=['fork','merge','on ramp','off ramp','roundabout','rotary','roundabout turn','exit roundabout','exit rotary'];
   const decisions=available?steps.filter(s=>junctionTypes.includes(s.type)||['turn','end of road'].includes(s.type)&&s.modifier!=='straight'||['continue','new name'].includes(s.type)&&s.modifier&&s.modifier!=='straight').map(s=>({at:cumulative[s.shapeIndex],complex:junctionTypes.includes(s.type)||/sharp|uturn/.test(s.modifier)})):[];
@@ -58,9 +71,10 @@
    while(index<steps.length-1&&progress>cumulative[steps[index].shapeIndex]+12)index++;
    const step=steps[index],remaining=Math.max(0,cumulative[step.shapeIndex]-progress),total=cumulative.at(-1),left=Math.max(0,total-progress);
    let speech=null,phase=remaining<=Math.max(22,(speed??0)*2)?'near':remaining<=Math.max(60,Math.min(250,(speed??0)*12))?'advance':null;
+   const language=options.language?.()==='en'?'en':'zh';if(language!==speechLanguage){speechLanguage=language;spoken.clear();retryAfter.clear();}
    if(speed!==null&&speed>=1.4&&phase&&!spoken.has(index+':'+phase)&&now>=(retryAfter.get(index+':'+phase)||0)){
     spoken.add(index+':'+phase);if(phase==='near')spoken.add(index+':advance');
-    speech={key:index+':'+phase,text:(phase==='advance'?'前方 '+metres(remaining)+'，':'現在，')+instruction(step),token,index};
+    speech={key:index+':'+phase,text:(phase==='advance'?(language==='en'?'In '+metres(remaining,'en')+', ':'前方 '+metres(remaining)+'，'):(language==='en'?'Now, ':'現在，'))+instruction(step,language),token,index};
    }
    return {available,reliable:true,index,step,camera:camera(),text:instruction(step),distance:metres(remaining),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
   }
