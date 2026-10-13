@@ -2,9 +2,16 @@
 // Prototype observations are enabled for field testing, explicitly separate from validated scoring.
 export interface AnalysisConfig {version:string;calibrated:boolean;experimental?:boolean;brakeMps2:number;cornerDegS:number;minimumSpeedMps:number;holdMs:number;cooldownMs:number}
 export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-4',calibrated:false,experimental:true,brakeMps2:2,cornerDegS:45,minimumSpeedMps:3,holdMs:400,cooldownMs:3000});
-export interface RideEvent {type:'braking'|'cornering';at:number;latitude:number;longitude:number;intensity:number;detail:string;measurements?:{speedKmh:number;durationMs:number;decelerationMps2?:number;rotationDegS?:number}}
+export interface RideEvent {type:'braking'|'cornering';at:number;latitude:number;longitude:number;intensity:number;detail:string;distanceKm?:number;measurements?:{speedKmh:number;durationMs:number;decelerationMps2?:number;rotationDegS?:number}}
 export interface Analysis {version:string;durationSeconds:number;distanceKm:number;gpsSamples:number;motionSamples:number;reasons:string[];scoreReady:boolean;score:number|null;brakingScore:number|null;corneringScore:number|null;events:RideEvent[];counts:{braking:number|null;cornering:number|null};scoringStatus?:'experimental'|'calibrated'|'unavailable';observedSeconds?:number;coveragePercent?:number;track?:number[][][];recording?:{permission:string;maxGpsGapMs:number;maxMotionGapMs:number|null;motionHz:number;knownSpeedPercent:number};}
 const distance=(a:number[],b:number[])=>{const r=Math.PI/180,x=(b[1]-a[1])*r,y=(b[2]-a[2])*r;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(x/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(y/2)**2)));};
+// Private location labels are derived locally, never sent to Gemini or a geocoder.
+// Count only the same valid GPS intervals as the report's effective distance.
+export function locateEvents(events:RideEvent[],gps:number[][]){
+ let metres=0;const positions=new Map<number,number>();
+ gps.forEach((b,i)=>{if(i){const a=gps[i-1],dt=(b[0]-a[0])/1000,step=distance(a,b);if(!b[6]&&dt>0&&dt<=3&&step<=60*dt+a[3]+b[3])metres+=step;}positions.set(b[0],Math.round(metres)/1000);});
+ return events.map(e=>positions.has(e.at)?{...e,distanceKm:positions.get(e.at)}:e);
+}
 export function analyseRide(chunks:{gps:number[][];motion:number[][];gaps:{at:number;reason:string}[]}[],startedAt:number,endedAt:number,permission:string,config:AnalysisConfig={...analysisConfig}) : Analysis {
  const gps=chunks.flatMap(c=>c.gps),motion=chunks.flatMap(c=>c.motion),gaps=chunks.flatMap(c=>c.gaps).sort((a,b)=>a.at-b.at);
  const reasons:string[]=[],seconds=Math.max(0,(endedAt-startedAt)/1000);
@@ -61,5 +68,6 @@ export function analyseRide(chunks:{gps:number[][];motion:number[][];gaps:{at:nu
  // Blend event rates per km and per minute; trip length alone never incurs a penalty.
  const score=(type:RideEvent['type'])=>{const severity=result.events.filter(e=>e.type===type).reduce((n,e)=>n+e.intensity,0);return Math.round(Math.max(0,100-10*(severity/Math.max(.1,observedMetres/1000)+severity/Math.max(.5,observedSeconds/60))/2));};
  result.brakingScore=score('braking');result.corneringScore=score('cornering');result.score=Math.round((result.brakingScore+result.corneringScore)/2);result.scoreReady=true;
+ result.events=locateEvents(result.events,gps);
  result.scoringStatus=config.calibrated?'calibrated':'experimental';result.counts={braking:result.events.filter(e=>e.type==='braking').length,cornering:result.events.filter(e=>e.type==='cornering').length};return result;
 }

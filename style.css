@@ -1526,3 +1526,53 @@ dialog#status:not([open]) { display:none; }
 #onboardingCard button:focus-visible{outline:3px solid #4487c4;outline-offset:3px}
 @media(prefers-color-scheme:dark){#onboardingDialog{--dialog-surface:#1e2934;--dialog-text:#edf3f8;--dialog-muted:#b0c1ce;--dialog-border:#415567;--dialog-soft:#34485b;color-scheme:dark}#onboardingNext{background:#b7d5ef;color:#152d42}#onboardingSpotlight{border-color:#b7d5ef}}
 @media(max-width:480px){#onboardingCard{width:min(320px,calc(100% - 32px));padding:18px 20px}.guide-progress{margin-bottom:14px}.guide-icon{width:36px;height:36px;margin-bottom:12px}#onboardingTitle{font-size:20px}.guide-actions{margin-top:18px}}
+
+/* Mobile details keep the route cards and primary action in place. */
+.route-info-dialog { width:min(520px,calc(100vw - 32px)); max-height:45dvh; padding:20px; }
+.route-info-dialog .dialog-heading { align-items:center; gap:12px; }
+.route-info-dialog h2 { margin:0; font-size:19px; }
+.route-info-dialog p { font-size:13px; line-height:1.65; }
+.route-info-dialog a { display:block; margin-top:16px; color:var(--dialog-accent); }
+@media(max-width:768px){
+ .route-choices-ready .route-choice .route-carbon:not([hidden]) { display:block!important; font-size:9px; line-height:14px; color:var(--v2-muted); }
+ .route-choices-ready:not(.route-details-expanded) #routeEmissionDetails { display:none; }
+}
+
+.ride-quality { margin:14px 0; padding:12px 14px; border:1px solid var(--dialog-border); border-radius:14px; }
+.ride-quality summary { cursor:pointer; font-size:13px; color:var(--dialog-muted); }
+.ride-event { margin:10px 0; padding:14px; border:1px solid var(--dialog-border); border-radius:14px; background:var(--dialog-field); }
+.ride-event summary { position:relative; display:flex; flex-direction:column; justify-content:center; gap:5px; min-height:48px; padding-right:28px; list-style:none; }
+.ride-event summary::-webkit-details-marker { display:none; }
+.ride-event summary::after { content:'⌄'; position:absolute; right:4px; top:10px; font-size:22px; color:var(--dialog-accent); }
+.ride-event[open] summary::after { content:'⌃'; }
+.ride-event summary span { font-size:12px; line-height:1.6; color:var(--dialog-muted); }
+.ride-event summary strong { font-size:14px; }
+.ride-coach { --coach-on-accent:#fff; margin:20px 0 24px; padding:20px; border:1px solid var(--dialog-border); border-radius:18px; background:var(--dialog-field); }
+.ride-coach-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.ride-coach-heading h3 { margin:0; font-size:18px; }
+.ride-coach-status { flex-shrink:0; padding:4px 8px; border-radius:7px; font-size:12px; color:var(--dialog-muted); background:var(--dialog-surface); }
+.ride-coach-status[hidden],#rideReportGenerate[hidden] { display:none; }
+#rideReportTips { margin:18px 0 12px; padding-left:20px; }
+#rideReportTips:empty { display:none; }
+#rideReportTips li { margin:14px 0; padding-left:3px; font:500 17px/1.85 'Noto Sans TC','Microsoft JhengHei',system-ui,sans-serif; letter-spacing:.015em; color:var(--dialog-text); }
+#rideReportTips .ride-tip-context { color:var(--dialog-accent); font-weight:700; }
+#rideReportTips .ride-tip-advice { font-weight:500; }
+#rideReportTips li::marker { color:var(--dialog-muted); }
+.ride-coach-note { margin:12px 0 18px; font-size:12px; line-height:1.6; color:var(--dialog-muted); }
+#rideReportActionMessage:empty { display:none; }
+#rideReportActionMessage { font-size:13px; line-height:1.7; }
+.ride-coach-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:16px; border-top:1px solid var(--dialog-border); }
+#rideReportMap { width:auto; min-height:44px; padding:8px 0; margin:0; border:0; background:transparent; color:var(--dialog-accent); font:500 14px/1.5 system-ui; cursor:pointer; }
+.ride-export-menu { position:relative; flex-shrink:0; }
+.ride-export-menu summary { display:flex; align-items:center; justify-content:center; gap:12px; min-height:44px; padding:10px 16px; box-sizing:border-box; border-radius:11px; background:var(--dialog-accent); color:var(--coach-on-accent); font:600 14px/1.5 system-ui; cursor:pointer; list-style:none; }
+.ride-export-menu summary::-webkit-details-marker { display:none; }
+.ride-export-chevron { display:block; width:16px; height:16px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.ride-export-menu[open] .ride-export-chevron { transform:rotate(180deg); }
+.ride-export-options { position:absolute; right:0; bottom:calc(100% + 8px); z-index:2; width:210px; padding:6px; border:1px solid var(--dialog-border); border-radius:12px; background:var(--dialog-surface); box-shadow:0 8px 24px #0002; }
+.ride-export-options button { display:block; width:100%; min-height:44px; padding:10px 12px; margin:0; text-align:left; border:0; border-radius:8px; background:transparent; color:var(--dialog-text); font:14px/1.5 system-ui; cursor:pointer; }
+.ride-export-options button:hover { background:var(--dialog-soft); }
+.ride-export-options button:disabled { opacity:.5; cursor:wait; }
+.ride-coach :is(button,summary):focus-visible { outline:2px solid var(--dialog-accent); outline-offset:3px; }
+@media(max-width:480px) { .ride-coach { padding:16px; } .ride-coach-heading h3 { font-size:17px; } #rideReportTips li { font-size:16px; } .ride-coach-actions { gap:8px; } #rideReportMap { font-size:13px; } .ride-export-menu summary { font-size:13px; padding-inline:12px; } }
+
+@media(prefers-color-scheme:dark) { .ride-coach { --coach-on-accent:#182c3e; } }

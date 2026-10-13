@@ -23,7 +23,7 @@ test('native Worker runtime supports provider requests and never follows credent
  const value=kind==='/mail'?await sendAuthMail({AUTH_MAIL_ENABLED:'1',GMAIL_CLIENT_ID:'fixture-client',GMAIL_CLIENT_SECRET:'fixture-secret',GMAIL_REFRESH_TOKEN:'fixture-refresh'},{query:async()=>[{count:1,start_ms:Date.now()}]},'rider@example.invalid','verify','https://app.fixture.test/#verify-email=fixture'):
  kind==='/places'?await searchPlaces({query:'公開地標'},{PLACES_PROVIDER:'tomtom',TOMTOM_API_KEY:'fixture-provider-key'},fetch,request.signal):
  kind==='/route'?await routeCandidates({origin:{lat:22.63,lng:120.3},destination:{lat:22.64,lng:120.31},excluded:[]},{ROUTING_URL:'https://routes.fixture.test/route'},fetch,request.signal):
- await generateCoach({scoreReady:true,reasons:[],score:100,brakingScore:100,corneringScore:100,durationSeconds:600,distanceKm:5,counts:{braking:0,cornering:0}},{GEMINI_ENABLED:'1',GEMINI_API_KEY:'fixture-provider-key'});
+ await generateCoach({scoreReady:true,reasons:[],score:100,brakingScore:100,corneringScore:100,durationSeconds:600,distanceKm:5,events:[],counts:{braking:0,cornering:0}},{GEMINI_ENABLED:'1',GEMINI_API_KEY:'fixture-provider-key'});
  return Response.json(value??{ok:true});}catch(error){return Response.json({error:error.code||'runtime_failure'},{status:503});}}};
  `},bundle:true,write:false,format:'esm',platform:'browser',target:'es2022',external:['node:*']}).outputFiles[0].text;
  let redirect=false,calls=0;

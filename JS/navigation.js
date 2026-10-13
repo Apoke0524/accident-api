@@ -6,11 +6,12 @@
     const labels={fastest:'最快',safe:'安全優先',balanced:'平衡'};
     let guidance=null,guideTimer=null,guideRevision=0,turnVoice=true,cameraContext=null;
     function stopGuidance(){guideRevision++;guidance=null;cameraContext=null;root.pauseNavigationCamera?.();if(guideTimer!==null)clearInterval(guideTimer);guideTimer=null;root.cancelNavigationVoice?.();if(el('turnBanner'))el('turnBanner').hidden=true;el('turnStepsDialog')?.close();}
-    function paintGuide(value){if(!el('turnBanner')||!active)return;el('turnBanner').hidden=false;el('turnInstruction').textContent=value.text;el('turnDistance').textContent=value.distance||'路口導航';el('turnRemaining').textContent=value.reliable?'剩餘 '+root.TurnGuidance.metres(value.remainingMetres)+' · 約 '+Math.ceil(value.remainingSeconds/60)+' 分鐘':'轉向提醒以可靠定位為準';
+    function paintGuide(value){if(!el('turnBanner')||!active)return;const location=root.getLocationStatus?.();if(!value.reliable&&location&&location.state!=='active')value={...value,text:location.title+' · 暫停轉向提醒'};el('turnBanner').hidden=false;el('turnInstruction').textContent=value.text;el('turnDistance').textContent=value.distance||'路口導航';el('turnRemaining').textContent=value.reliable?'剩餘 '+root.TurnGuidance.metres(value.remainingMetres)+' · 約 '+Math.ceil(value.remainingSeconds/60)+' 分鐘':'轉向提醒以可靠定位為準';
         if(!value.reliable){cameraContext=null;root.cancelNavigationVoice?.();}
         if(value.speech){const revision=guideRevision,engine=guidance;if(turnVoice&&root.playNavigationVoice)Promise.resolve(root.playNavigationVoice(value.speech.text,{isRelevant:()=>active&&turnVoice&&revision===guideRevision&&engine.isRelevant(value.speech),onInterrupted:()=>engine.speechFailed(value.speech)})).then(started=>{if(!started)engine.speechFailed(value.speech);});else engine.speechFailed(value.speech);}
         for(let i=0;i<(el('turnStepsList')?.children.length||0);i++)el('turnStepsList').children[i].setAttribute('aria-current',i===value.index?'step':'false');
     }
+    root.onNavigationLocationState=state=>{if(active&&state.state!=='active')paintGuide({reliable:false,text:state.title,distance:'',speech:null});};
     function startGuidance(){stopGuidance();if(!root.TurnGuidance||!selectedRoute||!active)return;guidance=root.TurnGuidance.create(selectedRoute);el('turnStepsList').replaceChildren();guidance.steps.forEach(s=>{const row=document.createElement('li');row.textContent=root.TurnGuidance.instruction(s)+' · '+root.TurnGuidance.metres(s.distance);el('turnStepsList').append(row);});
         paintGuide(guidance.available?{text:'等待可靠定位，準備路口導航'}:guidance.update(null));
         guideTimer=setInterval(()=>{if(guidance?.available){const status=guidance.health();if(status)paintGuide(status);}},1000);
@@ -21,7 +22,7 @@
     root.canNavigationArrive=()=>guidance?.available?guidance.canArrive():true;
     const minutes=seconds=>(seconds/60).toFixed(1);
     function emission(route){const fuel=root.FuelEconomy,bike=root.BikePreferences?.read(root.currentAccount?.id);return fuel?.catalog?fuel.estimate(fuel.catalog,bike,route.distance/1000):null;}
-    function emissionText(value){return value?'估算 CO₂e：約 '+value.kg.toFixed(2)+' kg':'估算 CO₂e：待補油耗資料';}
+    function emissionText(value){return value?'估算 CO₂e：約 '+Math.round(value.kg*1000)+' g':'估算 CO₂e：待補油耗資料';}
     function showEmission(){if(!selectedRoute)return;const value=emission(selectedRoute);el('routeEmission').textContent=emissionText(value);el('routeEmissionDetails').hidden=!value;
         if(value)el('routeEmissionMethod').textContent='採用'+value.source+' '+value.kmL+' km/L；距離 ÷ 油耗 × 2.3210 kg CO₂e/L。汽油使用端估算，不含製造、燃料上游排放或額外怠速；實際油耗依路況不同。';}
     root.FuelEconomy?.ready.then(()=>{if(routePlan){renderChoices();choose(selectedRoute,preference,false);}});
@@ -39,7 +40,15 @@
         if(el('routeLoadingText'))el('routeLoadingText').textContent=replanning?'正在重新規劃，請稍候':'正在規劃路線，請稍候';
         for(const id of ['routeGpsBtn','routePickBtn','routePickConfirm','routeChangeOriginBtn'])el(id).disabled=busy;
     }
-    function routeDetails(open){document.body.classList.toggle('route-details-expanded',open);el('routeDetailsToggle').setAttribute('aria-expanded',String(open));el('routeDetailsToggle').textContent=open?'收起詳情':'詳情';}
+    function routeDetails(open){
+        const mobile=root.matchMedia?.('(max-width:768px)').matches;
+        if(mobile&&el('routeInfoDialog')){document.body.classList.remove('route-details-expanded');el('routeDetailsToggle').setAttribute('aria-expanded','false');el('routeDetailsToggle').textContent='詳情';
+            if(open&&selectedRoute){el('routeInfoTitle').textContent='路線詳情 · '+labels[preference];el('routeInfoSummary').textContent=minutes(selectedRoute.duration)+' 分 · '+(selectedRoute.distance/1000).toFixed(2)+' 公里 · A1:'+selectedRoute.counts.A1+' · A2:'+selectedRoute.counts.A2+' · 通報:'+selectedRoute.counts.report;
+                el('routeInfoCarbon').textContent=emission(selectedRoute)?el('routeEmissionMethod').textContent+' 數值僅供參考；幾克的差異不代表實際行駛一定更省油。':'尚未設定油耗，可到個人檔案選擇車款或填入實測油耗。';el('routeInfoGoogle').href=services.googleDirections(destination,origin);el('routeInfoDialog').showModal();
+            }else el('routeInfoDialog').close();return;}
+        document.body.classList.toggle('route-details-expanded',open);el('routeDetailsToggle').setAttribute('aria-expanded',String(open));el('routeDetailsToggle').textContent=open?'收起詳情':'詳情';}
+    el('routeInfoClose')?.addEventListener('click',()=>el('routeInfoDialog').close());
+    el('routeInfoChangeOrigin')?.addEventListener('click',()=>{el('routeInfoDialog').close();el('routeChangeOriginBtn').click();});
     el('routeDetailsToggle').addEventListener('click',()=>routeDetails(el('routeDetailsToggle').getAttribute('aria-expanded')!=='true'));
     function cancelPicking(){picking=false;map.getContainer().classList.remove('pick-route-origin');document.body.classList.remove('route-origin-picking');el('routeOriginPin').hidden=true;el('routePickActions').hidden=true;el('routePickBtn').setAttribute('aria-pressed','false');}
     function cancelRequest(){routeRevision++;routeRequest?.abort();routeRequest=null;planningFeedback(false);cancelPicking();el('routeTimeDialog')?.close();el('routeStartBtn').disabled=false;}
@@ -78,14 +87,14 @@
             const distance=document.createElement('span'),risk=document.createElement('span');distance.className='route-choice-distance';risk.className='route-choice-risk';distance.textContent=(route.distance/1000).toFixed(2)+' 公里';risk.textContent=' · A1:'+route.counts.A1+'  A2:'+route.counts.A2;stats.append(distance,risk);
             button.setAttribute('aria-label',roles.map(r=>r.label).join('／')+'，'+time.textContent+'，'+distance.textContent+'，A1 '+route.counts.A1+'，A2 '+route.counts.A2+'，民眾通報 '+route.counts.report);
             note.textContent='通報:'+route.counts.report+' · '+(route.duration===routePlan.selection.fastest.duration?'以預估抵達時間為優先':'比最快多 '+minutes(route.duration-routePlan.selection.fastest.duration)+' 分');
-            const carbon=document.createElement('small');carbon.className='route-carbon';carbon.textContent=emissionText(emission(route));
+            const carbon=document.createElement('small'),carbonValue=emission(route);carbon.className='route-carbon';carbon.hidden=!carbonValue;carbon.textContent=carbonValue?emissionText(carbonValue):'';
             const mini=document.createElement('span');mini.className='route-choice-counts';
             for(const [label,count]of [['A1',route.counts.A1],['A2',route.counts.A2],['通報',route.counts.report]]){const item=document.createElement('span');item.textContent=label+':'+count;mini.append(item);}
             button.append(title,stats,mini,note,carbon);button.addEventListener('click',()=>{if(routeRequest)return;choose(route,roles.some(r=>r.preference===preference)?preference:roles[0].preference,!active);});
             el('routeChoices').append(button);
         }
         el('routePreferenceLabel').hidden=!routePlan.choices.some(c=>c.roles.length>1);
-        el('routeEmission').hidden=false;el('routeStartBtn').hidden=false;el('routeChangeOriginBtn').hidden=false;
+        el('routeEmission').hidden=true;el('routeStartBtn').hidden=false;el('routeChangeOriginBtn').hidden=false;
         el('routeOverLimitBtn').hidden=!routePlan.selection.overLimitOption;
         el('routePanel').querySelector('.route-actions').hidden=true;
         document.body.classList.add('route-choices-ready');

@@ -36,7 +36,10 @@ export async function cleanupRides(store:Database){
 }
 export async function handleRides(store:Database,owner:string,path:string,method:string,body:unknown,env:CoachEnv={},send:typeof fetch=fetch){
  if(path==='/api/rides'){
-  if(method==='GET')return {trips:await store.query('SELECT id,started_at,ended_at,expires_at,status,permission,summary FROM rider_trip WHERE user_id=$1 ORDER BY created_at DESC LIMIT 30',[owner])};
+  // Completed server analysis checks accepted samples. Prefer it over the old callback probe.
+  if(method==='GET')return {trips:await store.query(`SELECT t.id,t.started_at,t.ended_at,t.expires_at,t.status,t.permission,
+   CASE WHEN r.analysis IS NOT NULL THEN coalesce(t.summary,'{}'::jsonb)||jsonb_build_object('reasons',r.analysis->'reasons') ELSE t.summary END AS summary
+   FROM rider_trip t LEFT JOIN rider_trip_report r ON r.trip_id=t.id WHERE t.user_id=$1 ORDER BY t.created_at DESC LIMIT 30`,[owner])};
   if(method!=='POST')throw new HttpError(405,'method_not_allowed');
   const b=rideStart(body);
   const rows=await store.query(`INSERT INTO rider_trip(id,user_id,started_at,permission) VALUES ($1,$2,to_timestamp($3/1000.0),$4)

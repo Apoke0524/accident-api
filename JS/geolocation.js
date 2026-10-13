@@ -14,6 +14,8 @@ let gpsStatusTimer = null;
 let userMarker = null;
 let latestPosition = null;
 let latestUsable=false;
+let locationStatus={state:'disabled',title:'定位未啟用'};
+window.getLocationStatus=()=>({...locationStatus});
 window.isFollowMode = true;
 const ridingCamera=window.RidingCamera.create();
 let riderMode=null,cameraZoom=null,noticeTimer=null;
@@ -247,6 +249,8 @@ function checkAndPlayAlerts() {
 }
 
 function setLocationAppearance(state, title) {
+    locationStatus={state,title};
+    window.onNavigationLocationState?.(locationStatus);
     const card=document.getElementById('status');
     if(card?.dataset)card.dataset.locationState=state;
     const heading=document.getElementById('statusHeading');

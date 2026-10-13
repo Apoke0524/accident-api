@@ -40,3 +40,5 @@ test('empty, same-route and invalid ETA candidates are explicit rather than thre
  assert.equal(risk.selectCandidates([]).status,'no_candidates');const c={id:'only',duration:60,weightedExposure:0};const s=risk.selectCandidates([c]);assert.equal(s.fastest,s.safe);assert.equal(s.safe,s.balanced);
  assert.throws(()=>risk.selectCandidates([{...c,duration:0}]));assert.throws(()=>risk.selectCandidates([c,c]));
 });
+
+test('balanced A1 priority applies before the intermediate-time preference',()=>{const candidates=[{id:'fast',duration:330,weightedExposure:37,counts:{A1:2,A2:21,report:0}},{id:'safe',duration:366,weightedExposure:31,counts:{A1:2,A2:15,report:0}},{id:'middle',duration:336,weightedExposure:47,counts:{A1:4,A2:15,report:0}}];const s=risk.selectCandidates(candidates);assert.equal(s.balanced.counts.A1,2);assert.notEqual(s.balanced.id,'middle');candidates.push({id:'low-a1',duration:380,weightedExposure:35,counts:{A1:1,A2:27,report:0}});assert.equal(risk.selectCandidates(candidates).balanced.id,'low-a1');});

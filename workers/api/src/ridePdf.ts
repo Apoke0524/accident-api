@@ -61,17 +61,17 @@ export function ridePdf(font:ReportFont,trip:{started_at:unknown;ended_at:unknow
  newPage();paragraph('你的騎乘報告',28);y+=6;paragraph(date(trip.started_at)+' - '+date(trip.ended_at),10);paragraph('所有時間採台灣時間 · '+(trip.status==='complete'?'行程完成':'行程中斷'),10);y+=16;
  const cards=[['有效距離',number(a.distanceKm,2)+' 公里'],['記錄時間',number(a.durationSeconds/60)+' 分鐘'],['急煞',a.counts.braking===null?'尚未判定':a.counts.braking+' 次'],['過彎動作',a.counts.cornering===null?'尚未判定':a.counts.cornering+' 次']];
  for(let i=0;i<cards.length;i++){const x=40+i*131;rect(x,y,122,68,'.93 .96 .99');text(cards[i][0],x+10,y+21,10);text(cards[i][1],x+10,y+47,14);}y+=90;
- paragraph(a.scoreReady?(a.scoringStatus==='experimental'?'試驗參考分數 ':'騎乘表現 ')+number(a.score,0)+' / 100':a.reasons.includes('calibration_pending')?'事件評分尚未開放':'這趟資料不足，暫不評分',20);
- if(a.scoringStatus==='experimental')paragraph('次數與分數尚未完成實車校準，可能漏判／誤判，供測試回顧。',10);
+ paragraph(a.scoreReady?(a.scoringStatus==='experimental'?'騎乘參考分數 ':'騎乘表現 ')+number(a.score,0)+' / 100':a.reasons.includes('calibration_pending')?'事件評分尚未開放':'這趟資料不足，暫不評分',20);
+ paragraph('手機感測結果僅供參考，可能漏判或誤判；事件門檻尚未完成實車校準。',10);
  paragraph('減速平順度：'+(a.scoreReady?number(a.brakingScore,0)+' / 100':'尚未判定')+'   過彎平順度：'+(a.scoreReady?number(a.corneringScore,0)+' / 100':'尚未判定'),11);
  if(a.scoreReady&&Number.isFinite(a.brakingScore)&&Number.isFinite(a.corneringScore)){y+=8;for(const [label,value,color]of [['減速',a.brakingScore,'.09 .34 .64'],['過彎',a.corneringScore,'.45 .28 .66']] as const){text(label,40,y+10,10);rect(78,y,430,10,'.93 .96 .99');rect(78,y,430*Math.max(0,Math.min(100,value!))/100,10,color);text(String(value),518,y+10,10);y+=22;}y+=8;paragraph('分數越高，觀測到的操作越平順；不代表安全保證。',9);}
  if(!a.scoreReady)paragraph('仍可回顧距離與時間；「尚未判定」不代表沒有急煞或過彎事件。',10);
  for(const reason of a.reasons)paragraph('• '+(quality[reason]||'資料品質不足'),10);
- if(a.recording){y+=8;paragraph((a.recording.permission==='granted'?'記錄選項：GPS 與動作資料':'記錄選項：僅 GPS／動作未授權')+'；GPS '+a.gpsSamples+' 筆，動作 '+a.motionSamples+' 筆（約 '+number(a.recording.motionHz)+' Hz）。',10);paragraph('最長定位缺口：'+number(a.recording.maxGpsGapMs/1000)+' 秒；速度欄位可用率：'+a.recording.knownSpeedPercent+'%。',10);}
- if(Number.isFinite(a.coveragePercent))paragraph('有效觀測：'+a.coveragePercent+'%（'+a.observedSeconds+' 秒）；缺口區間不計次、不計分。',10);
+ if(a.recording)paragraph((a.recording.permission==='granted'?'使用 GPS 與手機動作記錄':'僅有定位記錄')+'；最長定位中斷約 '+number(a.recording.maxGpsGapMs/1000)+' 秒。',10);
+ if(Number.isFinite(a.coveragePercent))paragraph('這趟可分析的記錄：'+a.coveragePercent+'%；記錄缺口不計次、不計分。',10);
  section('給你的重點建議');
- const coach=report.coach as {tips?:{text:string}[]}|null;
- if(report.coach_status==='ready'&&Array.isArray(coach?.tips))coach.tips.slice(0,3).forEach((tip,i)=>paragraph((i+1)+'. '+String(tip.text).slice(0,300)));
+ const coach=report.coach as {tips?:{text:string;eventRef?:number}[]}|null;
+ if(report.coach_status==='ready'&&Array.isArray(coach?.tips))coach.tips.slice(0,3).forEach((tip,i)=>{paragraph((i+1)+'. '+String(tip.text).slice(0,300));if(tip.eventRef&&a.events[tip.eventRef-1])paragraph('對應事件 '+tip.eventRef+(Number.isFinite(a.events[tip.eventRef-1].distanceKm)?' · 有效行程約第 '+number(a.events[tip.eventRef-1].distanceKm)+' 公里處':'')+'；位置請對照下方示意與明細。',10);});
  else paragraph(a.scoreReady?'尚未生成 AI 建議；你可以在 App 中先生成，再重新匯出。':'這趟資料尚未達標，不會生成 AI 建議。');
  paragraph('AI 建議可能有誤，僅供騎乘後參考；分數不代表事故機率或安全保證。',10);
  space(270);section('行程與事件位置示意');
@@ -94,6 +94,7 @@ export function ridePdf(font:ReportFont,trip:{started_at:unknown;ended_at:unknow
   paragraph(e.type==='braking'?'手機與定位資料觀測到一段較突然的減速。':'手機資料觀測到持續的過彎動作，不表示過彎速度過快。',10);
   paragraph('當時速度：約 '+number(e.measurements?.speedKmh)+' km/h · 持續約 '+number((e.measurements?.durationMs||0)/1000)+' 秒',10);
   paragraph('觀測強度：'+(e.intensity>=2?'較強':e.intensity>=1.5?'明顯':'接近判定門檻')+'（不代表危險程度）',10);
+  if(Number.isFinite(e.distanceKm))paragraph('有效行程約第 '+number(e.distanceKm)+' 公里處。',10);
   paragraph('事件位置：'+number(e.latitude,5)+', '+number(e.longitude,5)+'；道路位置可回 App 查看。',9);y+=8;
  });
  commands.forEach((p,i)=>{page=p;text('私人報告 · 僅供本人參考',40,814,9);text(`${i+1} / ${commands.length}`,510,814,9);const content=pdf.stream(bytes(p.join('\n')));pageIds.push(pdf.add(`<< /Type /Page /Parent ${pagesRoot} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F ${type0} 0 R >> >> /Contents ${content} 0 R >>`));});
