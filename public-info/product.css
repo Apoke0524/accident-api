@@ -30,4 +30,6 @@
 .report-demo-insights li>span{font-size:12px;width:30px;height:30px}.report-demo-insights li strong{font-size:15px}.report-demo-insights li p{font-size:14px}
 @media(max-width:760px){.journey-steps h3{font-size:20px}.journey-steps p{font-size:15px}.report-layout{gap:32px}.report-preview{padding:24px}.report-preview h3{font-size:26px}.report-copy>p:not(.eyebrow){font-size:16px}.check-list li{font-size:15px}}
 @media(max-width:360px){.report-preview{padding:20px}.report-metrics{gap:14px}.preview-top{gap:7px}.ai-pill{padding-inline:6px}}
+.nav-links .nav-video{display:inline-flex;align-items:center;gap:8px;font-weight:650;color:var(--ink);white-space:nowrap}.nav-video .icon{width:20px;height:20px}
+@media(max-width:760px){.nav{height:auto;min-height:82px;flex-wrap:wrap;padding-block:18px;row-gap:10px}.nav-links{display:flex;order:3;width:100%;justify-content:center}.nav-links>a:not(.nav-video){display:none}.nav-links .nav-video{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:100px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.button:hover{transform:none}}
