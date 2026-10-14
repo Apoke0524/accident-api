@@ -14,6 +14,9 @@ test('event advice accepts concrete paraphrases without requiring a fixed invita
   '手機觀測到轉向動作，入彎前調整車速，轉向時讓傾角變化更平穩。',
   '手機觀測僅供參考，轉向操作應平穩，減少突然改變傾角。',
   '手機觀測僅供參考，留出跟車距離，提早輕柔煞車。',
+  '手機觀測到轉向動作，建議減緩轉向時的傾角變化，保持車身穩定。',
+  '手機觀測僅供參考，建議放慢轉向速度，避免突然改變傾角。',
+  '手機觀測僅供參考，彎中保持適當且平穩的車身傾斜角度。',
  ]){
   const result=await generateCoach(analysis,env,async()=>response({category:'cornering',eventRef:1,text}));
   assert.equal(result.tips[0].text,text);assert.equal(result.tips[0].eventRef,1);
@@ -48,6 +51,8 @@ test('wording flexibility does not admit generic advice, invented evidence or qu
  const valid={category:'cornering',eventRef:1,text:'手機觀測僅供參考，入彎前減速、彎中平順操作。'};
  for(const [tip,reason] of [
   [{...valid,text:'手機觀測到轉向動作，請繼續努力。'},'missing_action'],
+  [{...valid,text:'手機觀測到轉向動作，保持良好習慣。'},'missing_action'],
+  [{...valid,text:'手機觀測到轉向動作，建議維持這份參考紀錄。'},'missing_action'],
   [{...valid,eventRef:999},'invalid_event_reference'],
   [{...valid,eventRef:'1'},'invalid_event_reference'],
   [{...valid,eventRef:undefined,ref:1},'invalid_event_reference'],
