@@ -6,8 +6,8 @@
     let alternativeLines=[];
     function clearAlternatives(){alternativeLines.forEach(line=>line.remove());alternativeLines=[];}
     const labels={fastest:'最快',safe:'安全優先',balanced:'平衡'};
-    let guidance=null,guideTimer=null,guideRevision=0,turnVoice=true,cameraContext=null;
-    function stopGuidance(){guideRevision++;guidance=null;cameraContext=null;root.pauseNavigationCamera?.();if(guideTimer!==null)clearInterval(guideTimer);guideTimer=null;root.cancelNavigationVoice?.();if(el('turnBanner'))el('turnBanner').hidden=true;el('turnStepsDialog')?.close();}
+    let guidance=null,guideTimer=null,guideRevision=0,turnVoice=true,cameraContext=null,rideRoadContext=null;
+    function stopGuidance(){guideRevision++;guidance=null;cameraContext=null;rideRoadContext=null;root.pauseNavigationCamera?.();if(guideTimer!==null)clearInterval(guideTimer);guideTimer=null;root.cancelNavigationVoice?.();if(el('turnBanner'))el('turnBanner').hidden=true;el('turnStepsDialog')?.close();}
     function paintGuide(value){if(!el('turnBanner')||!active)return;const language=root.getNavigationLanguage?.()==='en'?'en':'zh',location=root.getLocationStatus?.(),localizeStatus=text=>{if(language!=='en')return text;return ({'定位未獲允許':'Location permission denied','定位暫時無法取得':'Location temporarily unavailable','定位等候逾時':'Location request timed out','定位訊號中斷':'Location signal interrupted','定位誤差較大':'Location accuracy is low'})[text]||text;};if(!value.reliable&&location&&location.state!=='active')value={...value,text:localizeStatus(location.title)+' · '+(language==='en'?'Turn guidance paused':'暫停轉向提醒')};el('turnBanner').hidden=false;el('turnInstruction').textContent=value.text;el('turnDistance').textContent=value.distance||(language==='en'?'Turn guidance':'路口導航');el('turnRemaining').textContent=value.reliable?(language==='en'?'Remaining '+root.TurnGuidance.metres(value.remainingMetres,'en')+' · about '+Math.ceil(value.remainingSeconds/60)+' min':'剩餘 '+root.TurnGuidance.metres(value.remainingMetres)+' · 約 '+Math.ceil(value.remainingSeconds/60)+' 分鐘'):(language==='en'?'Turn guidance requires reliable location':'轉向提醒以可靠定位為準');
         if(!value.reliable){cameraContext=null;root.cancelNavigationVoice?.();}
         if(value.speech){const revision=guideRevision,engine=guidance;if(turnVoice&&root.playNavigationVoice)Promise.resolve(root.playNavigationVoice(value.speech.text,{isRelevant:()=>active&&turnVoice&&revision===guideRevision&&engine.isRelevant(value.speech),onInterrupted:()=>engine.speechFailed(value.speech)})).then(started=>{if(!started)engine.speechFailed(value.speech);});else engine.speechFailed(value.speech);}
@@ -183,11 +183,12 @@
     root.getNavigationState=()=>({active,preference,selectedId:selectedRoute?.id||null,planning:Boolean(routeRequest),picking});
     root.getNavigationCameraContext=()=>({active,revision:guideRevision,...(active&&!routeRequest&&cameraContext&&Date.now()-cameraContext.at<=3000?cameraContext:{reliable:false,zoom:null})});
     root.getActiveRouteCoordinates=()=>active?selectedRoute?.coordinates:null;
+    root.getRideRoadContext=()=>active&&!routeRequest?rideRoadContext:null;
     root.onNavigationPosition=position=>{
         if(!active||!destination)return;
         lastNavigationPosition=position;
         if(routeRequest)return;
-        const guide=guidance?.update(position);if(guide){cameraContext=guide.reliable&&guide.camera?{...guide.camera,reliable:true,at:Date.now()}:null;paintGuide(guide);}
+        const guide=guidance?.update(position);rideRoadContext=guide?.reliable?guide.roadContext:null;if(guide){cameraContext=guide.reliable&&guide.camera?{...guide.camera,reliable:true,at:Date.now()}:null;paintGuide(guide);}
         const distance=root.RoutePlanning.deviation(position,selectedRoute);
         if(distance===null){offRouteUpdates=0;return;}
         offRouteUpdates=distance>60||guide?.offRoute?offRouteUpdates+1:0;

@@ -44,6 +44,20 @@
    const dense=nearby.some((s,i)=>s.at<=progress+200&&nearby[i+1]&&nearby[i+1].at-s.at>=15&&nearby[i+1].at-s.at<=180);
    return {zoom:special||dense?18:17,complex:special||dense,reason:special?'complex_junction':dense?'consecutive_turns':'simple_route'};
   }
+  function roadContext(at){
+   const clean=value=>typeof value==='string'&&value.trim().length<=100&&!/[<>\x00-\x1f]|https?:\/\//i.test(value)?value.trim():'';
+   let current=steps[0];for(const s of steps){if(cumulative[s.shapeIndex]>progress)break;if(s.type!=='arrive')current=s;}
+   const road=clean(current?.road);if(!road)return null;
+   // Only a validated turn between distinct named roads is called a junction.
+   // Ramps, bridges, forks and distant upcoming instructions remain road labels.
+   for(let i=Math.max(1,index-1);i<=Math.min(steps.length-1,index);i++){
+    const from=clean(steps[i-1].road),to=clean(steps[i].road),step=steps[i];
+    if(from&&to&&from!==to&&['turn','end of road'].includes(step.type)&&step.modifier!=='uturn'&&Math.abs(cumulative[step.shapeIndex]-progress)<=45){
+     return {at,road:from,crossRoad:to,junction:coords[step.shapeIndex].slice()};
+    }
+   }
+   return {at,road};
+  }
   function health(now=Date.now()){
    if(lastObserved&&now-lastObserved<=5000)return null;
    const language=options.language?.()==='en'?'en':'zh';
@@ -82,7 +96,7 @@
     const spokenInstruction=language==='en'?instruction(step,language).replace(/^Turn\b/,'turn'):instruction(step,language);
     speech={key:index+':'+phase,text:(phase==='advance'?(language==='en'?'In '+metres(remaining,'en')+', ':'前方 '+metres(remaining)+'，'):(language==='en'?'Now, ':'現在，'))+spokenInstruction,token,index};
    }
-   return {available,reliable:true,index,step,camera:camera(),text:instruction(step,language),distance:metres(remaining,language),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
+   return {available,reliable:true,index,step,camera:camera(),roadContext:roadContext(t),text:instruction(step,language),distance:metres(remaining,language),remainingMetres:left,remainingSeconds:route.duration*(total?left/total:0),speech,arrived:index===steps.length-1&&left<25};
   }
   function speechFailed(speech,now=Date.now()){if(!speech||speech.index!==index)return;spoken.delete(speech.key);retryAfter.set(speech.key,now+1500);}
   return {update,health,speechFailed,steps:available?steps:[],available,isRelevant(key){return !!lastFix&&Date.now()-lastFix<5000&&key.index===index;},canArrive(){return available?index===steps.length-1&&cumulative.at(-1)-progress<25:false;}};

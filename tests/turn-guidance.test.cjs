@@ -4,6 +4,16 @@ const step=(type,modifier,shapeIndex,road='建國路')=>({type,modifier,shapeInd
 const route={coordinates:coords,distance:420,duration:60,directionsAvailable:true,steps:[step('depart','',0),step('turn','left',2),step('arrive','',4)]};
 const pos=(lng,lat,t,speed=8,accuracy=5)=>({timestamp:t,coords:{longitude:lng,latitude:lat,speed,accuracy}});
 
+test('ride road labels use the current segment and only nearby distinct named turns become junctions',()=>{
+ const now=Date.now(),named={...route,steps:[step('depart','',0,'建國路'),step('turn','left',2,'博愛路'),step('arrive','',4)]};
+ const e=create(named);assert.equal(e.update(pos(120.3,22.64,now),now).roadContext.road,'建國路');
+ const near=e.update(pos(120.3018,22.64,now+6000,30),now+6000).roadContext;
+ assert.equal(near.road,'建國路');assert.equal(near.crossRoad,'博愛路');assert.deepEqual(near.junction,named.coordinates[2]);assert.equal(near.at,now+6000);
+ assert.equal(e.update(pos(120.3019,22.64,now+7000,8,80),now+7000).roadContext,undefined);
+ const ramp=create({...named,steps:[named.steps[0],{...named.steps[1],type:'on ramp'},named.steps[2]]});ramp.update(pos(120.3,22.64,now),now);
+ assert.equal(ramp.update(pos(120.3018,22.64,now+6000,30),now+6000).roadContext.crossRoad,undefined);
+});
+
 test('English turn speech translates actions and distances without pretending to translate Chinese road names',()=>{
  assert.equal(instruction(step('turn','right',1),'en'),'Turn right');assert.equal(instruction(step('turn','right',1,'Main Street'),'en'),'Turn right onto Main Street');
   const now=Date.now(),engine=create({...route,steps:[step('depart','',0),step('turn','left',1),step('arrive','',4)]},{language:()=> 'en'});engine.update(pos(120.3,22.64,now),now);const next=engine.update(pos(120.3002,22.64,now+1000),now+1000);assert.match(next.speech.text,/In .* metres, turn left/);assert.ok(!/[\u4e00-\u9fff]/.test(next.speech.text));assert.equal(next.distance.endsWith(' metres'),true);assert.match(next.text,/Turn left/);

@@ -3,6 +3,13 @@ const {create,config}=require('../JS/rideRecorder.js'),quality=require('../JS/se
 const start=100000,destination={lat:22.65,lng:120.35};
 const pos=(t,values={})=>({timestamp:t,coords:{latitude:22.639,longitude:120.3028,accuracy:5,speed:0,heading:null,...values}});
 const engine=()=>create({startedAt:start,destination,quality:quality.create()});
+
+test('road evidence accompanies only accepted GPS fixes and drains with the same raw chunk',()=>{
+ const e=engine(),context={at:start,road:'建國路',crossRoad:'博愛路',junction:[120.3028,22.639]};
+ e.position(pos(start),start,context);e.position(pos(start+1000),start+1000,context);
+ const chunk=e.drain(start+2000,true);assert.equal(chunk.roads.length,1);assert.equal(chunk.roads[0].at,chunk.gps[0][0]);assert.equal(chunk.roads[0].crossRoad,'博愛路');
+ e.position(pos(start+3000,{accuracy:100}),start+3000,{...context,at:start+3000});assert.equal(e.drain(start+4000,true).roads,undefined);
+});
 test('track excludes stale/imprecise/null coordinates, time reversal and impossible jumps',()=>{
  const e=engine();assert.equal(e.position(pos(start),start).accepted,true);
  for(const [p,now] of [[pos(start),start+1],[pos(start+1000,{latitude:null}),start+1000],[pos(start+2000,{accuracy:70}),start+2000],[pos(start+3000,{latitude:23}),start+3000],[pos(start+4000),start+9000]])assert.equal(e.position(p,now).accepted,false);

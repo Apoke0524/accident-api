@@ -21,7 +21,8 @@
  function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
  const number=(v,digits=1)=>Number.isFinite(v)?v.toFixed(digits):'尚未記錄';
  function eventName(event){return event.type==='braking'?'急煞':'過彎動作';}
- function eventPosition(event,index){return Number.isFinite(event.distanceKm)?'有效行程約第 '+event.distanceKm.toFixed(1)+' 公里處':'事件地圖標記 '+(index+1);}
+ function roadLabel(event){const l=event.location,valid=s=>typeof s==='string'&&s.trim().length>0&&s.length<=100&&!/[<>\x00-\x1f]|https?:\/\//i.test(s);return l&&valid(l.road)?valid(l.crossRoad)&&l.crossRoad!==l.road?l.road+'與'+l.crossRoad+'路口附近':l.road+'路段附近':null;}
+ function eventPosition(event,index){return roadLabel(event)||(Number.isFinite(event.distanceKm)?'有效行程約第 '+event.distanceKm.toFixed(1)+' 公里處':'事件地圖標記 '+(index+1));}
  function eventStrength(event){return event.intensity>=2?'較強':event.intensity>=1.5?'明顯':'接近門檻';}
  function eventDetails(event,index=0){
   const details=node('div',''),m=event.measurements;
@@ -30,7 +31,16 @@
    if(Number.isFinite(m.decelerationMps2))details.append(node('p','GPS 減速度：'+number(m.decelerationMps2,2)+' m/s²'));
    if(Number.isFinite(m.rotationDegS))details.append(node('p','手機旋轉速率：'+number(m.rotationDegS)+' °/s（不是車身傾角）'));}
   if(event.type==='cornering')details.append(node('small','彎道速度過快尚未判定。'));
+  if(event.location)details.append(node('small','路段依導航與當時定位對照，標示附近位置。'));
   return details;
+ }
+ function paintComparison(c){const box=el('rideReportComparison');box.replaceChildren();box.hidden=true;
+  if(c?.status!=='available'||!Number.isInteger(c.previousRides)||c.previousRides<1||c.previousRides>5||![c.current?.brakingPerKm,c.current?.corneringPerKm,c.previous?.brakingPerKm,c.previous?.corneringPerKm].every(Number.isFinite))return;
+  box.hidden=false;box.append(node('strong','相近路線 · 近 '+c.previousRides+' 次對照'));
+  const grid=node('div','');grid.className='ride-comparison-grid';
+  for(const [label,type]of [['急煞','brakingPerKm'],['過彎動作','corneringPerKm']]){const card=node('div','');card.append(node('span',label+' · 每公里'),node('strong',number(c.current[type])+' 次'),node('small','先前 '+number(c.previous[type])+' 次'));grid.append(card);}box.append(grid);
+  if(c.history?.length){const details=node('details','');details.append(node('summary','看前幾次'));const list=node('ol','');c.history.slice(0,5).forEach((h,i)=>list.append(node('li','前 '+(i+1)+' 次 · '+number(h.distanceKm)+' 公里 · 急煞 '+number(h.brakingPerKm)+'／過彎 '+number(h.corneringPerKm)+' 次／公里')));details.append(list);box.append(details);}
+  box.append(node('small','僅比較同方向、軌跡相近且記錄條件接近的行程；次數變化不代表安全改善。'));
  }
  function clearMap(){eventLayer?.remove();eventLayer=null;mapTrip=null;el('rideMapReview').hidden=true;}
  async function eventMap(eventIndex=null){
@@ -65,9 +75,10 @@
   el('rideReportEvents').replaceChildren();a.events.forEach((event,index)=>{const details=node('details',''),summary=node('summary','');summary.append(node('strong',eventName(event)+' · '+eventStrength(event)),node('span',eventPosition(event,index)+' · '+new Date(event.at).toLocaleTimeString('zh-TW')));details.className='ride-event';details.append(summary,eventDetails(event,index));const button=node('button','在地圖查看這次事件');button.type='button';button.className='ride-secondary';button.onclick=()=>void eventMap(index);details.append(button);el('rideReportEvents').append(details);});
   if(!a.events.length)el('rideReportEvents').append(node('p',a.scoreReady?'未觀測到事件；不等於安全保證。':'資料不足／待校準，尚未判定事件。'));
   el('rideReportTips').replaceChildren();if(coach?.tips)for(const tip of coach.tips){const index=tip.eventRef-1,event=Number.isInteger(index)?a.events[index]:null;
-   const context=event?(Number.isFinite(event.distanceKm)?'約第 '+event.distanceKm.toFixed(1)+' 公里處的'+eventName(event):'事件 '+tip.eventRef+'（'+eventName(event)+'）')+'：':'';
+   const context=event?(roadLabel(event)?roadLabel(event)+' · '+eventName(event):Number.isFinite(event.distanceKm)?'約第 '+event.distanceKm.toFixed(1)+' 公里處的'+eventName(event):'事件 '+tip.eventRef+'（'+eventName(event)+'）')+'：':'';
    const item=node('li',event?'':tip.text);if(event){const label=node('strong',context),text=node('span',tip.text);label.className='ride-tip-context';text.className='ride-tip-advice';item.append(label,text);}el('rideReportTips').append(item);}
-  const ready=report.coach_status==='ready'&&coach?.version==='event-coach-2',upgrade=report.coach_status==='ready'&&!ready;el('rideReportConsentWrap').hidden=!a.scoreReady||ready;el('rideReportConsent').checked=false;
+  paintComparison(a.comparison||coach?.comparison);
+  const ready=report.coach_status==='ready'&&coach?.version==='event-coach-3',upgrade=report.coach_status==='ready'&&!ready;el('rideReportConsentWrap').hidden=!a.scoreReady||ready;el('rideReportConsent').checked=false;
   el('rideReportGenerate').hidden=ready||!a.scoreReady;el('rideReportCoachNote').textContent=coach?.tips?.length?'AI 生成，僅供騎乘後參考。':a.scoreReady?'生成後，可在這裡回顧這趟的重點與建議。':'這趟記錄不足，暫不生成 AI 建議。';el('rideReportCoachStatus').hidden=!ready&&!upgrade;el('rideReportCoachStatus').textContent=ready?'已生成':'可更新';el('rideReportGenerate').disabled=!a.scoreReady||ready;el('rideReportGenerate').textContent=ready?'報告已生成':!a.scoreReady?'待資料達標後生成 AI 建議':upgrade?'更新 AI 教練建議':'一鍵生成 AI 教練報告';
   el('rideReportActionMessage').textContent=ready?'':upgrade?'舊建議已保留；可勾選同意後更新為事件建議，會使用一次 AI 額度。':'';
  }

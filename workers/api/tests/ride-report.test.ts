@@ -134,7 +134,7 @@ test('coach cites recorded evidence, excludes quality metrics and rejects unsupp
  assert.ok(!JSON.stringify(input).includes('latitude'));assert.ok(!JSON.stringify(input).includes(String(f.start)));
  const send=(tip:unknown):typeof fetch=>async()=>new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({tips:[tip]})}]}}]}));
  const valid={category:'cornering',eventRef:1,text:'手機觀測到這次轉向較急，建議入彎前先減速，彎中維持平順操作。'};
- const good=await generateCoach(a,env,send(valid));assert.equal(good.tips[0].eventRef,1);assert.equal(good.version,'event-coach-2');
+ const good=await generateCoach(a,env,send(valid));assert.equal(good.tips[0].eventRef,1);assert.equal(good.version,'event-coach-3');
  for(const tip of [{...valid,eventRef:999},{...valid,eventRef:undefined},{...valid,category:'braking'},{...valid,text:'覆蓋率達 93%，建議保持專注。'}])await assert.rejects(()=>generateCoach(a,env,send(tip)),/coach_invalid_response/);
 });
 
@@ -158,7 +158,7 @@ test('legacy coach refresh is explicit, preserves advice on failure and then cac
  assert.deepEqual((await createRideCoach(db,id,'test-user',{consent:true},env,good)).coach,old);assert.equal(calls,0);
  await assert.rejects(()=>createRideCoach(db,id,'test-user',{consent:true,refresh:true},env,async()=>Response.json({candidates:[]})),/coach_invalid_response/);
  assert.equal((await readRideReport(db,id,'test-user')).coach_status,'ready');assert.deepEqual((await readRideReport(db,id,'test-user')).coach,old);
- const updated=await createRideCoach(db,id,'test-user',{consent:true,refresh:true},env,good);assert.equal((updated.coach as any).version,'event-coach-2');assert.ok(updated.analysis.track.length);
+ const updated=await createRideCoach(db,id,'test-user',{consent:true,refresh:true},env,good);assert.equal((updated.coach as any).version,'event-coach-3');assert.ok(updated.analysis.track.length);
  await createRideCoach(db,id,'test-user',{consent:true,refresh:true},env,good);assert.equal(calls,1);
  }finally{await pg.close();}
 });

@@ -1,6 +1,7 @@
 import {HttpError,type Database} from './index';
 import {readRideReport,createRideCoach} from './rideReport';
 import type {CoachEnv} from './rideCoach';
+import {roadEvidence} from './rideContext';
 const fail=()=>{throw new HttpError(400,'invalid_ride_request');};
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
 const object=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:fail();
@@ -18,7 +19,9 @@ export function rideChunk(v:unknown,start:number,now=Date.now()){
  last=-1;
  const motion=b.motion.map((p:unknown)=>{if(!Array.isArray(p)||p.length!==7||!time(p[0])||p[0]<=last||!p.slice(1).every(finite)||!p.slice(1,4).every(n=>Math.abs(n)<=200)||!p.slice(4).every(n=>Math.abs(n)<=2000))return fail();last=p[0];return [...p];});
  const gaps=b.gaps.map((g:unknown)=>{const x=object(g);if(!time(x.at)||typeof x.reason!=='string'||!gapReasons.includes(x.reason))return fail();return {at:x.at,reason:x.reason};});
- return {sequence:Number(b.sequence),payload:{gps,motion,gaps}};
+ if(b.roads!==undefined&&(!Array.isArray(b.roads)||b.roads.length>gps.length))return fail();
+ const seen=new Set<number>();const roads=(b.roads as unknown[]|undefined)?.map(value=>{const r=roadEvidence(value,gps);if(!r||seen.has(r.at))return fail();seen.add(r.at);return r;});
+ return {sequence:Number(b.sequence),payload:{gps,motion,gaps,...(roads?.length?{roads}: {})}};
 }
 export function rideFinish(v:unknown,start:number,now=Date.now()){
  const b=object(v),s=object(b.summary);

@@ -1495,6 +1495,8 @@ dialog#status:not([open]) { display:none; }
 #enableVoiceBtn { z-index:1000; }
 /* Navigation has its own voice control in the turn banner; avoid two controls occupying the same corner. */
 body.route-navigation-active #enableVoiceBtn { display:none!important; }
+.ride-comparison{margin:18px 0;padding:16px;border:1px solid var(--dialog-border);border-radius:16px;background:var(--dialog-surface);color:var(--dialog-text)}
+.ride-comparison[hidden]{display:none}.ride-comparison>strong{display:block;font-size:15px}.ride-comparison-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}.ride-comparison-grid>div{display:flex;flex-direction:column;gap:4px}.ride-comparison-grid span,.ride-comparison small,.ride-comparison li{font-size:12px;line-height:1.6}.ride-comparison-grid strong{font-size:20px}.ride-comparison summary{font-size:13px;cursor:pointer;min-height:36px}.ride-comparison ol{padding-left:20px}.ride-comparison>small{display:block;margin-top:10px}
 .turn-heading { display:flex; align-items:center; gap:8px; }
 #turnDistance { flex:1; font-size:28px; font-weight:800; line-height:1.2; letter-spacing:-.5px; }
 .turn-heading button { min-height:44px; padding:6px 10px; border:1px solid #8a9eac55; border-radius:10px; color:inherit; background:transparent; }

@@ -1,5 +1,6 @@
 import {HttpError} from './index';
 import type {Analysis} from './rideAnalysis';
+import {roadLabel} from './rideContext';
 import {subsetReportFont} from './reportFontSubset';
 
 export interface ReportFont {bytes:Uint8Array;metrics:Uint8Array;meta:{name:string;length:number;ascent:number;descent:number;bbox:number[]}}
@@ -71,9 +72,16 @@ export function ridePdf(font:ReportFont,trip:{started_at:unknown;ended_at:unknow
  if(Number.isFinite(a.coveragePercent))paragraph('這趟可分析的記錄：'+a.coveragePercent+'%；記錄缺口不計次、不計分。',10);
  section('給你的重點建議');
  const coach=report.coach as {tips?:{text:string;eventRef?:number}[]}|null;
- if(report.coach_status==='ready'&&Array.isArray(coach?.tips))coach.tips.slice(0,3).forEach((tip,i)=>{paragraph((i+1)+'. '+String(tip.text).slice(0,300));if(tip.eventRef&&a.events[tip.eventRef-1])paragraph('對應事件 '+tip.eventRef+(Number.isFinite(a.events[tip.eventRef-1].distanceKm)?' · 有效行程約第 '+number(a.events[tip.eventRef-1].distanceKm)+' 公里處':'')+'；位置請對照下方示意與明細。',10);});
+ if(report.coach_status==='ready'&&Array.isArray(coach?.tips))coach.tips.slice(0,3).forEach((tip,i)=>{paragraph((i+1)+'. '+String(tip.text).slice(0,300));if(tip.eventRef&&a.events[tip.eventRef-1]){const e=a.events[tip.eventRef-1],location=roadLabel(e);paragraph('對應事件 '+tip.eventRef+(location?' · '+location:Number.isFinite(e.distanceKm)?' · 有效行程約第 '+number(e.distanceKm)+' 公里處':'')+'；位置請對照下方示意與明細。',10);}});
  else paragraph(a.scoreReady?'尚未生成 AI 建議；你可以在 App 中先生成，再重新匯出。':'這趟資料尚未達標，不會生成 AI 建議。');
  paragraph('AI 建議可能有誤，僅供騎乘後參考；分數不代表事故機率或安全保證。',10);
+ const comparison=a.comparison;
+ if(comparison?.status==='available'&&comparison.current&&comparison.previous){section('相近路線回顧');
+  paragraph('與同方向、軌跡相近的前 '+comparison.previousRides+' 次行程對照。',11);
+  paragraph('急煞／公里：這次 '+number(comparison.current.brakingPerKm)+' 次；先前 '+number(comparison.previous.brakingPerKm)+' 次。',11);
+  paragraph('過彎動作／公里：這次 '+number(comparison.current.corneringPerKm)+' 次；先前 '+number(comparison.previous.corneringPerKm)+' 次。',11);
+  paragraph('系統計算的觀測次數對照；記錄條件可能不同，不代表安全改善。',9);
+ }
  space(270);section('行程與事件位置示意');
  const track=Array.isArray(a.track)?a.track.slice(0,512).filter(s=>Array.isArray(s)&&s.length&&s.length<=512&&s.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180)):[];
  if(track.reduce((n,s)=>n+s.length,0)>512)throw new HttpError(503,'report_export_unavailable');
@@ -94,7 +102,8 @@ export function ridePdf(font:ReportFont,trip:{started_at:unknown;ended_at:unknow
   paragraph(e.type==='braking'?'手機與定位資料觀測到一段較突然的減速。':'手機資料觀測到持續的過彎動作，不表示過彎速度過快。',10);
   paragraph('當時速度：約 '+number(e.measurements?.speedKmh)+' km/h · 持續約 '+number((e.measurements?.durationMs||0)/1000)+' 秒',10);
   paragraph('觀測強度：'+(e.intensity>=2?'較強':e.intensity>=1.5?'明顯':'接近判定門檻')+'（不代表危險程度）',10);
-  if(Number.isFinite(e.distanceKm))paragraph('有效行程約第 '+number(e.distanceKm)+' 公里處。',10);
+  if(roadLabel(e))paragraph(roadLabel(e)!+'（依當時導航與定位對照）。',10);
+  else if(Number.isFinite(e.distanceKm))paragraph('有效行程約第 '+number(e.distanceKm)+' 公里處。',10);
   paragraph('事件位置：'+number(e.latitude,5)+', '+number(e.longitude,5)+'；道路位置可回 App 查看。',9);y+=8;
  });
  commands.forEach((p,i)=>{page=p;text('私人報告 · 僅供本人參考',40,814,9);text(`${i+1} / ${commands.length}`,510,814,9);const content=pdf.stream(bytes(p.join('\n')));pageIds.push(pdf.add(`<< /Type /Page /Parent ${pagesRoot} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F ${type0} 0 R >> >> /Contents ${content} 0 R >>`));});
