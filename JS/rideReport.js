@@ -67,7 +67,7 @@
   el('rideReportTips').replaceChildren();if(coach?.tips)for(const tip of coach.tips){const index=tip.eventRef-1,event=Number.isInteger(index)?a.events[index]:null;
    const context=event?(Number.isFinite(event.distanceKm)?'約第 '+event.distanceKm.toFixed(1)+' 公里處的'+eventName(event):'事件 '+tip.eventRef+'（'+eventName(event)+'）')+'：':'';
    const item=node('li',event?'':tip.text);if(event){const label=node('strong',context),text=node('span',tip.text);label.className='ride-tip-context';text.className='ride-tip-advice';item.append(label,text);}el('rideReportTips').append(item);}
-  const ready=report.coach_status==='ready'&&coach?.version==='event-coach-1',upgrade=report.coach_status==='ready'&&!ready;el('rideReportConsentWrap').hidden=!a.scoreReady||ready;el('rideReportConsent').checked=false;
+  const ready=report.coach_status==='ready'&&coach?.version==='event-coach-2',upgrade=report.coach_status==='ready'&&!ready;el('rideReportConsentWrap').hidden=!a.scoreReady||ready;el('rideReportConsent').checked=false;
   el('rideReportGenerate').hidden=ready||!a.scoreReady;el('rideReportCoachNote').textContent=coach?.tips?.length?'AI 生成，僅供騎乘後參考。':a.scoreReady?'生成後，可在這裡回顧這趟的重點與建議。':'這趟記錄不足，暫不生成 AI 建議。';el('rideReportCoachStatus').hidden=!ready&&!upgrade;el('rideReportCoachStatus').textContent=ready?'已生成':'可更新';el('rideReportGenerate').disabled=!a.scoreReady||ready;el('rideReportGenerate').textContent=ready?'報告已生成':!a.scoreReady?'待資料達標後生成 AI 建議':upgrade?'更新 AI 教練建議':'一鍵生成 AI 教練報告';
   el('rideReportActionMessage').textContent=ready?'':upgrade?'舊建議已保留；可勾選同意後更新為事件建議，會使用一次 AI 額度。':'';
  }

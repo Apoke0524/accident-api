@@ -9,7 +9,7 @@ async function providerBody(response:Response,limit:number){
  catch{throw new CoachError('coach_invalid_response','invalid_payload');}finally{reader.releaseLock();}
 }
 const supported=new Set(['gemini-2.5-flash-lite','gemini-3.1-flash-lite','gemini-3.5-flash-lite']);
-export const coachVersion='event-coach-1';
+export const coachVersion='event-coach-2';
 export function coachObservations(a:Analysis){
  const items=a.events.map((e,index)=>({eventRef:index+1,category:e.type,intensity:Math.round(e.intensity*10)/10,speedKmh:e.measurements?.speedKmh,durationSeconds:e.measurements?e.measurements.durationMs/1000:undefined}));
  // Many corner events must not crowd the braking evidence out of the bounded prompt.
@@ -18,7 +18,7 @@ export function coachObservations(a:Analysis){
 // Conservative text checks also catch invented events hidden under the maintain category.
 // These are additional guards, not a semantic guarantee against hallucinations.
 function unsupportedClaim(text:string,a:Analysis){
- return /超速|酒駕|違規|疲勞|疲倦|事故機率/.test(text)||!a.counts.braking&&/急煞|急剎|急刹/.test(text)||!a.counts.cornering&&/過彎|轉向|傾角|傾斜/.test(text);
+ return /超速|酒駕|違規|疲勞|疲倦|事故機率|(?:速度|車速).{0,4}(?:過快|太快|偏高|過高)|入彎.{0,4}(?:太快|過快)/.test(text)||!a.counts.braking&&/急煞|急剎|急刹/.test(text)||!a.counts.cornering&&/過彎|轉向|傾角|傾斜/.test(text);
 }
 // Match concrete riding actions and common paraphrases, not a mandatory politeness word.
 // Evidence binding and unsupported-claim checks remain independent of this wording check.
@@ -38,7 +38,7 @@ export function coachInput(a:Analysis){
 export async function generateCoach(a:Analysis,env:CoachEnv,send:typeof fetch=fetch){
  const input=coachInput(a),model=env.GEMINI_MODEL||'gemini-3.1-flash-lite';
  if(env.GEMINI_ENABLED!=='1'||!env.GEMINI_API_KEY||!supported.has(model))throw new CoachError('coach_not_configured');
- const body=JSON.stringify({store:false,systemInstruction:{parts:[{text:'你是騎乘教練。只依提供的匿名觀測摘要，用繁體中文給 1–3 項簡短建議。分數是固定演算法結果，不改分數、不評估事故機率。scoringStatus 為 experimental 時，事件只是尚未完成實車校準的試驗觀測，必須以「手機觀測」或「參考」措辭，不宣稱已確認駕駛行為；只評論有效觀測區間，不能代表整趟行程。不得把資料覆蓋率、訊號或專注程度當成騎乘行為。每項事件建議的 eventRef 必須逐字複製 observations 中的 eventRef 整數（不可改成陣列位置、不得使用 ref 欄位），category 必須與該筆事件一致，並給出具體操作方式（例如入彎前減速、彎中平順操作、增加跟車距離）。每項建議至少包含一項可執行的操作：減速、降低車速、保持平順操作、減緩傾角變化或拉開跟車距離；不可只重述事件或說「小心、注意、參考」。不能捏造路名、路況或速度限制；事件位置由系統另行標示。已記錄事件時不可用 maintain 給空泛建議。只評論已記錄的急煞或轉向／傾斜動作；不能推測路況、超速、疲勞、加速或法律違規。category 只能是 braking、cornering、maintain。braking/cornering 的次數為 0 時不能給該類事件建議；沒有 observations 時只給 maintain 一項，不輸出 eventRef，說明未觀測到事件不等於安全保證。每項一句話，不輸出網址或 Markdown。'}]},contents:[{role:'user',parts:[{text:JSON.stringify(input)}]}],generationConfig:{temperature:.2,maxOutputTokens:512,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{tips:{type:'ARRAY',minItems:1,maxItems:3,items:{type:'OBJECT',properties:{category:{type:'STRING',enum:input.observations.length?[...new Set(input.observations.map(e=>e.category))]:['maintain']},text:{type:'STRING',description:'一句繁體中文的具體騎乘建議，不評論資料覆蓋率或專注程度。'},eventRef:{type:'INTEGER',description:'複製 observations 中同 category 事件的 eventRef 整數；不是 observations 陣列的索引。'}},required:input.observations.length?['category','text','eventRef']:['category','text']}}},required:['tips']}}});
+ const body=JSON.stringify({store:false,systemInstruction:{parts:[{text:'你是騎乘教練。只依提供的匿名觀測摘要，用繁體中文給 1–3 項簡短建議。分數是固定演算法結果，不改分數、不評估事故機率。scoringStatus 為 experimental 時，事件只是尚未完成實車校準的試驗觀測，必須以「手機觀測」或「參考」措辭，不宣稱已確認駕駛行為；只評論有效觀測區間，不能代表整趟行程。不得把資料覆蓋率、訊號或專注程度當成騎乘行為。每項事件建議的 eventRef 必須逐字複製 observations 中的 eventRef 整數（不可改成陣列位置、不得使用 ref 欄位），category 必須與該筆事件一致，並給出具體操作方式（例如入彎前減速、彎中平順操作、增加跟車距離）。每項建議至少包含一項可執行的操作：減速、降低車速、保持平順操作、減緩傾角變化或拉開跟車距離；不可只重述事件或說「小心、注意、參考」。不能捏造路名、路況或速度限制；事件位置由系統另行標示。轉向／傾斜事件不是彎道速度判定，沒有彎道半徑或適當速度基準，即使提供 speedKmh 也不能宣稱入彎速度過快、車速太快或速度偏高；請只依動作觀測給出預防性操作建議。已記錄事件時不可用 maintain 給空泛建議。只評論已記錄的急煞或轉向／傾斜動作；不能推測路況、超速、疲勞、加速或法律違規。category 只能是 braking、cornering、maintain。braking/cornering 的次數為 0 時不能給該類事件建議；沒有 observations 時只給 maintain 一項，不輸出 eventRef，說明未觀測到事件不等於安全保證。每項一句話，不輸出網址或 Markdown。'}]},contents:[{role:'user',parts:[{text:JSON.stringify(input)}]}],generationConfig:{temperature:.2,maxOutputTokens:512,responseMimeType:'application/json',responseSchema:{type:'OBJECT',properties:{tips:{type:'ARRAY',minItems:1,maxItems:3,items:{type:'OBJECT',properties:{category:{type:'STRING',enum:input.observations.length?[...new Set(input.observations.map(e=>e.category))]:['maintain']},text:{type:'STRING',description:'一句繁體中文的具體騎乘建議，不評論資料覆蓋率或專注程度。'},eventRef:{type:'INTEGER',description:'複製 observations 中同 category 事件的 eventRef 整數；不是 observations 陣列的索引。'}},required:input.observations.length?['category','text','eventRef']:['category','text']}}},required:['tips']}}});
  let response:Response;
  try{response=await send('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body,signal:AbortSignal.timeout(45000)});}catch(error){throw new CoachError('coach_unavailable',(error as Error)?.name==='TimeoutError'?'network_timeout':'network');}
  if(response.status===429)throw new CoachError('coach_quota_exceeded','upstream_http',429);

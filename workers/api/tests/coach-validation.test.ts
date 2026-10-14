@@ -59,6 +59,8 @@ test('wording flexibility does not admit generic advice, invented evidence or qu
   [{...valid,text:'由於覆蓋率為93%，建議減速並保持專注。'},'quality_as_behavior'],
   [{...valid,text:'手機觀測到這次急煞，建議提前減速。'},'unsupported_claim'],
   [{...valid,text:'這次超速，建議減速。'},'unsupported_claim'],
+  [{...valid,text:'手機觀測顯示入彎速度過快，請在入彎前確實減速以確保車身穩定。'},'unsupported_claim'],
+  [{...valid,text:'手機觀測到入彎太快，請降低車速。'},'unsupported_claim'],
   [{...valid,category:'maintain'},'invalid_event_reference'],
  ] as const){
   await assert.rejects(()=>generateCoach(analysis,env,async()=>response(tip)),error=>error instanceof CoachError&&error.code==='coach_invalid_response'&&error.reason===reason);
