@@ -6,7 +6,7 @@
 
 目前支援高雄市與臺北市的機車騎乘輔助網頁應用程式，整合歷史事故資料、民眾道路通報、路線比較、語音提醒與 AI 騎乘報告，提供從出發前規劃、騎乘中提醒到行程結束後回顧的一站式體驗。
 
-[產品介紹](https://accident-api.vercel.app/about.html) · [開啟應用程式](https://accident-api.vercel.app/) · [隱私政策](https://accident-api.vercel.app/privacy.html) · [服務條款](https://accident-api.vercel.app/terms.html)
+[產品介紹](https://accident-api.vercel.app/about.html) · [▶ 觀看產品影片](https://www.youtube.com/watch?v=g5Iab9jDnSQ) · [開啟應用程式](https://accident-api.vercel.app/) · [隱私政策](https://accident-api.vercel.app/privacy.html) · [服務條款](https://accident-api.vercel.app/terms.html)
 
 ![產品介紹頁](docs/assets/product-overview.png)
 
