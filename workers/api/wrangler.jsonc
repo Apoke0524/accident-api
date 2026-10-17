@@ -12,7 +12,7 @@
   "kv_namespaces": [{ "binding": "IMAGES", "id": "a1ac123152ba4549bcc3fd0e72d87b61" }],
   "vars": {
     "ALLOWED_ORIGINS": "https://accident-api.vercel.app,https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app",
-    "SOURCE_VERSION": "v2.1.0-report-visibility-2026-10-17",
+    "SOURCE_VERSION": "v2.1.0-balanced-corners-2026-10-17",
     "AUTH_MAIL_ENABLED": "1",
     "PLACES_PROVIDER": "tomtom",
     "RIDES_ENABLED": "1",

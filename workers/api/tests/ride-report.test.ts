@@ -62,7 +62,7 @@ test('revised sensitivity captures moderate sustained braking but ignores milder
  assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.braking,0);
 });
 
-test('stricter corner observations ignore ordinary rotation, sparse jolts and alternating vibration',()=>{
+test('balanced corner observations still ignore milder rotation, sparse jolts and alternating vibration',()=>{
  for(const kind of ['ordinary','jolt','vibration']){
   const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<f.start+13000){
    p[4]=kind==='ordinary'?50:kind==='jolt'?((p[0]-f.start)%1000<160?600:0):((p[0]-f.start)/40%2?100:-100);
@@ -70,6 +70,27 @@ test('stricter corner observations ignore ordinary rotation, sparse jolts and al
   const a=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(a.counts.cornering,0,kind);assert.equal(a.corneringScore,100,kind);
   if(kind==='ordinary')assert.equal(analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,cornerDegS:45}).counts.cornering,1);
  }
+});
+
+test('balanced sensitivity admits sustained middle-range turns that the stricter version misses',()=>{
+ const strict={...analysisConfig,version:'experimental-5',cornerDegS:65,cornerHoldMs:800,cornerActiveRatio:.8};
+ const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<f.start+13000)p[4]=58;
+ assert.equal(analyseRide(f.chunks,f.start,f.end,'granted',strict).counts.cornering,0);
+ const balanced=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(balanced.counts.cornering,1);assert.equal(balanced.counts.braking,0);
+ // The magnitude, hold and active-sample requirements remain stricter than v4;
+ // direction coherence, cooldown and quiet rearming are retained from v5.
+ assert.ok(analysisConfig.cornerDegS>45&&analysisConfig.cornerDegS<65);
+ assert.ok(analysisConfig.cornerHoldMs>400&&analysisConfig.cornerHoldMs<800);
+ assert.equal(analysisConfig.cornerCooldownMs,8000);assert.equal(analysisConfig.cornerReleaseMs,2000);
+ assert.equal(analysisConfig.brakeMps2,2);assert.equal(analysisConfig.holdMs,400);
+});
+
+test('a varying sustained turn can pass without 80 percent of samples, while a short spike still fails',()=>{
+ const f=fixture();for(const p of f.chunks[0].motion){const ms=p[0]-f.start;if(ms>=10000&&ms<13000)p[5]=ms%1000<680?80:10;}
+ const strict=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,cornerDegS:65,cornerActiveRatio:.8,cornerHoldMs:800});
+ assert.equal(strict.counts.cornering,0);assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.cornering,1);
+ for(const p of f.chunks[0].motion){const ms=p[0]-f.start;p[5]=ms>=10000&&ms<13000&&ms%1000<200?250:0;}
+ assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.cornering,0);
 });
 
 test('corner hold is independent of braking and excludes a brief turn even with frequent GPS',()=>{
@@ -105,7 +126,7 @@ test('field sensitivity captures a corroborated slowdown without needing a full 
  const previous=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,version:'experimental-3',brakeMps2:2.5});
  const current=analyseRide(f.chunks,f.start,f.end,'granted');
  assert.equal(previous.counts.braking,0);assert.equal(current.counts.braking,1);assert.ok(current.events.find(e=>e.type==='braking')!.measurements!.speedKmh>0);
- assert.equal(current.version,'experimental-5');assert.equal(current.scoringStatus,'experimental');assert.ok(current.brakingScore!<100);
+ assert.equal(current.version,'experimental-6');assert.equal(current.scoringStatus,'experimental');assert.ok(current.brakingScore!<100);
  assert.deepEqual(current.events.filter(e=>e.type==='cornering'),previous.events.filter(e=>e.type==='cornering'));assert.equal(current.corneringScore,previous.corneringScore);
 });
 

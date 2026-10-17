@@ -1,7 +1,7 @@
 // Collection quality is separate from calibrated behavioural scoring.
 // Prototype observations are enabled for field testing, explicitly separate from validated scoring.
-export interface AnalysisConfig {version:string;calibrated:boolean;experimental?:boolean;brakeMps2:number;cornerDegS:number;minimumSpeedMps:number;holdMs:number;cooldownMs:number;cornerHoldMs:number;cornerCooldownMs:number;cornerReleaseMs:number}
-export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-5',calibrated:false,experimental:true,brakeMps2:2,cornerDegS:65,minimumSpeedMps:3,holdMs:400,cooldownMs:3000,cornerHoldMs:800,cornerCooldownMs:8000,cornerReleaseMs:2000});
+export interface AnalysisConfig {version:string;calibrated:boolean;experimental?:boolean;brakeMps2:number;cornerDegS:number;minimumSpeedMps:number;holdMs:number;cooldownMs:number;cornerHoldMs:number;cornerCooldownMs:number;cornerReleaseMs:number;cornerActiveRatio:number}
+export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-6',calibrated:false,experimental:true,brakeMps2:2,cornerDegS:55,minimumSpeedMps:3,holdMs:400,cooldownMs:3000,cornerHoldMs:600,cornerCooldownMs:8000,cornerReleaseMs:2000,cornerActiveRatio:.65});
 export interface RideEvent {type:'braking'|'cornering';at:number;latitude:number;longitude:number;intensity:number;detail:string;distanceKm?:number;location?:{road:string;crossRoad?:string;source:'navigation'};measurements?:{speedKmh:number;durationMs:number;decelerationMps2?:number;rotationDegS?:number}}
 export interface Analysis {version:string;durationSeconds:number;distanceKm:number;gpsSamples:number;motionSamples:number;reasons:string[];scoreReady:boolean;score:number|null;brakingScore:number|null;corneringScore:number|null;events:RideEvent[];counts:{braking:number|null;cornering:number|null};scoringStatus?:'experimental'|'calibrated'|'unavailable';observedSeconds?:number;coveragePercent?:number;track?:number[][][];comparison?:import('./rideContext').RouteComparison;recording?:{permission:string;maxGpsGapMs:number;maxMotionGapMs:number|null;motionHz:number;knownSpeedPercent:number};}
 const distance=(a:number[],b:number[])=>{const r=Math.PI/180,x=(b[1]-a[1])*r,y=(b[2]-a[2])*r;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(x/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(y/2)**2)));};
@@ -61,7 +61,7 @@ export function analyseRide(chunks:{gps:number[][];motion:number[][];gaps:{at:nu
   const activeRotation=window.filter(p=>Math.hypot(p[4],p[5],p[6])>=config.cornerDegS).length/window.length;
   const speedKnown=typeof a[4]==='number'&&typeof b[4]==='number';
   const braking=speedKnown&&a[4]>=config.minimumSpeedMps&&dt>0&&(a[4]-b[4])/dt>=config.brakeMps2&&acceleration>=config.brakeMps2*.7;
-  const corner=speedKnown&&b[4]>=config.minimumSpeedMps&&rotation>=config.cornerDegS&&activeRotation>=.8&&coherence>=.7;
+  const corner=speedKnown&&b[4]>=config.minimumSpeedMps&&rotation>=config.cornerDegS&&activeRotation>=config.cornerActiveRatio&&coherence>=.7;
   brakeStart=braking?(brakeStart??a[0]):null;cornerStart=corner?(cornerStart??a[0]):null;
   if(!braking)brakeRecorded=false;
   cornerQuietSince=corner?null:(cornerQuietSince??a[0]);
