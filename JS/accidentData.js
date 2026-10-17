@@ -21,7 +21,7 @@ window.pruneExpiredReports=function(){
     for(const marker of window.userReportLayer?.getLayers?.()||[])if(changed.has(marker.reportId)){
         if(marker.options?.reportData)marker.options.reportData.freshness='historical';
         marker.setIcon?.(window.reportMarkerIcon({freshness:'historical'}));
-        marker.setTooltipContent?.('歷史通報・目前狀況未確認');
+        marker.setTooltipContent?.('較早通報・目前狀況未確認');
     }
     window.userReportLayer?.refreshClusters?.();
     window.updateReportStatus();
@@ -242,11 +242,11 @@ async function loadUserReports() {
 
                 const reportMarker = L.marker([rLat, rLng], {
                     icon: window.reportMarkerIcon(report), reportData:report,
-                    title:(window.ReportPresentation?.historical(report)?'歷史通報：':'民眾通報：')+rType
+                    title:(window.ReportPresentation?.historical(report)?'較早通報：':'民眾通報：')+rType
                 });
 
                 reportMarker.reportId = reportId;
-                reportMarker.bindTooltip?.(window.ReportPresentation?.historical(report)?'歷史通報・目前狀況未確認':'民眾通報：'+rType);
+                reportMarker.bindTooltip?.(window.ReportPresentation?.historical(report)?'較早通報・目前狀況未確認':'民眾通報：'+rType);
 
                 const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker,report.canResolve===true,report);
                 reportMarker.bindPopup(popup, {maxWidth:280});

@@ -10,7 +10,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
     }
 
     if (!imageHtml) imageHtml = '<div id="img-box-'+id+'" class="report-photo-placeholder">現場照片載入中…</div>';
-    const historyNote=()=>window.ReportPresentation?.historical(moderation)?'歷史通報・目前狀況未確認':'民眾通報';
+    const historyNote=()=>window.ReportPresentation?.historical(moderation)?'較早通報・目前狀況未確認':'民眾通報';
     popupContent.innerHTML = '<small class="report-card-kicker">'+historyNote()+'</small><h3>'+escapeMapText(window.ReportPresentation?.displayType(type)||type)+'</h3><small class="report-age">'+escapeMapText(window.ReportPresentation?.age(moderation.createdAt)||'通報時間待確認')+'</small>'+imageHtml+
         '<p>'+(typeof description==='string' && description.trim() ? escapeMapText(description) : '未補充說明')+'</p>'+
         '<small class="report-resolution-count"></small>'+

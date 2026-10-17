@@ -1373,6 +1373,10 @@ dialog#status:not([open]) { display:none; }
  #accountBar #accountAvatar { background:var(--night-soft); color:var(--night-text); border-color:var(--night-surface); }
  .area-card,.area-card h3,.area-card p,.area-breakdown,.area-explanation { color:var(--night-text); border-color:var(--night-border); }
  .area-breakdown .a1-stat strong { color:#ffb577; }.area-breakdown .a2-stat strong { color:#91bcff; }
+ .report-card { color:var(--night-text); }
+ .report-card h3 { color:#ffb3bc; }
+ .report-card-kicker,.report-resolution-count,.report-owner-note { color:var(--night-muted); }
+ .report-photo-placeholder,.resolve-btn,.resolve-cancel-btn { background:var(--night-field); color:var(--night-text); border-color:var(--night-border); }
  .modern-modal-content,.picker-modal-content { background:var(--night-surface); color:var(--night-text); color-scheme:dark; }
  .modern-input { background:var(--night-field); color:var(--night-text); border-color:var(--night-border); }
  .form-section-title,.section-label,.modal-header h3 { color:var(--night-text); }
