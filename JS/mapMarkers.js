@@ -36,6 +36,7 @@
         if (group) return group;
         group = L.markerClusterGroup({
             animate:false, animateAddingMarkers:false, showCoverageOnHover:false,
+            disableClusteringAtZoom:18,
             maxClusterRadius:64, spiderfyDistanceMultiplier:1.5,
             iconCreateFunction(cluster) {
                 const children = cluster.getAllChildMarkers();
@@ -45,6 +46,7 @@
                 const a2=historical.reduce((n,m)=>n+(m.options.historyA2||0),0);
                 const unknown=historical.reduce((n,m)=>n+(m.options.historyUnknown||0),0);
                 const reports = children.filter(m=>!isHistory(m)).length;
+                const pastReports=children.filter(m=>!isHistory(m)&&root.ReportPresentation?.historical(m.options.reportData)).length;
                 const priorities=historical.filter(m=>m.options.historyArea?.eligible).length;
                 const total=history+reports;
                 const size=(compact()?34:40)+(total<10?0:total<100?4:8);
@@ -54,7 +56,7 @@
                 const breakdown=[];
                 if(history)breakdown.push(`A1：${a1}`,`A2：${a2}`);
                 if(unknown)breakdown.push(`未分類：${unknown}`);
-                if(reports)breakdown.push(`通報：${reports}`);
+                if(reports)breakdown.push(`通報：${reports}${pastReports?`（歷史：${pastReports}）`:''}`);
                 cluster.bindTooltip(breakdown.join(' · '),{className:'data-cluster-tooltip',direction:'top',offset:[0,-22]});
                 return L.divIcon({
                     className:'data-cluster'+(priorities?' has-priority':''),
@@ -73,8 +75,8 @@
         layer.addLayers(markers);
         return layer;
     };
-    root.reportMarkerIcon = () => L.divIcon({
-        className:'report-pin',
+    root.reportMarkerIcon = (report) => L.divIcon({
+        className:'report-pin'+(root.ReportPresentation?.historical(report)?' report-pin-historical':''),
         html:'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4V5Z"/><path d="M9 9h6M9 12h4"/></svg>',
         iconSize:compact()?[28,28]:[30,30], iconAnchor:compact()?[14,14]:[15,15]
     });
@@ -82,7 +84,7 @@
         if(!group)return;
         for(const marker of group.getLayers()) {
             const area=marker.options.historyArea;
-            marker.setIcon?.(isHistory(marker)?root.historyMarkerIcon(area||{count:marker.options.historyCount,a1:marker.options.historyA1,a2:marker.options.historyA2,unknown:marker.options.historyUnknown}):root.reportMarkerIcon());
+            marker.setIcon?.(isHistory(marker)?root.historyMarkerIcon(area||{count:marker.options.historyCount,a1:marker.options.historyA1,a2:marker.options.historyA2,unknown:marker.options.historyUnknown}):root.reportMarkerIcon(marker.options.reportData));
         }
         group.refreshClusters?.();
     });

@@ -5,7 +5,7 @@ import {prepareDatabase,fixtureAuth,writeHeaders} from './fixtures';
 import {createApp} from '../src/index';
 import {protectReport} from '../src/reportSubmission';
 
-test('server age and type-specific expiry hide stale/unknown reports but retain records and queued free text',async()=>{
+test('server preserves approved map history while marking stale/unknown reports and hiding queued free text',async()=>{
  const pg=await prepareDatabase();try{
   const app=createApp(()=>({query:async(t,v)=>(await pg.query(t,v)).rows as Record<string,unknown>[]}),fixtureAuth);
   const create=async(type:string)=>{const response=await app.fetch(new Request('https://worker.test/api/reports',{method:'POST',headers:writeHeaders,body:JSON.stringify({type,latitude:22.73,longitude:120.28})}),{});assert.equal(response.status,200);return (await response.json() as {id:number}).id;};
@@ -13,7 +13,10 @@ test('server age and type-specific expiry hide stale/unknown reports but retain 
   await pg.query("UPDATE auth_reports SET created_at=now()-interval '2 hours' WHERE id=ANY($1)",[[jam,work]]);
   await pg.exec("INSERT INTO user_reports(accident_type,created_at) VALUES('車禍',NULL)");
   const list=await (await app.fetch(new Request('https://worker.test/api/reports'),{})).json() as Record<string,unknown>[];
-  assert.equal(list.length,1);assert.equal(list[0].id,work);assert.ok(list[0].createdAt);assert.ok(list[0].expiresAt);assert.equal('user_id' in list[0],false);
+  assert.equal(list.length,3);
+  assert.equal(list.find(r=>r.id===work)?.freshness,'current');assert.equal(list.find(r=>r.id===jam)?.freshness,'historical');
+  assert.equal(list.find(r=>r.createdAt===null)?.freshness,'historical');assert.ok(!list.some(r=>r.id===other));
+  assert.ok(list.every(r=>!('user_id' in r)));
   assert.equal((await pg.query('SELECT id FROM auth_reports')).rows.length,3);
   assert.equal((await pg.query<{status:string}>('SELECT status FROM report_moderation WHERE report_id=$1',[other])).rows[0].status,'pending');
   const migration=await readFile(new URL('../migrations/010-report-lifecycle.sql',import.meta.url),'utf8');await pg.exec(migration);assert.equal((await pg.query('SELECT id FROM auth_reports')).rows.length,3);

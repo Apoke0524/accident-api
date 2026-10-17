@@ -207,3 +207,8 @@ test('navigation ignores nearby hazards away from route, behind rider and resolv
  app.run("currentSpeed=5;userReportedData=[{id:1,lat:22.7001,lng:120.3,status:'resolved'}];checkAndPlayAlerts()");await flush();assert.equal(app.plays.length,0);
  app.context.getActiveRouteCoordinates=()=>null;app.run("accidentPoints=[{id:'behind',lat:22.6998,lng:120.3}];checkAndPlayAlerts()");await flush();assert.equal(app.plays.length,0);
 });
+
+test('map-visible historical reports never play a live road warning',async()=>{
+ const app=setup();app.run("currentSpeed=5;accidentPoints=[];voiceHistoryPoints=[];userReportedData=[{id:1,lat:22.7001,lng:120.3,status:'active',active:false,freshness:'historical'}];checkAndPlayAlerts()");
+ await flush();assert.equal(app.plays.length,0);
+});

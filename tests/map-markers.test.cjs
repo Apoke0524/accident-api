@@ -76,6 +76,16 @@ test('clusters show one combined number and preserve the distinct counts in acce
     assert.match(icon.html,/aria-label="15 項資料；歷史紀錄 13 筆/);
     assert.equal(tooltip,'A1：0 · A2：13 · 通報：2');
     assert.equal(s.options().animate,false);
+    assert.equal(s.options().disableClusteringAtZoom,18);
+});
+
+test('history reports retain a distinct icon and their cluster breakdown after a viewport change',()=>{
+ const s=setup();s.root.ReportPresentation=require('../JS/reportPresentation.js');s.root.createReportLayer();
+ const past=report(1);past.options.reportData={freshness:'historical'};past.setIcon=icon=>past.icon=icon;
+ s.root.replaceMapMarkers('reports',[past,report(2)]);
+ assert.match(s.root.reportMarkerIcon(past.options.reportData).className,/report-pin-historical/);
+ assert.equal(clustered(s,[past,report(2)]).tooltip,'通報：2（歷史：1）');
+ s.viewport.change();assert.match(past.icon.className,/report-pin-historical/);
 });
 test('neutral clusters grow with their count and remain larger than A1 and A2 pins',()=>{
     const s=setup();s.root.createReportLayer();

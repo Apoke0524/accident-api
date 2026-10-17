@@ -974,6 +974,8 @@ body { font-family: system-ui, "Noto Sans TC", sans-serif; color:#233441; }
 
 /* 2026-10-07: quieter map, top-left reporting and shared marker clustering. */
 .report-pin { border-radius:50%; background:#c4323c; }
+.report-pin.report-pin-historical { background:#637789; border-style:dashed; }
+.past-report-dot { background:#637789; }
 .report-pin svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; width:22px; height:22px; }
 .data-cluster { background:#273d57; border-radius:50%; transition:none!important; }
 .data-cluster .marker-number { font:750 18px/1 system-ui; letter-spacing:-.7px; }

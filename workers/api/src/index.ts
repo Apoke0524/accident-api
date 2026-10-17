@@ -342,8 +342,10 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                         COALESCE(m.vote_count,0) AS "resolutionVotes",
                         EXISTS(SELECT 1 FROM report_resolution_votes v WHERE v.report_id=r.id AND v.round=m.round AND v.user_id=$1) AS "hasVoted"
                         FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id
-                        WHERE COALESCE(m.status,'active')='active' AND r.expires_at>now() ORDER BY r.id DESC`,[identity?.user.id||null]);
-                    return json(rows.map(({user_id,...row})=>({...row,canResolve:Boolean(identity&&user_id===identity.user.id),canVote:Boolean(identity),resolutionThreshold,latitude:Number(row.latitude),longitude:Number(row.longitude)})));
+                        WHERE COALESCE(m.status,'active')='active' ORDER BY r.id DESC`,[identity?.user.id||null]);
+                    // Keep approved, unresolved reports visible. Expiry changes their
+                    // freshness, not their existence; clients exclude history from alerts.
+                    return json(rows.map(({user_id,...row})=>({...row,freshness:row.expiresAt&&new Date(row.expiresAt as string).getTime()>Date.now()?'current':'historical',canResolve:Boolean(identity&&user_id===identity.user.id),canVote:Boolean(identity),resolutionThreshold,latitude:Number(row.latitude),longitude:Number(row.longitude)})));
                 }
                 if(!['POST','DELETE'].includes(request.method)){headers.set('Allow','GET, POST, DELETE, OPTIONS');return json({error:'method_not_allowed'},405);}
                 if(!origin||!allowed.includes(origin))return json({error:'origin_required'},403);
