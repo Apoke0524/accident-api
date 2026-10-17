@@ -1131,6 +1131,7 @@ dialog.map-dialog,#map-legend { --dialog-surface:#fff; --dialog-text:#273d57; --
 }
 .profile-privacy { color:#758694; font-size:11px; margin:18px 0 0; }
 #profileMessage { color:#375d76; min-height:20px; margin:10px 0; font-size:12px; }
+#profileMessage:empty { min-height:0; margin:0; }
 #saveProfileBtn:disabled { opacity:.5; cursor:wait; }
 .account-footer { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:22px; padding-top:16px; border-top:1px solid #e7ecf1; font-size:11px; color:#758694; }
 #logoutBtn { border:0; padding:10px 16px; border-radius:8px; color:#a33c44; background:#fff2f2; cursor:pointer; white-space:nowrap; min-height:44px; }
@@ -1473,7 +1474,15 @@ dialog#status:not([open]) { display:none; }
 @media(prefers-color-scheme:dark) { .ride-map-review { background:#202d3b; color:#e8f0f5; }.ride-map-review button { background:#233f5e; color:#80baff; } }
 .fuel-settings select,.fuel-settings input{width:100%;box-sizing:border-box}
 .fuel-settings .profile-privacy{line-height:1.6;overflow-wrap:anywhere;white-space:pre-line}
-#profileForm .fuel-settings label[for="profileFuelEconomy"]{margin-top:20px}
+.fuel-settings .fuel-card { padding:16px; border:1px solid var(--dialog-border); border-radius:16px; background:var(--dialog-soft); }
+.fuel-settings .fuel-card+.fuel-card { margin-top:12px; }
+.fuel-card-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:12px; }
+#profileForm .fuel-card-heading label { margin:0; font-size:14px; }
+.fuel-card-heading>span { font-size:12px; color:var(--dialog-muted); }
+.fuel-settings .fuel-hint { margin:10px 0 0; font-size:13px; line-height:1.6; color:var(--dialog-muted); }
+.fuel-input { position:relative; }
+#profileForm .fuel-input input { padding-right:100px; }
+.fuel-input>span { position:absolute; right:12px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--dialog-muted); font-size:13px; }
 .account-security{margin-top:20px;padding-top:18px;border-top:1px solid var(--dialog-border);font-size:12px;color:var(--dialog-muted)}
 .account-security-actions{display:flex;flex-wrap:wrap;gap:10px}
 .account-security-actions button{min-height:44px;padding:10px 14px;border:1px solid var(--dialog-border);border-radius:12px;background:var(--dialog-soft);color:var(--dialog-text);font:inherit;cursor:pointer}
@@ -1508,9 +1517,31 @@ body.route-navigation-active #enableVoiceBtn { display:none!important; }
 .ride-export-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
 .ride-export-actions button { width:100%; margin:0; min-height:48px; }
 #rideEmailRecipient { display:block; overflow-wrap:anywhere; }
-#rideEmailDialog .profile-privacy { margin:20px 0 24px; }
+#rideEmailDialog .inline-help { margin:18px 0 24px; }
 #rideEmailDialog #rideEmailConfirm { display:block; width:100%; }
 #rideEmailMessage:empty { display:none; }
+/* Secondary explanations share one compact, keyboard-accessible disclosure. */
+.map-dialog .inline-help { margin:14px 0; padding:0; border:0; color:var(--dialog-muted); }
+.map-dialog .inline-help>summary { display:inline-flex; align-items:center; gap:9px; min-height:36px; max-width:100%; padding:7px 11px; border:1px solid var(--dialog-border); border-radius:12px; background:var(--dialog-soft); color:var(--dialog-muted); font:500 13px/1.5 system-ui,sans-serif; cursor:pointer; list-style:none; }
+.map-dialog .inline-help>summary::-webkit-details-marker { display:none; }
+.map-dialog .inline-help>summary::before { content:''; display:block; box-sizing:border-box; width:15px; height:15px; flex-shrink:0; border:1px solid currentColor; border-radius:50%; background:linear-gradient(currentColor,currentColor) center 7px/1px 4px no-repeat,radial-gradient(circle,currentColor .8px,transparent 1px) center 3px/2px 2px no-repeat; }
+.map-dialog .inline-help>summary::after { content:''; width:6px; height:6px; margin-left:4px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:translateY(-2px) rotate(45deg); flex-shrink:0; }
+.map-dialog .inline-help[open]>summary::after { transform:translateY(2px) rotate(225deg); }
+.map-dialog .inline-help>summary:hover { color:var(--dialog-text); }
+.map-dialog .inline-help>summary:focus-visible { outline:2px solid var(--dialog-accent); outline-offset:3px; }
+.map-dialog .help-content { margin-top:9px; padding:12px 14px; border:1px solid var(--dialog-border); border-radius:14px; background:var(--dialog-soft); overflow-wrap:anywhere; }
+.map-dialog .help-content p,.map-dialog .help-content li { font-size:13px; line-height:1.75; color:var(--dialog-muted); }
+.map-dialog .help-content p { margin:0; }
+.map-dialog .help-content p+p { margin-top:10px; }
+.map-dialog .help-content ul { margin:0; padding-left:18px; }
+.map-dialog .help-content li+li { margin-top:7px; }
+.map-dialog .help-content a { text-decoration:underline; text-underline-offset:3px; }
+#rideReportConsentWrap .ride-report-consent { margin-bottom:8px; }
+#rideReportConsentWrap .inline-help { margin-top:0; }
+.map-dialog .inline-help.help-row { width:100%; box-sizing:border-box; }
+.map-dialog .inline-help.help-row>summary { display:flex; width:100%; min-height:48px; box-sizing:border-box; padding:13px 15px; font-size:14px; color:var(--dialog-text); }
+.map-dialog .inline-help.help-row>summary::after { margin-left:auto; }
+@media(max-width:768px) { .map-dialog .inline-help>summary { min-height:40px; } }
 @media(prefers-color-scheme:dark) { #turnBanner { background:#1e2b36; color:#e7eff7; } #turnStepsList li[aria-current="step"] { color:#b1d1f3; } }
 @media(max-width:768px) { #turnBanner { top:84px; left:12px; right:12px; width:auto; padding:12px 14px; } #turnDistance { font-size:26px; } #turnInstruction { font-size:18px; } #turnRemaining { font-size:12px; } .turn-heading button { font-size:12px; padding:6px 8px; } }
 @media(max-width:350px) { #turnDistance { font-size:22px; } #turnInstruction { font-size:17px; } .turn-heading { gap:6px; } }

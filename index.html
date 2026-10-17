@@ -97,8 +97,8 @@
     <dialog id="rideConsentDialog" class="map-dialog ride-dialog" aria-labelledby="rideConsentTitle">
         <button id="rideConsentCancel" type="button" class="dialog-close account-close" aria-label="取消開始導航">×</button>
         <p class="dialog-kicker">你的騎乘，由你掌握</p><h2 id="rideConsentTitle">記錄這趟騎乘？</h2>
-        <p>保存實際 GPS 軌跡，搭配手機動作資料，供之後分析騎乘表現。</p>
-        <ul><li>手機請固定在車架，保持此頁開啟。</li><li>原始位置與動作資料保留 10 天；只有你能查看，可刪除整趟。</li><li>背景或鎖屏可能中斷記錄；可分析的記錄達標後，可查看參考分數與生成 AI 建議。</li></ul>
+        <p>保存私人 GPS 軌跡與手機動作，供騎乘後回顧。</p>
+        <details class="inline-help"><summary>記錄方式與資料保存</summary><div class="help-content"><ul><li>手機請固定在車架，保持此頁開啟；背景或鎖屏可能中斷記錄。</li><li>原始位置與動作資料保留 10 天；只有你能查看，可刪除整趟。</li><li>有效記錄達標後，可查看參考分數並選擇生成 AI 建議。結果可能漏判或誤判，尚未完成實車校準。</li><li>請正常騎乘，不需刻意急煞或快速過彎。</li></ul></div></details>
         <p id="rideConsentNote" role="status"></p>
         <button id="rideRecordMotion" type="button" class="auth-primary">記錄 GPS 與動作資料</button>
         <button id="rideRecordGps" type="button" class="ride-secondary">只記錄 GPS</button>
@@ -108,24 +108,29 @@
         <button id="rideHistoryClose" type="button" class="dialog-close account-close" aria-label="關閉騎乘紀錄">×</button>
         <p class="dialog-kicker">我的騎乘</p><h2 id="rideHistoryTitle">騎乘紀錄</h2>
         <p id="rideHistoryMessage" role="status"></p><button id="rideRetry" class="ride-secondary" type="button" hidden>重試儲存上一趟</button>
-        <div id="rideHistoryList"></div><p class="profile-privacy">10 天後清除原始軌跡與動作資料，保留行程摘要。次數與分數為試驗參考，尚未完成實車校準。</p>
+        <div id="rideHistoryList"></div><details class="inline-help"><summary>紀錄保存與分數說明</summary><div class="help-content"><p>10 天後清除原始軌跡與動作資料，保留行程摘要。次數與分數為試驗參考，尚未完成實車校準。</p></div></details>
     </dialog>
     <section id="turnBanner" hidden aria-label="路口轉向導航"><div class="turn-heading"><strong id="turnDistance"></strong><button id="turnVoice" type="button">語音開啟</button><button id="turnSteps" type="button">步驟</button></div><p id="turnInstruction"></p><small id="turnRemaining"></small></section>
-    <dialog id="turnStepsDialog" class="map-dialog ride-dialog" aria-labelledby="turnStepsTitle"><button id="turnStepsClose" class="dialog-close account-close" type="button" aria-label="關閉路線步驟">×</button><h2 id="turnStepsTitle">路線步驟</h2><p class="profile-privacy">路口資料來自道路圖資；請遵守現場號誌與標誌。待轉、車道與臨時管制請以現場為準。英文設定使用英文轉向語音；台語路況提醒搭配國語轉向。語音支援依手機而異。</p><ol id="turnStepsList"></ol></dialog>
-    <dialog id="rideEmailDialog" class="map-dialog ride-dialog" aria-labelledby="rideEmailTitle"><button id="rideEmailClose" class="dialog-close account-close" type="button" aria-label="關閉寄送確認">×</button><p class="dialog-kicker">留一份，慢慢回顧</p><h2 id="rideEmailTitle">寄送你的騎乘報告</h2><p>PDF 將寄到此帳戶的已驗證 Email：</p><strong id="rideEmailRecipient"></strong><p class="profile-privacy">報告包含行程概略軌跡、事件位置與時間，不含完整 GPS 軌跡。寄送會經過 Gmail；請確認你願意以 Email 保存這份私人報告。同一趟行程每 10 分鐘最多寄一次。</p><button id="rideEmailConfirm" class="auth-primary" type="button">確認寄到我的 Email</button><p id="rideEmailMessage" role="status"></p></dialog>
+    <dialog id="turnStepsDialog" class="map-dialog ride-dialog" aria-labelledby="turnStepsTitle"><button id="turnStepsClose" class="dialog-close account-close" type="button" aria-label="關閉路線步驟">×</button><h2 id="turnStepsTitle">路線步驟</h2><p class="profile-privacy">請依現場號誌與標誌行駛。</p><details class="inline-help"><summary>語音與導航說明</summary><div class="help-content"><p>路口資料來自道路圖資；待轉、車道與臨時管制請以現場為準。</p><p>英文設定使用英文轉向語音；台語路況提醒搭配國語轉向。語音支援依手機而異。</p></div></details><ol id="turnStepsList"></ol></dialog>
+    <dialog id="rideEmailDialog" class="map-dialog ride-dialog" aria-labelledby="rideEmailTitle">
+        <button id="rideEmailClose" class="dialog-close account-close" type="button" aria-label="關閉寄送確認">×</button><p class="dialog-kicker">留一份，慢慢回顧</p><h2 id="rideEmailTitle">寄送你的騎乘報告</h2>
+        <p>私人 PDF 將透過 Gmail 寄到：</p><strong id="rideEmailRecipient"></strong>
+        <details id="rideEmailDetails" class="inline-help"><summary>寄送內容與限制</summary><div class="help-content"><p>報告包含行程概略軌跡、事件位置與時間，不含完整 GPS 軌跡。</p><p>確認後，這份私人報告會透過 Gmail 寄至上方已驗證的 Email，並保存在信箱中。</p><p>同一趟行程每 10 分鐘最多寄一次，每個帳戶每小時最多 5 次。</p></div></details>
+        <button id="rideEmailConfirm" class="auth-primary" type="button">確認寄到我的 Email</button><p id="rideEmailMessage" role="status"></p>
+    </dialog>
     <dialog id="rideReportDialog" class="map-dialog ride-dialog" aria-labelledby="rideReportTitle">
         <button id="rideReportClose" class="dialog-close account-close" type="button" aria-label="關閉騎乘報告">×</button>
         <p class="dialog-kicker">每一趟，都多了解自己一點</p><h2 id="rideReportTitle">你的騎乘報告</h2>
         <div id="rideReportBody" hidden>
             <div class="ride-report-score"><strong id="rideReportScore">—</strong><span id="rideReportScoreNote"></span></div>
-            <div id="rideReportMetrics" class="ride-report-metrics"></div><p id="rideReportQuality" class="profile-privacy"></p>
+            <div id="rideReportMetrics" class="ride-report-metrics"></div>
             <div id="rideReportSubscores" class="ride-report-metrics ride-report-subscores"></div>
-            <details class="ride-quality"><summary>記錄品質與計算說明</summary><p id="rideReportDiagnostics" class="profile-privacy"></p><p class="profile-privacy">手機感測結果僅供參考，可能漏判或誤判，尚未完成實車校準。過彎項目只觀察轉向動作，不判定彎道速度是否過快。</p></details>
+            <details class="ride-quality inline-help help-row"><summary>記錄品質與計算說明</summary><div class="help-content"><p id="rideReportQuality"></p><p id="rideReportDiagnostics"></p><p>手機感測結果僅供參考，可能漏判或誤判，尚未完成實車校準。過彎項目只觀察轉向動作，不判定彎道速度是否過快。</p></div></details>
             <section id="rideReportCoach" class="ride-coach" aria-labelledby="rideCoachTitle">
             <div class="ride-coach-heading"><h3 id="rideCoachTitle">AI 教練建議</h3><span id="rideReportCoachStatus" class="ride-coach-status" hidden>已生成</span></div>
             <ul id="rideReportTips"></ul>
             <div id="rideReportComparison" class="ride-comparison" hidden></div>
-            <label id="rideReportConsentWrap" class="ride-report-consent"><input id="rideReportConsent" type="checkbox">我同意將這趟與可比較過去騎乘的匿名彙整摘要交給 Gemini 生成建議；免費服務可能使用輸入與回覆改善產品。不傳姓名、Email、時間、路名或完整定位軌跡。</label>
+            <div id="rideReportConsentWrap"><label class="ride-report-consent"><input id="rideReportConsent" type="checkbox">同意 Gemini 使用本次與相近路線的匿名摘要生成建議；免費服務可能用於改善產品。</label><details id="rideAiDetails" class="inline-help"><summary>AI 會取得哪些資料？</summary><div class="help-content"><p>只提供這趟騎乘與可比較過去行程的匿名彙整摘要，用於生成教練建議。</p><p>不傳姓名、Email、時間、路名或完整定位軌跡。免費服務可能使用輸入與回覆改善 Google 產品。</p></div></details></div>
             <button id="rideReportGenerate" class="auth-primary" type="button">一鍵生成 AI 教練報告</button>
             <p id="rideReportActionMessage" role="status"></p>
             <p id="rideReportCoachNote" class="ride-coach-note">AI 生成，僅供騎乘後參考。</p>
@@ -182,12 +187,18 @@
             <fieldset><legend>平常通勤時間 <small>選填</small></legend><div class="profile-grid"><div><label for="profileCommuteOut">出發</label><input id="profileCommuteOut" name="commuteOut" type="time"></div><div><label for="profileCommuteBack">返程</label><input id="profileCommuteBack" name="commuteBack" type="time"></div></div></fieldset>
             <fieldset><legend>我的機車 <small>選填</small></legend><div class="profile-grid motorcycle-fields"><div><label for="profileBrand">品牌</label><select id="profileBrand" name="motorcycleBrand"><option value="">選擇品牌</option></select></div><div><label for="profileAge">車齡（年）</label><input id="profileAge" name="motorcycleAge" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="例如 3"></div><div class="motorcycle-model-field"><label for="profileModel">車型</label><select id="profileModel" name="motorcycleModel"><option value="">先選擇品牌</option></select></div></div></fieldset>
             <fieldset class="fuel-settings"><legend>油耗與碳排 <small>選填</small></legend>
-                <label for="profileFuelOption">官方測試型式</label><select id="profileFuelOption"><option value="">先選擇機車</option></select>
-                <p id="profileFuelEvidence" class="profile-privacy">請依車身或手冊的型式確認，不由車齡自動套用。</p>
-                <label for="profileFuelEconomy">我的實測油耗（公里／公升）</label><input id="profileFuelEconomy" type="number" min="5" max="150" step="any" inputmode="decimal" placeholder="例如 40">
-                <p class="profile-privacy">行駛公里數 ÷ 加油公升數；填寫後優先使用此數值。官方測試值通常比實際行車油耗高。</p>
+                <div class="fuel-card">
+                    <div class="fuel-card-heading"><label for="profileFuelOption">官方油耗</label><span>車型參考值</span></div>
+                    <select id="profileFuelOption" aria-describedby="fuelOfficialHint"><option value="">先選擇機車</option></select>
+                    <p id="fuelOfficialHint" class="fuel-hint">依車身型式選擇，不確定可留空。</p>
+                </div>
+                <div class="fuel-card">
+                    <div class="fuel-card-heading"><label for="profileFuelEconomy">我的實測油耗</label><span>填寫後優先使用</span></div>
+                    <div class="fuel-input"><input id="profileFuelEconomy" type="number" min="5" max="150" step="any" inputmode="decimal" placeholder="例如 40" aria-describedby="fuelEconomyUnit"><span id="fuelEconomyUnit">公里／公升</span></div>
+                </div>
+                <details class="inline-help help-row"><summary>油耗來源與使用方式</summary><div class="help-content"><p id="profileFuelEvidence">請依車身或手冊的型式確認，不由車齡自動套用。</p><p>實測油耗＝行駛公里數 ÷ 加油公升數；填寫後優先使用此數值。官方測試值通常比實際行車油耗高。</p><p>油耗用於估算路線與騎乘碳排。這些設定只供你的帳號使用，不會顯示在公開通報上。</p></div></details>
             </fieldset>
-            <p class="profile-privacy">只供你的帳號使用，不會顯示在公開通報上。</p><p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
+            <p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
         </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="restartGuideBtn" type="button" class="ride-secondary">再看一次使用導覽</button><button id="moderationBtn" type="button" hidden>管理通報</button>
         <div id="accountSecuritySection" class="account-security" hidden><p id="accountSecurityStatus" role="status"></p><div class="account-security-actions"><button id="sendEmailVerificationBtn" type="button" hidden>寄送驗證信</button><button id="accountResetPasswordBtn" type="button" hidden>重設密碼</button></div></div>
         <div class="account-footer"><span>帳號資料僅供本人使用。</span><button id="logoutBtn" type="button">登出</button></div>

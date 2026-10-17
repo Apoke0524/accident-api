@@ -55,7 +55,7 @@
   if(current?.ended){status('上一趟尚未完整儲存；本次先只導航，可到騎乘紀錄重試。');return true;}
   if(!owner())return false;
   if(pendingStart)return false;
-  return new Promise(resolve=>{pendingStart={destination:{lat:destination.lat,lng:destination.lng},resolve};el('rideConsentNote').textContent='結束後提供試驗版急煞／過彎動作次數與參考分數；尚未完成實車校準，可能漏判或誤判。僅分析有效感測區間。請正常騎乘，不需刻意急煞或快速過彎。';el('rideConsentDialog').showModal();el('rideRecordMotion').focus();});
+  return new Promise(resolve=>{pendingStart={destination:{lat:destination.lat,lng:destination.lng},resolve};el('rideConsentNote').textContent='請固定手機並保持此頁開啟；分數與次數僅供參考。';el('rideConsentDialog').showModal();el('rideRecordMotion').focus();});
  }
  function position(pos){const c=current;if(!c||c.ended||owner()!==c.owner)return;if(Date.now()-c.startedAt>=root.RideRecorder.config.maxDurationMs){finish('duration_limit');return;}const state=c.recorder.position(pos,Date.now(),root.getRideRoadContext?.());c.moving=state.moving||c.moving;if(state.arrived&&root.canNavigationArrive?.()!==false){finish('arrived');root.endNavigationForArrival?.();}else status(captureStatus(c));collect();}
  const reasonNames={observation_too_short:'觀測時間不足',motion_rate_low:'動作頻率不足',motion_fields_missing:'缺少線性加速度／旋轉資料',motion_gap:'動作資料中斷',gps_insufficient:'GPS 品質不足',gps_gap:'GPS 有缺口',background_interruption:'曾進入背景或鎖屏',non_monotonic_samples:'時間順序異常',calibration_pending:'參考結果請查看騎乘報告'};
