@@ -1,7 +1,7 @@
 // Collection quality is separate from calibrated behavioural scoring.
 // Prototype observations are enabled for field testing, explicitly separate from validated scoring.
-export interface AnalysisConfig {version:string;calibrated:boolean;experimental?:boolean;brakeMps2:number;cornerDegS:number;minimumSpeedMps:number;holdMs:number;cooldownMs:number}
-export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-4',calibrated:false,experimental:true,brakeMps2:2,cornerDegS:45,minimumSpeedMps:3,holdMs:400,cooldownMs:3000});
+export interface AnalysisConfig {version:string;calibrated:boolean;experimental?:boolean;brakeMps2:number;cornerDegS:number;minimumSpeedMps:number;holdMs:number;cooldownMs:number;cornerHoldMs:number;cornerCooldownMs:number;cornerReleaseMs:number}
+export const analysisConfig:Readonly<AnalysisConfig> = Object.freeze({version:'experimental-5',calibrated:false,experimental:true,brakeMps2:2,cornerDegS:65,minimumSpeedMps:3,holdMs:400,cooldownMs:3000,cornerHoldMs:800,cornerCooldownMs:8000,cornerReleaseMs:2000});
 export interface RideEvent {type:'braking'|'cornering';at:number;latitude:number;longitude:number;intensity:number;detail:string;distanceKm?:number;location?:{road:string;crossRoad?:string;source:'navigation'};measurements?:{speedKmh:number;durationMs:number;decelerationMps2?:number;rotationDegS?:number}}
 export interface Analysis {version:string;durationSeconds:number;distanceKm:number;gpsSamples:number;motionSamples:number;reasons:string[];scoreReady:boolean;score:number|null;brakingScore:number|null;corneringScore:number|null;events:RideEvent[];counts:{braking:number|null;cornering:number|null};scoringStatus?:'experimental'|'calibrated'|'unavailable';observedSeconds?:number;coveragePercent?:number;track?:number[][][];comparison?:import('./rideContext').RouteComparison;recording?:{permission:string;maxGpsGapMs:number;maxMotionGapMs:number|null;motionHz:number;knownSpeedPercent:number};}
 const distance=(a:number[],b:number[])=>{const r=Math.PI/180,x=(b[1]-a[1])*r,y=(b[2]-a[2])*r;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(Math.sin(x/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(y/2)**2)));};
@@ -38,7 +38,7 @@ export function analyseRide(chunks:{gps:number[][];motion:number[][];gaps:{at:nu
  result.scoringStatus='unavailable';result.observedSeconds=0;result.coveragePercent=0;
  if(!ordered(gps)||!ordered(motion)||seconds<30||permission!=='granted'||metres<100||!config.calibrated&&!config.experimental)return result;
  // Sustained GPS deceleration corroborated by linear motion avoids treating noise as braking.
- let brakeStart:number|null=null,cornerStart:number|null=null,lastBrake=-Infinity,lastCorner=-Infinity,j=0,gapIndex=0,brakeRecorded=false,cornerRecorded=false,observedSeconds=0,observedMetres=0;
+ let brakeStart:number|null=null,cornerStart:number|null=null,cornerQuietSince:number|null=null,lastBrake=-Infinity,lastCorner=-Infinity,j=0,gapIndex=0,brakeRecorded=false,cornerRecorded=false,observedSeconds=0,observedMetres=0;
  for(let i=1;i<gps.length;i++){
   const a=gps[i-1],b=gps[i],dt=(b[0]-a[0])/1000;
   while(j<motion.length&&motion[j][0]<a[0])j++;
@@ -49,18 +49,25 @@ export function analyseRide(chunks:{gps:number[][];motion:number[][];gaps:{at:nu
   while(gapIndex<gaps.length&&gaps[gapIndex].at<=a[0])gapIndex++;
   const step=distance(a,b),interrupted=gapIndex<gaps.length&&gaps[gapIndex].at<=b[0];
   const usable=validGps(a)&&validGps(b)&&!b[6]&&dt>0&&dt<=3&&step<=60*dt+a[3]+b[3]&&!interrupted&&window.length>=dt*20&&motionGap<=500&&window.every(p=>p.length===7&&p.every(Number.isFinite));
-  if(!usable){brakeStart=cornerStart=null;brakeRecorded=cornerRecorded=false;continue;}
+  if(!usable){brakeStart=cornerStart=cornerQuietSince=null;brakeRecorded=cornerRecorded=false;continue;}
   observedSeconds+=dt;observedMetres+=step;
   const acceleration=window.length?window.reduce((n,p)=>n+Math.hypot(p[1],p[2],p[3]),0)/window.length:0;
   // Rotation magnitude is mount-axis independent; it cannot diagnose speed limits or road curvature.
   const rotation=window.length?window.reduce((n,p)=>n+Math.hypot(p[4],p[5],p[6]),0)/window.length:0;
+  // Sustained, coherent rotation excludes isolated jolts and alternating mount vibration.
+  // The vector ratio is mount-axis independent; it is not a turn-speed safety judgment.
+  const turnVector=window.reduce((v,p)=>[v[0]+p[4],v[1]+p[5],v[2]+p[6]],[0,0,0]);
+  const coherence=Math.hypot(...turnVector)/(rotation*window.length||1);
+  const activeRotation=window.filter(p=>Math.hypot(p[4],p[5],p[6])>=config.cornerDegS).length/window.length;
   const speedKnown=typeof a[4]==='number'&&typeof b[4]==='number';
   const braking=speedKnown&&a[4]>=config.minimumSpeedMps&&dt>0&&(a[4]-b[4])/dt>=config.brakeMps2&&acceleration>=config.brakeMps2*.7;
-  const corner=speedKnown&&b[4]>=config.minimumSpeedMps&&rotation>=config.cornerDegS;
+  const corner=speedKnown&&b[4]>=config.minimumSpeedMps&&rotation>=config.cornerDegS&&activeRotation>=.8&&coherence>=.7;
   brakeStart=braking?(brakeStart??a[0]):null;cornerStart=corner?(cornerStart??a[0]):null;
-  if(!braking)brakeRecorded=false;if(!corner)cornerRecorded=false;
+  if(!braking)brakeRecorded=false;
+  cornerQuietSince=corner?null:(cornerQuietSince??a[0]);
+  if(cornerQuietSince!==null&&b[0]-cornerQuietSince>=config.cornerReleaseMs)cornerRecorded=false;
   if(!brakeRecorded&&brakeStart!==null&&b[0]-brakeStart>=config.holdMs&&b[0]-lastBrake>=config.cooldownMs){brakeRecorded=true;lastBrake=b[0];result.events.push({type:'braking',at:b[0],latitude:b[1],longitude:b[2],intensity:Math.min(3,(a[4]-b[4])/dt/config.brakeMps2),detail:'持續減速，動作資料相符',measurements:{speedKmh:Math.round(b[4]*36)/10,durationMs:b[0]-brakeStart,decelerationMps2:Math.round((a[4]-b[4])/dt*100)/100}});}
-  if(!cornerRecorded&&cornerStart!==null&&b[0]-cornerStart>=config.holdMs&&b[0]-lastCorner>=config.cooldownMs){cornerRecorded=true;lastCorner=b[0];result.events.push({type:'cornering',at:b[0],latitude:b[1],longitude:b[2],intensity:Math.min(3,rotation/config.cornerDegS),detail:'轉向／傾斜動作較急',measurements:{speedKmh:Math.round(b[4]*36)/10,durationMs:b[0]-cornerStart,rotationDegS:Math.round(rotation*10)/10}});}
+  if(!cornerRecorded&&cornerStart!==null&&b[0]-cornerStart>=config.cornerHoldMs&&b[0]-lastCorner>=config.cornerCooldownMs){cornerRecorded=true;lastCorner=b[0];result.events.push({type:'cornering',at:b[0],latitude:b[1],longitude:b[2],intensity:Math.min(3,rotation/config.cornerDegS),detail:'持續且方向一致的較急轉向／傾斜動作',measurements:{speedKmh:Math.round(b[4]*36)/10,durationMs:b[0]-cornerStart,rotationDegS:Math.round(rotation*10)/10}});}
  }
  result.observedSeconds=Math.round(observedSeconds);result.coveragePercent=Math.min(100,Math.round(observedSeconds/seconds*100));
  // Partial analysis skips gaps rather than inventing continuity. Require meaningful coverage.

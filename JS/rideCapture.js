@@ -4,7 +4,7 @@
  let current=null,pendingStart=null,revision=0,timer=null,enabled=false,historyRevision=0;
  const ready=fetch(API_BASE_URL+'/api/rides/config',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{enabled=c?.enabled===true;el('rideHistoryBtn').hidden=!enabled;}).catch(()=>{});
  const status=text=>{el('rideStatus').textContent=text;el('rideStatus').hidden=!text;};
- function captureStatus(c){if(c.error)return c.error;const s=c.recorder.summary(Date.now()),prefix=c.moving?'騎乘中':'等待騎乘開始';return prefix+' · '+(c.permission!=='granted'?'僅 GPS，動作資料不足':!s.motionSamples?'等待動作資料':!s.validMotionSamples?'動作欄位不足':s.observedSeconds>=30&&s.reasons.some(r=>r!=='calibration_pending')?'感測資料有缺口，結束後分析有效區間':'GPS 與動作記錄');}
+ function captureStatus(c){if(c.error)return c.error;const prefix=c.moving?'騎乘中':'等待騎乘開始',state=c.recorder.currentStatus(Date.now());return prefix+' · '+(c.permission!=='granted'?'僅 GPS，動作資料不足':state==='initializing'?'正在確認感測':state==='gps_unavailable'?'等待穩定定位':state==='motion_unavailable'?'動作感測暫時不足':'GPS 與動作記錄');}
  async function api(path,body,method){
   const r=await fetch(API_BASE_URL+'/api/rides'+path,{method:method||(body===undefined?'GET':'POST'),credentials:'same-origin',cache:'no-store',headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error(r.status===401?'登入已失效，請重新登入。':r.status===409?'資料狀態已變更，請重新檢查行程。':r.status===410?'原始資料已到期。':'行程尚未完整儲存，請保持此頁開啟並重試。');
@@ -42,7 +42,7 @@
    if(version!==revision||who!==owner())return;
    current={id,owner:who,startedAt,permission,sequence:0,queue:[],uploading:false,ended:null,recorder:root.RideRecorder.create({startedAt,destination:request.destination,quality:root.SensorQualityProbe.create()})};
    if(permission==='granted')root.addEventListener('devicemotion',motion);
-   timer=setInterval(()=>{if(!current||current.ended)return;if(Date.now()-current.startedAt>=root.RideRecorder.config.maxDurationMs)finish('duration_limit');else collect();},2000);
+   timer=setInterval(()=>{if(!current||current.ended)return;if(Date.now()-current.startedAt>=root.RideRecorder.config.maxDurationMs)finish('duration_limit');else{status(captureStatus(current));collect();}},2000);
    status(permission==='granted'?'等待騎乘開始 · 取得 GPS 與動作資料':'等待騎乘開始 · 僅 GPS，動作資料不足');
    closeConsent(true);
   }catch(error){if(version===revision)el('rideConsentNote').textContent=error.message;}

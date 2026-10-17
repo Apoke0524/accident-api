@@ -37,3 +37,12 @@ test('rerouting reuses the same recorder; visibility and logout stop private dat
  a.listeners.devicemotion({acceleration:{x:0,y:0,z:0},rotationRate:{alpha:0,beta:0,gamma:0}});
  a.setNow(a.now()+1);a.listeners.visibilitychange();a.root.RideCapture.reset();assert.equal(a.listeners.devicemotion,undefined);assert.equal(a.intervals.size,0);
 });
+
+test('riding status shows current recovery; the periodic check detects new outages without another GPS callback',async()=>{
+ const a=harness();await flush();const pending=a.root.RideCapture.requestStart({lat:22.65,lng:120.35});await flush();a.nodes.rideRecordMotion.onclick();await pending;const start=a.now();
+ const feed=(from,to)=>{for(let ms=from;ms<=to;ms+=40){a.setNow(start+ms);a.listeners.devicemotion({acceleration:{x:0,y:0,z:0},rotationRate:{alpha:0,beta:0,gamma:0}});if(ms%1000===0)a.root.RideCapture.position({timestamp:start+ms,coords:{latitude:22.639+ms*.00000002,longitude:120.3028,accuracy:5,speed:5,heading:0}});}};
+ feed(0,4000);assert.match(a.nodes.rideStatus.textContent,/騎乘中 · GPS 與動作記錄/);
+ a.setNow(start+8000);for(const check of a.intervals)check();assert.match(a.nodes.rideStatus.textContent,/等待穩定定位/);
+ feed(10000,14000);assert.match(a.nodes.rideStatus.textContent,/騎乘中 · GPS 與動作記錄/);assert.doesNotMatch(a.nodes.rideStatus.textContent,/有缺口/);
+ a.setNow(start+15000);a.root.RideCapture.position({timestamp:a.now(),coords:{latitude:22.6393,longitude:120.3028,accuracy:5,speed:5,heading:0}});assert.match(a.nodes.rideStatus.textContent,/動作感測暫時不足/);a.root.RideCapture.reset();
+});

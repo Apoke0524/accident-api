@@ -1508,6 +1508,9 @@ body.route-navigation-active #enableVoiceBtn { display:none!important; }
 .ride-export-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
 .ride-export-actions button { width:100%; margin:0; min-height:48px; }
 #rideEmailRecipient { display:block; overflow-wrap:anywhere; }
+#rideEmailDialog .profile-privacy { margin:20px 0 24px; }
+#rideEmailDialog #rideEmailConfirm { display:block; width:100%; }
+#rideEmailMessage:empty { display:none; }
 @media(prefers-color-scheme:dark) { #turnBanner { background:#1e2b36; color:#e7eff7; } #turnStepsList li[aria-current="step"] { color:#b1d1f3; } }
 @media(max-width:768px) { #turnBanner { top:84px; left:12px; right:12px; width:auto; padding:12px 14px; } #turnDistance { font-size:26px; } #turnInstruction { font-size:18px; } #turnRemaining { font-size:12px; } .turn-heading button { font-size:12px; padding:6px 8px; } }
 @media(max-width:350px) { #turnDistance { font-size:22px; } #turnInstruction { font-size:17px; } .turn-heading { gap:6px; } }

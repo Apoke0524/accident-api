@@ -37,11 +37,11 @@
    if(![a.x,a.y,a.z].every(v=>Math.abs(v)<=200)||![r.alpha,r.beta,r.gamma].every(v=>Math.abs(v)<=2000))return;
    lastMotion=now;motion.push([now,...[a.x,a.y,a.z,r.alpha,r.beta,r.gamma].map(v=>Math.round(v*1000)/1000)]);
   }
-  function visibility(state,now){visible=state==='visible';quality.visibility(state);gap(visible?'foreground_resume':'background_interruption',now);}
+  function visibility(state,now){visible=state==='visible';quality.visibility(state,now);gap(visible?'foreground_resume':'background_interruption',now);}
   function drain(now,force=false){if(!force&&now-chunkAt<config.chunkMs&&motion.length<800&&gps.length<120)return null;chunkAt=now;if(!gps.length&&!motion.length&&!gaps.length)return null;const value={gps,motion,gaps,...(roads.length?{roads}: {})};gps=[];motion=[];gaps=[];roads=[];return value;}
   function finish(now){finished=true;return summary(now);}
   function summary(now){return {...quality.summary(now),movingAt,rejectedGps,score:null,scoreReady:false};}
-  return {position,sample,visibility,drain,finish,summary};
+  return {position,sample,visibility,drain,finish,summary,currentStatus:now=>quality.currentStatus(now)};
  }
  const api={create,config,distance};if(typeof module==='object'&&module.exports)module.exports=api;else root.RideRecorder=api;
 })(typeof window==='object'?window:globalThis);

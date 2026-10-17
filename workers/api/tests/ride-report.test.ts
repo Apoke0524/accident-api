@@ -40,12 +40,12 @@ test('existing reports gain diagnostics without replacing saved advice; overview
  }finally{await pg.close();}
 });
 test('experimental scoring requires corroboration and sustained movement, never counts stopped phone rotation',()=>{
- const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=50;}
+ const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=80;}
  f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=8;f.chunks[0].gps[12][4]=4;
  const a=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true});assert.equal(a.counts.braking,1);assert.equal(a.counts.cornering,1);assert.ok(a.score!<100);
  const braking=a.events.find(e=>e.type==='braking')!,corner=a.events.find(e=>e.type==='cornering')!;
  assert.ok(braking.measurements!.decelerationMps2!>=analysisConfig.brakeMps2);assert.ok(braking.measurements!.durationMs>=analysisConfig.holdMs);
- assert.ok(corner.measurements!.rotationDegS!>=analysisConfig.cornerDegS);assert.ok(corner.measurements!.speedKmh>=analysisConfig.minimumSpeedMps*3.6);
+ assert.ok(corner.measurements!.rotationDegS!>=analysisConfig.cornerDegS);assert.ok(corner.measurements!.durationMs>=analysisConfig.cornerHoldMs);assert.ok(corner.measurements!.speedKmh>=analysisConfig.minimumSpeedMps*3.6);
  for(const p of f.chunks[0].gps)p[4]=0;assert.equal(analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,calibrated:true}).counts.cornering,0);
 });
 test('revised sensitivity captures moderate sustained braking but ignores milder turning and uncorroborated slowing',()=>{
@@ -62,8 +62,32 @@ test('revised sensitivity captures moderate sustained braking but ignores milder
  assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.braking,0);
 });
 
+test('stricter corner observations ignore ordinary rotation, sparse jolts and alternating vibration',()=>{
+ for(const kind of ['ordinary','jolt','vibration']){
+  const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<f.start+13000){
+   p[4]=kind==='ordinary'?50:kind==='jolt'?((p[0]-f.start)%1000<160?600:0):((p[0]-f.start)/40%2?100:-100);
+  }
+  const a=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(a.counts.cornering,0,kind);assert.equal(a.corneringScore,100,kind);
+  if(kind==='ordinary')assert.equal(analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,cornerDegS:45}).counts.cornering,1);
+ }
+});
+
+test('corner hold is independent of braking and excludes a brief turn even with frequent GPS',()=>{
+ for(const duration of [400,1200]){
+  const f=fixture();f.chunks[0].gps=Array.from({length:301},(_,i)=>[f.start+i*200,22.64+i*.000012,120.3,5,8,0,i===0?1:0]);
+  for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<f.start+10000+duration)p[5]=80;
+  const a=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(a.counts.cornering,duration===400?0:1);assert.equal(a.counts.braking,0);
+ }
+});
+
+test('one long corner with a short dip is counted once; a well-separated coherent turn counts again',()=>{
+ const f=fixture();for(const p of f.chunks[0].motion){const ms=p[0]-f.start;if(ms>=10000&&ms<28000&&!(ms>=13000&&ms<14000)||ms>=40000&&ms<43000)p[6]=80;}
+ const a=analyseRide(f.chunks,f.start,f.end,'granted'),events=a.events.filter(e=>e.type==='cornering');assert.equal(events.length,2);assert.ok(events[1].at-events[0].at>=analysisConfig.cornerCooldownMs);assert.equal(a.counts.braking,0);
+ for(const p of f.chunks[0].gps)p[4]=0;assert.equal(analyseRide(f.chunks,f.start,f.end,'granted').counts.cornering,0);
+});
+
 test('gaps and missing speed or motion cannot manufacture events, and insufficient coverage never returns zero counts',()=>{
- const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=50;}
+ const f=fixture();for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=5;p[4]=80;}
  f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=8;f.chunks[0].gps[12][4]=4;
  const observed=analyseRide(f.chunks,f.start,f.end,'granted');assert.equal(observed.scoringStatus,'experimental');assert.deepEqual(observed.counts,{braking:1,cornering:1});
  f.chunks[0].motion=f.chunks[0].motion.filter(p=>p[0]<f.start+10000||p[0]>f.start+12000);
@@ -77,11 +101,11 @@ test('gaps and missing speed or motion cannot manufacture events, and insufficie
 
 test('field sensitivity captures a corroborated slowdown without needing a full stop, while keeping corner events identical',()=>{
  const f=fixture();f.chunks[0].gps[10][4]=12;f.chunks[0].gps[11][4]=9.8;f.chunks[0].gps[12][4]=7.6;
- for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=1.6;p[4]=50;}
+ for(const p of f.chunks[0].motion)if(p[0]>=f.start+10000&&p[0]<=f.start+12000){p[1]=1.6;p[4]=80;}
  const previous=analyseRide(f.chunks,f.start,f.end,'granted',{...analysisConfig,version:'experimental-3',brakeMps2:2.5});
  const current=analyseRide(f.chunks,f.start,f.end,'granted');
  assert.equal(previous.counts.braking,0);assert.equal(current.counts.braking,1);assert.ok(current.events.find(e=>e.type==='braking')!.measurements!.speedKmh>0);
- assert.equal(current.version,'experimental-4');assert.equal(current.scoringStatus,'experimental');assert.ok(current.brakingScore!<100);
+ assert.equal(current.version,'experimental-5');assert.equal(current.scoringStatus,'experimental');assert.ok(current.brakingScore!<100);
  assert.deepEqual(current.events.filter(e=>e.type==='cornering'),previous.events.filter(e=>e.type==='cornering'));assert.equal(current.corneringScore,previous.corneringScore);
 });
 
@@ -128,7 +152,7 @@ test('Gemini request allowlists anonymous aggregates and validates grounded JSON
  await assert.rejects(()=>generateCoach({...a,scoreReady:false},env,good),/coach_data_insufficient/);
 });
 test('coach cites recorded evidence, excludes quality metrics and rejects unsupported or generic advice',async()=>{
- const f=fixture();for(const p of f.chunks[0].motion)p[4]=55;
+ const f=fixture();for(const p of f.chunks[0].motion)p[4]=80;
  const a=analyseRide(f.chunks,f.start,f.end,'granted'),env={GEMINI_ENABLED:'1',GEMINI_API_KEY:'test-only-not-a-credential'};
  const input=coachInput(a);assert.ok(input.observations.length);assert.equal('coveragePercent' in input,false);
  assert.ok(!JSON.stringify(input).includes('latitude'));assert.ok(!JSON.stringify(input).includes(String(f.start)));
