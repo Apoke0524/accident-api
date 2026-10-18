@@ -136,7 +136,8 @@ test('parallel edits have exactly one winner and one audit; owner removal surviv
   assert.equal((await f.call(base+'/undo-close','gov:demo-admin',{revision:2,reason:'誤操作'})).status,200);
   assert.deepEqual(await (await f.call('/api/reports')).json(),[]);
   assert.equal((await (await f.call(base,'gov:demo-admin')).json() as any).removalSource,'owner_resolved');
-  assert.equal((await f.call(base+'/progress','gov:demo-admin',{revision:3,stage:'processing',publicMessage:'不可復活'})).status,409);
+  assert.equal((await f.call(base+'/progress','gov:demo-admin',{revision:3,stage:'processing',publicMessage:'持續處理，保持下架'})).status,200);
+  assert.deepEqual(await (await f.call('/api/reports')).json(),[]);
  }finally{await f.pg.close();}
 });
 
@@ -236,5 +237,40 @@ test('owner takedowns have an exclusive inbox without turning government progres
   assert.deepEqual((await list('history')).map(r=>r.id),[community]);
   assert.equal((await f.call(base.slice(0,-1)+'?view=owner-removed')).status,401);
   assert.equal((await f.call(base.slice(0,-1)+'?view=owner-removed','rider:test-user')).status,401);
+ }finally{await f.pg.close();}
+});
+
+
+test('owner withdrawal leaves government workflow editable, private and revision protected through closure and undo',async()=>{
+ const f=await fixture();try{
+  const id=await f.create(),base='/api/government/reports/'+id;
+  assert.equal((await f.call('/api/reports/'+id,'rider:test-user',undefined,'DELETE')).status,200);
+  for(const [revision,stage]of [[0,'accepted'],[1,'processing'],[2,'closed']] as const){
+   assert.equal((await f.call(base+'/progress','gov:demo-admin',{revision,stage,internalNote:'private follow-up',publicMessage:'進度 '+stage})).status,200);
+   assert.deepEqual(await (await f.call('/api/reports')).json(),[]);
+   const owner=await (await f.call('/api/my-reports/'+id,'rider:test-user')).json() as any;
+   assert.equal(owner.stage,stage);assert.equal(owner.removalSource,'owner_resolved');assert.equal(owner.visibility,'removed');assert.ok(!JSON.stringify(owner).includes('private follow-up'));
+  }
+  assert.equal((await f.call(base+'/progress','gov:demo-admin',{revision:3,stage:'closed',publicMessage:'重複結案'})).status,409);
+  assert.equal((await f.call(base+'/undo-close','gov:demo-admin',{revision:3,reason:'更正誤結案'})).status,200);
+  const parallel=await Promise.all(['A','B'].map(publicMessage=>f.call(base+'/progress','gov:demo-admin',{revision:4,stage:'processing',publicMessage})));
+  assert.deepEqual(parallel.map(r=>r.status).sort(),[200,409]);
+  assert.equal((await f.call(base+'/progress','gov:demo-admin',{revision:5,stage:'accepted'})).status,409);
+  assert.equal((await f.call(base+'/progress','rider:test-user',{revision:5,stage:'closed'})).status,401);
+  const list=await (await f.call('/api/government/reports?view=owner-removed','gov:demo-admin')).json() as any;assert.deepEqual(list.reports.map((r:any)=>r.id),[id]);
+  const detail=await (await f.call(base,'gov:demo-admin')).json() as any;assert.equal(detail.stage,'processing');assert.equal(detail.events.length,5);
+  assert.deepEqual(await (await f.call('/api/reports')).json(),[]);
+ }finally{await f.pg.close();}
+});
+
+test('community and moderator takedowns remain protected from government follow-up',async()=>{
+ const f=await fixture();try{
+  const community=await f.create(),moderator=await f.create('障礙物');await f.pg.exec("INSERT INTO report_moderators(user_id) VALUES('other')");
+  for(const voter of ['voter-1','voter-2','voter-3'])assert.equal((await f.call(`/api/reports/${community}/resolution-votes`,'rider:'+voter,{})).status,200);
+  assert.equal((await f.call(`/api/moderation/reports/${moderator}/resolve`,'rider:other',{reason:'內容問題'})).status,200);
+  for(const id of [community,moderator]){
+   assert.equal((await f.call(`/api/government/reports/${id}/progress`,'gov:demo-admin',{revision:0,stage:'processing'})).status,409);
+  }
+  assert.deepEqual(await (await f.call('/api/reports')).json(),[]);
  }finally{await f.pg.close();}
 });

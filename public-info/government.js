@@ -5,7 +5,7 @@
  const visibilityLabel=row=>row.removalSource==='owner_resolved'?'民眾已下架':visible[row.visibility];
  const removals={demo_closed:'示範 admin 結案',owner_resolved:'本人下架',community_resolved:'三帳號確認排除',moderator_resolved:'管理員下架',moderation_resolved:'已下架',pending:'待審核'};
  const districts={臺北市:'中正區 大同區 中山區 松山區 大安區 萬華區 信義區 士林區 北投區 內湖區 南港區 文山區'.split(' '),高雄市:'楠梓區 左營區 鼓山區 三民區 鹽埕區 前金區 新興區 苓雅區 前鎮區 旗津區 小港區 鳳山區 大寮區 鳥松區 林園區 仁武區 大樹區 大社區 岡山區 路竹區 橋頭區 燕巢區 田寮區 阿蓮區 梓官區 彌陀區 永安區 湖內區 旗山區 美濃區 內門區 六龜區 杉林區 甲仙區 桃源區 那瑪夏區 茂林區'.split(' ')};
- const errors={government_not_enabled:'示範工作台尚未開放。',government_login_failed:'帳號或密碼不正確。',government_login_limited:'嘗試次數較多，請稍後再登入。',government_revision_conflict:'這筆通報已更新，請重新載入後確認再送出。',government_stage_conflict:'處理階段不能倒退；若無變更，請填寫說明或留言。',report_not_public:'這筆通報已下架，現在只供查閱。',government_cannot_undo:'這筆通報不符合撤銷誤結案條件。',correction_reason_required:'請填寫誤結案的更正原因。',government_write_limited:'操作較頻繁，請稍候再試。',report_not_found:'這筆通報目前無法查閱。',invalid_government_filter:'請確認通報編號與篩選條件。'};
+ const errors={government_not_enabled:'示範工作台尚未開放。',government_login_failed:'帳號或密碼不正確。',government_login_limited:'嘗試次數較多，請稍後再登入。',government_revision_conflict:'這筆通報已更新，請重新載入後確認再送出。',government_stage_conflict:'處理階段不能倒退；若無變更，請填寫說明或留言。',report_not_public:'這筆通報目前無法更新，請重新載入確認狀態。',government_cannot_undo:'這筆通報不符合撤銷誤結案條件。',correction_reason_required:'請填寫誤結案的更正原因。',government_write_limited:'操作較頻繁，請稍候再試。',report_not_found:'這筆通報目前無法查閱。',invalid_government_filter:'請確認通報編號與篩選條件。'};
  let authenticated=false,epoch=0,caseRevision=0,filterRevision=0,queuedLoad=false,view='current',rows=[],nextBefore=null,selected=null,detail=null,loading=false,writing=false,dirty=false,stale=false,mapObject=null;
  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
  const time=v=>v?new Date(v).toLocaleString('zh-TW',{hour12:false}):'時間待確認';
@@ -60,7 +60,9 @@
   const heading=node('div','section-heading');heading.append(node('h3','','示範處理進度'));const reload=node('button','quiet','重新載入此筆');reload.type='button';reload.title='清除未送出的內容並讀取最新資料';reload.onclick=()=>{if(!writing)openCase(data.id);};heading.append(reload);wrap.append(heading);
   const status=node('div','progress-status');status.append(node('strong','',labels[data.stage]||labels.none),node('small','',data.updatedAt?'更新於 '+time(data.updatedAt):'尚無處理更新'));wrap.append(status);
   const message=node('p','form-status');message.id='governmentCaseStatus';message.setAttribute('role','status');
-  if(data.visibility!=='removed'){
+  const ownerWithdrawn=data.removalSource==='owner_resolved';
+  if(ownerWithdrawn)wrap.append(node('p','readonly-note',data.stage==='closed'?'民眾已自行下架，處理已結案；紀錄保留且不再顯示於地圖。':'民眾已自行下架；仍可更新處理進度，更新不會恢復地圖顯示。'));
+  if(data.stage!=='closed'&&(data.visibility!=='removed'||ownerWithdrawn)){
    const form=node('form','progress-form'),stage=node('select','');stage.id='governmentNextStage';const start=allStages.indexOf(data.stage);for(const name of allStages.slice(Math.max(0,start))){const option=node('option','',labels[name]);option.value=name;stage.append(option);}stage.value=data.stage;
    const internal=node('textarea','');internal.id='governmentInternalNote';internal.maxLength=1000;internal.placeholder='僅後台可見，不會公開給民眾';
    const publicMessage=node('textarea','');publicMessage.id='governmentPublicMessage';publicMessage.maxLength=1000;publicMessage.placeholder='選填。將以「示範處理留言」公開顯示';
@@ -68,13 +70,13 @@
    form.append(inputGroup('處理狀態',stage),inputGroup('內部說明',internal,'選填 · 不公開'),inputGroup('示範處理留言',publicMessage,'選填 · 民眾可見'),node('p','','這些操作是平台示範，不代表政府正式受理。'),submit);
    let confirming=false;form.oninput=()=>{dirty=true;confirming=false;submit.textContent='儲存進度';};
    form.onsubmit=async event=>{event.preventDefault();if(writing||stale)return;
-    if(stage.value==='closed'&&!confirming){confirming=true;submit.textContent='確認示範結案';message.textContent='結案後會從公開地圖下架，原通報者仍可在通報歷史查看。再次發生問題請建立新通報。';return;}
+    if(stage.value==='closed'&&!confirming){confirming=true;submit.textContent='確認示範結案';message.textContent=ownerWithdrawn?'確認將處理進度標記為已結案？此通報會繼續保持下架，原通報者仍可在通報歷史查看。':'結案後會從公開地圖下架，原通報者仍可在通報歷史查看。再次發生問題請建立新通報。';return;}
     writing=true;submit.disabled=true;const token=epoch;message.textContent='正在儲存…';
     try{await api('reports/'+data.id+'/progress',{revision:data.revision,stage:stage.value,internalNote:internal.value,publicMessage:publicMessage.value});if(token!==epoch)return;dirty=false;detail=await api('reports/'+data.id);renderDetail();banner();}
     catch(e){if(token===epoch)message.textContent=e.message;}finally{writing=false;submit.disabled=stale;if(authenticated)void load();}
    };wrap.append(form);
   }else{
-   wrap.append(node('p','readonly-note',data.removalSource==='owner_resolved'?'民眾已自行下架，公開地圖不再顯示。原處理階段與歷程保留，不視為政府結案；此筆僅供查閱。':`下架來源：${removals[data.removalSource]||'已下架'}。原通報內容保留，此筆僅供查閱。`));
+   if(!ownerWithdrawn)wrap.append(node('p','readonly-note',`下架來源：${removals[data.removalSource]||'已下架'}。原通報內容保留，此筆僅供查閱。`));
    if(data.stage==='closed'){
     const undo=node('details','undo-block');undo.append(node('summary','','撤銷誤結案'),node('p','','只用於更正自己的誤結案，需填原因。若另有本人下架或社群排除，撤銷後仍不公開。'));
     const reason=node('textarea','');reason.id='governmentUndoReason';reason.maxLength=500;reason.setAttribute('aria-label','誤結案更正原因');reason.placeholder='請說明為何撤銷這次誤結案';

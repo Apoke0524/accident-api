@@ -39,8 +39,8 @@ function owner(){const nodes=new Map(),pending=[];const el=id=>{if(!nodes.has(id
 test('owner history ignores a delayed response after account switch and rapid detail selection',async()=>{
  const a=owner();a.pending.shift().resolve(Response.json({historyEnabled:true}));await flush();assert.equal(a.el('reportHistoryBtn').hidden,false);
  a.el('reportHistoryBtn').onclick();a.pending.shift().resolve(Response.json({reports:[row(1),row(2)],nextBefore:null}));await flush();
- const [first,second]=a.el('reportHistoryList').children;first.onclick();second.onclick();const slow=a.pending.shift(),fast=a.pending.shift();fast.resolve(Response.json({...row(2),messages:[]}));await flush();assert.match(a.el('reportHistoryDetail').children[1].textContent,/#2/);
- slow.resolve(Response.json({...row(1),messages:[]}));await flush();assert.match(a.el('reportHistoryDetail').children[1].textContent,/#2/);
+ const [first,second]=a.el('reportHistoryList').children;first.onclick();second.onclick();const slow=a.pending.shift(),fast=a.pending.shift();fast.resolve(Response.json({...row(2),messages:[]}));await flush();assert.match(a.el('reportHistoryDetail').children[1].children[0].children[0].textContent,/#2/);
+ slow.resolve(Response.json({...row(1),messages:[]}));await flush();assert.match(a.el('reportHistoryDetail').children[1].children[0].children[0].textContent,/#2/);
  first.onclick();const privateResponse=a.pending.shift();a.context.refreshReportHistoryAccess(null);privateResponse.resolve(Response.json({...row(1),messages:[]}));await flush();assert.equal(a.el('reportHistoryDetail').children.length,0);assert.equal(a.el('reportHistoryBtn').hidden,true);
 });
 
@@ -73,7 +73,7 @@ test('null JSON responses preserve the last list and show a readable detail erro
 });
 
 
-test('owner-removed tab stays distinct, retains the government stage and explains the read-only record',async()=>{
+test('owner-removed tab stays distinct, retains the government stage and allows continued government progress without restoring public visibility',async()=>{
  const a=await boot();a.pending.shift().resolve(Response.json({reports:[],nextBefore:null}));await flush();
  a.el('governmentOwnerRemoved').onclick();assert.match(a.pending[0].url,/view=owner-removed/);
  assert.equal(a.el('governmentCurrent')['aria-pressed'],'false');assert.equal(a.el('governmentOwnerRemoved')['aria-pressed'],'true');assert.equal(a.el('governmentHistory')['aria-pressed'],'false');
@@ -83,7 +83,26 @@ test('owner-removed tab stays distinct, retains the government stage and explain
  const card=a.el('governmentCaseList').children[0];assert.equal(card.children[0].children[1].textContent,'民眾已下架');assert.equal(card.children.at(-1).children[1].textContent,'處理中');
  const opened=card.onclick();a.pending.shift().resolve(Response.json({...removed,events:[]}));await opened;
  const children=a.el('governmentDetail').children[0].children;
- assert.ok(children.some(n=>n.className==='readonly-note'&&/不視為政府結案/.test(n.textContent)));
- assert.ok(!children.some(n=>n.className==='progress-form'||n.className==='undo-block'));
+ assert.ok(children.some(n=>n.className==='readonly-note'&&/不會恢復地圖顯示/.test(n.textContent)));
+ assert.ok(children.some(n=>n.className==='progress-form'));assert.ok(!children.some(n=>n.className==='undo-block'));
  a.el('governmentHistory').onclick();assert.match(a.pending[0].url,/view=history/);assert.equal(a.el('governmentOwnerRemoved')['aria-pressed'],'false');
+});
+
+
+test('private history groups the unchanged report facts, photo state and progress in one record',async()=>{
+ const a=owner();a.pending.shift().resolve(Response.json({historyEnabled:true}));await flush();a.el('reportHistoryBtn').onclick();
+ a.pending.shift().resolve(Response.json({reports:[row(79)],nextBefore:null}));await flush();const opened=a.el('reportHistoryList').children[0].onclick();
+ a.pending.shift().resolve(Response.json({...row(79),location:'高大校園內',removalSource:'owner_resolved',stage:'accepted',description:'原本的說明',messages:[]}));await opened;
+ const [back,record]=a.el('reportHistoryDetail').children;assert.equal(back.className,'report-history-back');assert.equal(back.textContent,'← 返回通報清單');
+ assert.equal(record.className,'report-history-record');assert.equal(record.children[0].children[0].textContent,'#79 · 施工');assert.equal(record.children[0].children[1].textContent,'你已下架');
+ assert.equal(record.children[1].children[0].textContent,'高大校園內');assert.equal(record.children[2].children[0].textContent,'原本的說明');assert.equal(record.children[2].children[1].textContent,'這則通報未附照片。');
+ back.onclick();assert.equal(a.el('reportHistoryDetail').hidden,true);assert.equal(a.el('reportHistoryList').hidden,false);
+});
+
+test('community removals and closed owner reports remain read-only in the government detail',async()=>{
+ for(const record of [{...row(8),visibility:'removed',removalSource:'community_resolved',stage:'processing'},{...row(9),visibility:'removed',removalSource:'owner_resolved',stage:'closed'}]){
+  const a=await boot();a.pending.shift().resolve(Response.json({reports:[record],nextBefore:null}));await flush();const opened=a.el('governmentCaseList').children[0].onclick();a.pending.shift().resolve(Response.json({...record,events:[]}));await opened;
+  const children=a.el('governmentDetail').children[0].children;assert.ok(!children.some(n=>n.className==='progress-form'));
+  if(record.stage==='closed')assert.ok(children.some(n=>n.className==='undo-block'));
+ }
 });
