@@ -70,6 +70,31 @@
     });
   }
 
+  const community = document.querySelector('.community-demo');
+  if (community) {
+    const stages = {
+      accepted: {label: '已受理', title: '已收到，開始確認現場狀況。', reply: '通報已受理；後續進度與公開回覆，都能回到通報紀錄查看。', visibility: '地圖顯示中'},
+      processing: {label: '處理中', title: '處理有進展，回覆也跟得上。', reply: '示範回覆：已安排確認與處理，行經附近仍請留意現場標誌。', visibility: '地圖顯示中'},
+      closed: {label: '已結案', title: '地圖上的提醒結束，紀錄留下。', reply: '此例通報已結案並從公開地圖隱藏；本人仍可查看通報內容與處理回覆。', visibility: '已從地圖隱藏'}
+    };
+    const buttons = [...community.querySelectorAll('[data-community-stage]')];
+    buttons.forEach((button, index) => button.addEventListener('click', () => {
+      const stage = button.dataset.communityStage;
+      if (!Object.hasOwn(stages, stage)) return;
+      const selected = stages[stage];
+      community.dataset.stage = stage;
+      buttons.forEach((item, i) => {
+        item.setAttribute('aria-pressed', String(item === button));
+        item.classList.toggle('is-current', i === index);
+        item.classList.toggle('is-complete', i < index);
+      });
+      community.querySelector('#community-status').textContent = selected.label;
+      community.querySelector('#community-reply-title').textContent = selected.title;
+      community.querySelector('#community-reply-text').textContent = selected.reply;
+      community.querySelector('#community-visibility').lastChild.textContent = selected.visibility;
+    }));
+  }
+
   const reportButton = document.querySelector('#reportDemoGenerate');
   if (reportButton) {
     const trips = {

@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#f8faf7"><meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="機車安全預警，整合三種路線偏好、沿線語音提醒、民眾道路通報與 AI 騎乘報告，陪你從出發到回顧。">
+<meta name="description" content="機車安全預警，整合路線比較、語音提醒、民眾通報與處理進度追蹤，以及 AI 騎乘報告，陪你從出發到回顧。">
 <title>看清前方，安心出發。｜機車安全預警</title><link rel="stylesheet" href="/product.css"><script src="/product.js" defer></script>
 </head>
 <body>
@@ -68,11 +68,25 @@
 <div class="feature-grid">
 <article class="feature feature-route"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg></span><p class="card-kicker">出發前</p><h3>三種偏好，<br>讓路線有得選。</h3><p>比較最快、安全優先與平衡路線，連同時間、距離與沿線 A1／A2／通報筆數一起看，找到符合當下需求的選擇。</p><div class="preference-chips"><span>最快</span><span>安全優先</span><span>平衡</span></div><p class="fine-print">相同路徑會合併呈現；安全優先不代表安全保證。</p></article>
 <article class="feature feature-navigation"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></span><p class="card-kicker">騎乘中</p><h3>提醒用聽的，<br>路況留意眼前的。</h3><p>路口轉向、沿線風險語音提醒與偏航重規劃，讓導航資訊更容易掌握；在可靠定位下，提供適時的提醒。</p><div class="voice-preview" aria-live="polite"><span id="nav-demo-arrow" aria-hidden="true">↱</span><div><strong id="nav-demo-title">前方 300 公尺右轉</strong><span id="nav-demo-detail">路口轉向提示示意</span></div><div class="sound-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><div class="navigation-demo-controls"><span class="demo-progress" aria-label="導航示意進度"><i class="is-current"></i><i></i><i></i></span><button class="demo-button" id="navigationNext" type="button">看看下一個提醒 <span aria-hidden="true">→</span></button></div><p class="fine-print">互動示意 · 不會播放語音或使用你的定位</p></article>
-<article class="feature"><span class="feature-icon warm"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg></span><p class="card-kicker">一起留意</p><h3>讓現場路況，<br>成為下一個人的提醒。</h3><p>整合歷史事故資料與民眾道路通報。停妥後分享位置、現場狀況與照片，也能確認已解除的路況。</p><div class="report-tags"><span><i aria-hidden="true"></i> 歷史事故資料</span><span><i aria-hidden="true"></i> 民眾道路通報</span></div></article>
+<article class="feature"><span class="feature-icon warm"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg></span><p class="card-kicker">一起留意</p><h3>讓現場路況，<br>成為下一個人的提醒。</h3><p>整合歷史事故資料與民眾道路通報。停妥後分享位置、現場狀況與照片，也能追蹤處理進度、確認已解除的路況。</p><div class="report-tags"><span><i aria-hidden="true"></i> 歷史事故資料</span><span><i aria-hidden="true"></i> 民眾道路通報</span></div><a class="text-link community-jump" href="#community">看看通報的下一步 <span aria-hidden="true">↘</span></a></article>
 <article class="feature feature-carbon"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span><p class="card-kicker">多一種比較</p><h3>距離之外，<br>也看看碳排估算。</h3><p>使用已核對的官方車型油耗或自己的實測油耗，搭配路線距離估算 CO₂e，為每次選路多提供一個參考。</p><div class="carbon-equation"><span>路線距離</span><span aria-hidden="true">＋</span><span>油耗設定</span><span aria-hidden="true">→</span><strong>CO₂e 估算</strong></div><p class="fine-print">估算值僅供參考，不等於實際行車排放量。</p></article>
 </div></section>
+<section class="section wrap community-layout" id="community" aria-labelledby="community-title">
+<div class="community-copy"><p class="eyebrow">02 / 讓資訊，有後續</p><h2 id="community-title">一則通報，<br>不止一個地圖點。</h2><p>分享路況後，還能在自己的通報歷史查看處理進度與回覆。讓每一份回報，都有下一步。</p><div class="community-benefits"><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>進度看得見</span><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>紀錄留得住</span></div><p class="community-note">本人下架與處理進度分開管理，地圖隱藏後仍保留紀錄。</p></div>
+<div class="community-demo" data-stage="accepted" aria-label="通報處理進度互動示意">
+<div class="community-case-heading"><span class="community-case-icon" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span><div><span class="community-case-kicker">道路施工 · 範例通報</span><h3>這則路況，正在被回應。</h3></div><span id="community-status" class="community-status">已受理</span></div>
+<p class="community-prompt">點選階段，看看通報的下一步</p>
+<div class="community-stages" role="group" aria-label="切換處理進度示意">
+<button type="button" data-community-stage="accepted" class="is-current" aria-pressed="true" aria-controls="community-response"><span class="community-step-dot" aria-hidden="true">1</span><span>已受理</span></button>
+<button type="button" data-community-stage="processing" aria-pressed="false" aria-controls="community-response"><span class="community-step-dot" aria-hidden="true">2</span><span>處理中</span></button>
+<button type="button" data-community-stage="closed" aria-pressed="false" aria-controls="community-response"><span class="community-step-dot" aria-hidden="true">3</span><span>已結案</span></button>
+</div>
+<div id="community-response" class="community-response" role="status" aria-live="polite" aria-atomic="true"><span class="community-reply-label">處理回覆示意</span><h4 id="community-reply-title">已收到，開始確認現場狀況。</h4><p id="community-reply-text">通報已受理；後續進度與公開回覆，都能回到通報紀錄查看。</p></div>
+<div class="community-case-footer"><span id="community-visibility"><i aria-hidden="true"></i>地圖顯示中</span><span><svg class="icon" aria-hidden="true"><use href="#i-report"/></svg>通報歷史保留</span></div>
+<p class="community-disclaimer">互動示意，非政府機關正式受理；結案不代表現場安全保證。</p>
+</div></section>
 <section class="report-section" id="report" aria-labelledby="report-title"><div class="wrap report-layout">
-<div class="report-copy"><p class="eyebrow">02 / 把旅程，留成看得懂的回顧</p><h2 id="report-title">騎完這一趟，<br>讓 AI 幫你整理。</h2><p>不用翻找零散紀錄。將行程摘要與可用數據整理成清楚的報告，再由 Gemini 生成文字建議，幫你回顧這趟騎乘。</p>
+<div class="report-copy"><p class="eyebrow">03 / 把旅程，留成看得懂的回顧</p><h2 id="report-title">騎完這一趟，<br>讓 AI 幫你整理。</h2><p>不用翻找零散紀錄。將行程摘要與可用數據整理成清楚的報告，再由 Gemini 生成文字建議，幫你回顧這趟騎乘。</p>
 <ul class="check-list"><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 行程摘要與概略位置示意</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 一鍵生成 AI 建議，回顧更容易</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 下載 PDF，或確認後寄到已驗證 Email</li></ul>
 <div class="report-demo-controls"><span class="demo-label">先試試，一份回顧可以怎麼看</span><div class="trip-choices" role="group" aria-label="選擇報告示意行程"><button type="button" data-trip="commute" aria-pressed="true">日常通勤</button><button type="button" data-trip="weekend" aria-pressed="false">週末出遊</button></div><button class="button" id="reportDemoGenerate" type="button" aria-expanded="false" aria-controls="report-demo-insights">展開報告示意 <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button><p class="demo-status" id="report-demo-status" role="status">預先製作的範例，不會呼叫 AI 或寄信。</p></div>
 <div class="ai-disclosure"><svg class="icon" aria-hidden="true"><use href="#i-report"/></svg><p><strong>報告含 AI 生成內容，數據僅供參考。</strong><br>行程數據由系統彙整，文字建議由 AI 生成，可能有誤；資料不足時，部分內容無法提供。</p></div></div>
@@ -83,7 +97,7 @@
 <div id="report-demo-insights" class="report-demo-insights" hidden><div class="insight-heading"><strong>把一趟路，整理成三個重點</strong><span>範例內容</span></div><ol><li><span>01</span><div><strong>看摘要</strong><p id="report-demo-summary">8.4 公里，記錄 24 分鐘。</p></div></li><li><span>02</span><div><strong>看位置</strong><p>以概略行程示意，回顧這趟走過的路。</p></div></li><li><span>03</span><div><strong>留一份回顧</strong><p>正式系統可下載 PDF，或寄到已驗證的 Email。</p></div></li></ol></div>
 <div class="preview-footer"><span>PDF 下載 / Email 寄送</span><span>數據僅供參考</span></div></div>
 </div></section>
-<section class="section wrap" id="journey" aria-labelledby="journey-title"><div class="section-heading"><div><p class="eyebrow">03 / 從出發，到回顧</p><h2 id="journey-title">上路之前，<br>不用多做功課。</h2></div><p>手機或電腦打開瀏覽器，<br>把需要的資訊，接成一趟旅程。</p></div>
+<section class="section wrap" id="journey" aria-labelledby="journey-title"><div class="section-heading"><div><p class="eyebrow">04 / 從出發，到回顧</p><h2 id="journey-title">上路之前，<br>不用多做功課。</h2></div><p>手機或電腦打開瀏覽器，<br>把需要的資訊，接成一趟旅程。</p></div>
 <ol class="journey-steps"><li><span class="step-number">01</span><h3>登入，設定你的機車</h3><p>使用 Google 登入，或以可收信的 Email 註冊。選填車型與油耗，讓估算更有依據。</p></li><li><span class="step-number">02</span><h3>搜尋，選一條適合的路</h3><p>搜尋地點、確認起點，依時間與沿線資料比較路線，出發後開啟導航與提醒。</p></li><li><span class="step-number">03</span><h3>結束，留下一份回顧</h3><p>保存行程，在可用資料足夠並同意後生成 AI 建議，再下載或寄送自己的報告。</p></li></ol>
 <div class="privacy-strip"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><div><strong>你的行程，留給你自己。</strong><p>私人騎乘紀錄以帳號限制存取；AI 僅取得必要的去識別化摘要，不傳姓名、Email 或完整 GPS 軌跡。</p></div><a href="/privacy.html">了解隱私政策 ↗</a></div></section>
 <section class="faq-section wrap" aria-labelledby="faq-title"><div><p class="eyebrow">使用前，先了解</p><h2 id="faq-title">多一份資訊，<br>也多一份理解。</h2></div><div class="faq-list">
