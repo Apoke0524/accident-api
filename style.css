@@ -1636,7 +1636,13 @@ body.route-navigation-active #enableVoiceBtn { display:none!important; }
 #reportHistoryDialog{width:min(520px,calc(100vw - 24px));box-sizing:border-box}#reportHistoryList{display:grid;gap:10px}.report-history-item{display:grid;width:100%;gap:7px;text-align:left;padding:15px;border:1px solid var(--dialog-border);background:var(--dialog-field);color:var(--dialog-text);border-radius:13px;font:14px/1.6 system-ui;cursor:pointer}.report-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.report-history-heading small,.report-history-item time{color:var(--dialog-muted);font-size:12px}.report-history-photo{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:var(--dialog-field);margin:16px 0}.report-history-description{white-space:pre-wrap;overflow-wrap:anywhere}.report-history-state{font-size:13px;color:var(--dialog-accent)}#reportHistoryDetail h3{margin-top:24px}
 @media(prefers-color-scheme:dark){.report-card .report-progress{--dialog-soft:#27394a;--dialog-field:#34495c;--dialog-border:#496073;--dialog-text:#edf3f8;--dialog-muted:#b8cbd9}}
 
-.report-card{max-height:min(500px,calc(100dvh - 200px));overflow-y:auto;overscroll-behavior:contain}
+/* Center report details in the viewport, independent of marker position and map rotation. */
+dialog.report-detail-dialog{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:26px;outline:none}
+.report-detail-dialog .dialog-close{position:absolute;top:16px;right:16px;width:36px;height:36px;z-index:1}
+.report-detail-dialog .report-card{min-width:0;color:var(--dialog-text);overflow-wrap:anywhere}
+.report-detail-dialog .report-card-kicker{display:block;min-height:28px;padding-right:44px;box-sizing:border-box}
+.report-detail-dialog .report-card h3{margin:6px 44px 10px 0}
+@media(max-width:480px){dialog.report-detail-dialog{padding:22px 20px}}
 
 /* Simple progress rail. Report content keeps its original natural height. */
 .report-progress{--progress-accent:#287b79;--progress-line:#cbd9df;padding:16px 12px;border-radius:12px;background:transparent}

@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if(!marker)return;
                 map.setView([finalLat,finalLng],17,{animate:false});
                 const parent=window.userReportLayer.getVisibleParent?.(marker);
-                if(parent&&parent!==marker)parent.spiderfy?.();marker.openPopup();
+                if(parent&&parent!==marker)parent.spiderfy?.();window.ReportDialog.open(marker);
             });
 
             reportModal.style.display = "none";

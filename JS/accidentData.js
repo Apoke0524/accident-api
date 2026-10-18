@@ -104,6 +104,7 @@ window.deleteUserReport = async function(element, reportId, event) {
             if (window.userReportLayer) {
                 window.userReportLayer.eachLayer(function (layer) {
                     if (layer.reportId === reportId) {
+                        window.ReportDialog.close(layer);
                         window.userReportLayer.removeLayer(layer);
                     }
                 });
@@ -237,7 +238,7 @@ async function readUserReports() {
         }
         const existing=new Map((window.userReportLayer.getLayers?.()||[]).filter(m=>m.reportId!==undefined).map(m=>[m.reportId,m]));
         const ids=new Set(visibleReports.map(r=>r.id));
-        for(const [id,marker]of existing)if(!ids.has(id))window.userReportLayer.removeLayer(marker);
+        for(const [id,marker]of existing)if(!ids.has(id)){window.ReportDialog.close(marker);window.userReportLayer.removeLayer(marker);}
 
         visibleReports.forEach(report => {
             const rLat = parseFloat(report.lat ?? report.latitude ?? report.y);
@@ -262,7 +263,7 @@ async function readUserReports() {
 
                 const signature=JSON.stringify(report),previous=existing.get(reportId);
                 if(previous?.reportSignature===signature)return;
-                const popupOpen=previous?.isPopupOpen?.(),commentsOpen=previous?.getPopup?.()?.getContent?.()?.querySelector?.('.report-progress-comments')?.open;
+                const commentsOpen=previous?.reportCard?.querySelector?.('.report-progress-comments')?.open;
                 const reportMarker = previous||L.marker([rLat, rLng], {
                     icon: window.reportMarkerIcon(report), reportData:report,
                     title:(window.ReportPresentation?.historical(report)?'較早通報：':'民眾通報：')+rType
@@ -274,11 +275,8 @@ async function readUserReports() {
 
                 const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker,report.canResolve===true,report);
                 if(commentsOpen&&popup?.querySelector?.('.report-progress-comments'))popup.querySelector('.report-progress-comments').open=true;
-                // Replace the content without rebinding popup listeners or closing an open card.
-                if(previous?.setPopupContent)reportMarker.setPopupContent(popup);
-                else reportMarker.bindPopup(popup, {maxWidth:280});
+                window.ReportDialog.bind(reportMarker,popup);
                 if(!previous)reportMarker.addTo(window.userReportLayer);
-                if(popupOpen&&!reportMarker.isPopupOpen?.())reportMarker.openPopup?.();
 
             }
         });

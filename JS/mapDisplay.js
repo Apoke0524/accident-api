@@ -16,7 +16,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
         '<small class="report-resolution-count"></small>'+
         (canResolve||moderation.canVote?'<div class="report-resolution-actions"><button type="button" class="resolve-cancel-btn" hidden>取消</button><button type="button" class="resolve-btn"></button></div>':'<small class="report-owner-note">登入後可確認現場已解決。</small>')+
         '<p class="resolve-note" role="status" hidden></p>';
-    if(window.ReportProgress&&moderation.progress){const progress=window.ReportProgress.render(moderation.progress);popupContent.querySelector('.report-resolution-count').before(progress);progress.querySelector('.report-progress-comments')?.addEventListener('toggle',()=>marker.getPopup?.()?.update?.());}
+    if(window.ReportProgress&&moderation.progress){const progress=window.ReportProgress.render(moderation.progress);popupContent.querySelector('.report-resolution-count').before(progress);}
 
     // The server counts distinct accounts and archives atomically; a failed request
     // must never remove the marker or display a successful resolution.
@@ -61,6 +61,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
                 }
 
                 map.closePopup();
+                window.ReportDialog?.close(marker);
                 window.userReportedData = window.userReportedData.filter(report => report.id !== id);
                 if(window.routingReports)window.routingReports=window.routingReports.filter(report=>report.id!==id);
                 if(window.updateReportStatus)window.updateReportStatus();else setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
@@ -77,14 +78,12 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
         }
     });
 
-    if(marker.reportPopupOpenHandler)marker.off?.('popupopen',marker.reportPopupOpenHandler);
-    marker.reportPopupOpenHandler=()=>{
+    marker.reportCardOnOpen=()=>{
         const kicker=popupContent.querySelector('.report-card-kicker');if(kicker)kicker.textContent=historyNote();
         const age=popupContent.querySelector('.report-age');if(age&&window.ReportPresentation)age.textContent=window.ReportPresentation.age(moderation.createdAt);
         const box=popupContent.querySelector('.report-photo-placeholder');
         if(box && box.dataset.loaded!=='true')window.fetchReportImage(box,id);
     };
-    marker.on('popupopen',marker.reportPopupOpenHandler);
     return popupContent;
 };
 

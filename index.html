@@ -220,6 +220,10 @@
         <button id="generationLater" type="button" class="generation-later">不確定，稍後設定</button>
     </dialog>
 
+    <dialog id="mapReportDialog" class="map-dialog report-detail-dialog" aria-label="民眾通報詳情">
+        <button id="mapReportClose" class="dialog-close" type="button" aria-label="關閉通報詳情" autofocus>×</button>
+        <div id="mapReportContent"></div>
+    </dialog>
     <dialog id="reportHistoryDialog" class="map-dialog ride-dialog" aria-labelledby="reportHistoryTitle">
         <button id="reportHistoryClose" class="dialog-close account-close" type="button" aria-label="關閉通報歷史">×</button>
         <p class="dialog-kicker">你分享的道路資訊</p><h2 id="reportHistoryTitle">通報歷史</h2>
@@ -366,6 +370,7 @@
     <script src="JS/uiFeedback.js"></script>
     <script src="JS/reportPresentation.js"></script>
     <script src="JS/reportProgress.js"></script>
+    <script src="JS/reportDialog.js"></script>
     <script src="JS/accidentData.js"></script>
     <script src="JS/routeRisk.js"></script>
     <script src="JS/routePlanning.js"></script>
