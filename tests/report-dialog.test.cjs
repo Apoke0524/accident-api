@@ -27,6 +27,12 @@ test('switching reports, matching removal and native Escape cleanup never close 
     s.dialog.close();assert.equal(s.api.isOpen(two),false);
     s.api.open(one);s.api.close(one);assert.equal(s.dialog.open,false);
 });
+test('focused map markers support Enter and Space without reacting to other navigation keys',()=>{
+    const s=setup(),marker=s.marker();s.api.bind(marker,{});let prevented=0;
+    const key=key=>marker.handlers.keydown({originalEvent:{key,preventDefault(){prevented++;}}});
+    key('ArrowLeft');assert.equal(s.dialog.open,false);key('Enter');assert.equal(s.dialog.open,true);
+    s.api.close();key(' ');assert.equal(s.dialog.open,true);assert.equal(prevented,2);
+});
 test('backdrop closes the report but clicking content or dialog padding keeps it open',()=>{
     const s=setup(),marker=s.marker();s.api.bind(marker,{});s.api.open(marker);
     s.handlers.click({target:s.body,clientX:50,clientY:50});assert.equal(s.dialog.open,true);

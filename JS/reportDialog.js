@@ -34,6 +34,11 @@
         if(!marker.reportDialogClick){
             marker.reportDialogClick=()=>open(marker);
             marker.on('click',marker.reportDialogClick);
+            marker.on('keydown',event=>{
+                if(!['Enter',' '].includes(event.originalEvent?.key))return;
+                event.originalEvent.preventDefault();
+                open(marker);
+            });
         }
         if(wasOpen)render(marker);
     }
