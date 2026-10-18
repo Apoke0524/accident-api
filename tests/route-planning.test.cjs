@@ -50,3 +50,13 @@ test('deviation requires usable speed and accuracy and measures the actual line'
  assert.ok(planning.deviation({coords:{...coords,latitude:22.731}},r)>60);
  for(const update of [{speed:null},{accuracy:80},{speed:0},{latitude:NaN}])assert.equal(planning.deviation({coords:{...coords,...update}},r),null);
 });
+
+
+test('report closure recounts cached candidates without provider calls or replacing active guidance geometry',async()=>{
+ let calls=0;
+ const result=await planning.plan({...endpoints,history:[],reports:[{id:1,status:'active',longitude:120.305,latitude:22.73}],pause:async()=>{},request:async(_,__,excluded)=>{calls++;return {candidates:[route(excluded.length?130:100,excluded.length?22.74:22.73)]};}});
+ const active=result.selection.fastest,geometry=active.coordinates,requests=calls;
+ assert.equal(active.counts.report,1);planning.refresh(result,[],[]);
+ assert.equal(active.counts.report,0);assert.equal(result.routes.find(r=>r.id===active.id),active);assert.equal(active.coordinates,geometry);assert.equal(calls,requests);
+ assert.ok(result.choices.some(c=>c.roles.some(r=>r.preference==='safe')));
+});

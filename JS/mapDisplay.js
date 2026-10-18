@@ -16,6 +16,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
         '<small class="report-resolution-count"></small>'+
         (canResolve||moderation.canVote?'<button type="button" class="resolve-btn"></button><button type="button" class="resolve-cancel-btn" hidden>取消</button>':'<small class="report-owner-note">登入後可確認現場已解決。</small>')+
         '<p class="resolve-note" role="status" hidden></p>';
+    if(window.ReportProgress&&moderation.progress){const progress=window.ReportProgress.render(moderation.progress);popupContent.querySelector('.report-resolution-count').before(progress);progress.querySelector('.report-progress-comments')?.addEventListener('toggle',()=>marker.getPopup?.()?.update?.());}
 
     // The server counts distinct accounts and archives atomically; a failed request
     // must never remove the marker or display a successful resolution.
@@ -56,7 +57,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
                 if(!['active','resolved'].includes(result.status)||!Number.isInteger(result.resolutionVotes)||typeof result.hasVoted!=='boolean')throw new Error('無法確認處理結果，請稍後重試。');
                 if(result.status==='active'){
                     votes=result.resolutionVotes;hasVoted=result.hasVoted;resetControls();
-                    resolveNote.hidden=false;resolveNote.textContent=hasVoted?'已記錄你的確認，等待其他使用者。':'通報剛恢復顯示，請重新確認現場。';return;
+                    resolveNote.hidden=false;resolveNote.textContent=hasVoted?'已記錄你的確認，等待其他使用者。':'通報剛恢復顯示，請重新確認現場。';window.invalidatePublicReports?.();return;
                 }
 
                 map.closePopup();
@@ -64,7 +65,8 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
                 if(window.routingReports)window.routingReports=window.routingReports.filter(report=>report.id!==id);
                 if(window.updateReportStatus)window.updateReportStatus();else setDataState('reportState',`通報 ${window.userReportedData.length} 筆`,'ready');
                 if (window.userReportLayer) window.userReportLayer.removeLayer(marker);
-                marker.remove(); 
+                marker.remove();
+                window.invalidatePublicReports?.();
                 window.notifyUser?.('通報已從地圖下架，紀錄與照片保留。');
                 
             } catch (error) {
@@ -75,12 +77,14 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
         }
     });
 
-    marker.on('popupopen',()=>{
+    if(marker.reportPopupOpenHandler)marker.off?.('popupopen',marker.reportPopupOpenHandler);
+    marker.reportPopupOpenHandler=()=>{
         const kicker=popupContent.querySelector('.report-card-kicker');if(kicker)kicker.textContent=historyNote();
         const age=popupContent.querySelector('.report-age');if(age&&window.ReportPresentation)age.textContent=window.ReportPresentation.age(moderation.createdAt);
         const box=popupContent.querySelector('.report-photo-placeholder');
         if(box && box.dataset.loaded!=='true')window.fetchReportImage(box,id);
-    });
+    };
+    marker.on('popupopen',marker.reportPopupOpenHandler);
     return popupContent;
 };
 

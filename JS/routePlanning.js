@@ -46,5 +46,18 @@
         for(let i=1;i<route.coordinates.length;i++)nearest=Math.min(nearest,risk.segmentDistanceM(p,route.coordinates[i-1],route.coordinates[i]));
         return nearest;
     }
-    return {plan,candidates,deviation};
+    // Recount cached geometry after reports change; never request a provider route
+    // or replace the route object currently used by turn guidance.
+    function refresh(plan,history,reports){
+        const source=risk.sources(history,reports);
+        if(source.quality.invalid||source.quality.unknown||source.quality.conflictingReports)throw Error('通報資料尚未完整，暫不更新比較。');
+        const index=risk.buildIndex(source.points);
+        for(const route of plan.routes)Object.assign(route,risk.indexedExposure(route.coordinates,index));
+        const selection=risk.selectCandidates(plan.routes),choices=new Map();
+        for(const [preference,label]of [['fastest','最快'],['safe','安全優先'],['balanced','平衡']]){
+            const route=selection[preference];if(!choices.has(route.id))choices.set(route.id,{route,roles:[]});choices.get(route.id).roles.push({preference,label});
+        }
+        Object.assign(plan,{selection,choices:[...choices.values()],quality:source.quality});return plan;
+    }
+    return {plan,candidates,deviation,refresh};
 });

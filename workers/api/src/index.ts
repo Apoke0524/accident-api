@@ -13,8 +13,9 @@ import {type CoachEnv} from './rideCoach';
 import {authMailEnabled,tokenIdentifier,type AuthMailEnv} from './authMail';
 import {issueSignupCode,consumeSignupCode,resumeSignupCode} from './signupCode';
 import {protectReport} from './reportSubmission';
+import {governmentEnabled,handleGovernment,demoJoin,demoVisible,demoColumns,publicProgress} from './government';
 
-export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv,PdfEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string }
+export interface Env extends RoutingEnv,PlacesEnv,CoachEnv,AuthMailEnv,PdfEnv { DATABASE_URL?: string; ALLOWED_ORIGINS?: string; SOURCE_VERSION?: string; IMAGES?: ImageStore; AUTH_SECRET?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; DATABASE_MAINTENANCE?:string; RIDES_ENABLED?:string; GOVERNMENT_DEMO_ENABLED?:string }
 export interface Database { query(text: string, values?: unknown[]): Promise<Record<string, unknown>[]> }
 export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -94,12 +95,17 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 // Session reads can update expiration dates; pause them during a database cutover too.
                 if(env.DATABASE_MAINTENANCE==='1'&&url.pathname.startsWith('/api/')&&(
                     (url.pathname.startsWith('/api/auth/')&&url.pathname!=='/api/auth/config')||
-                    url.pathname.startsWith('/api/profile')||url.pathname.startsWith('/api/account/')||url.pathname.startsWith('/api/moderation/')||url.pathname.startsWith('/api/rides')||!['GET','HEAD'].includes(request.method))) {
+                    url.pathname.startsWith('/api/profile')||url.pathname.startsWith('/api/account/')||url.pathname.startsWith('/api/moderation/')||url.pathname.startsWith('/api/government/')||url.pathname.startsWith('/api/my-reports')||url.pathname.startsWith('/api/rides')||!['GET','HEAD'].includes(request.method))) {
                     headers.set('Retry-After','60');
                     return json({error:'database_maintenance'},503);
                 }
                 if(url.pathname==='/api/auth/config'&&request.method==='GET')return json({
                     emailEnabled:Boolean(env.AUTH_SECRET&&env.DATABASE_URL),signupCodeEnabled:authMailEnabled(env)&&Boolean(env.AUTH_SECRET&&env.DATABASE_URL),googleEnabled:Boolean(env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET),passwordResetEnabled:authMailEnabled(env),emailVerificationEnabled:authMailEnabled(env)});
+                if(url.pathname==='/api/reports/config'&&request.method==='GET')return json({progressEnabled:governmentEnabled(env),historyEnabled:governmentEnabled(env)});
+                if(url.pathname.startsWith('/api/government/')||url.pathname==='/api/my-reports'||url.pathname.startsWith('/api/my-reports/')){
+                    const response=await handleGovernment(request,env,connect(env),authFactory);
+                    return response;
+                }
                 if(url.pathname==='/api/account/security'&&request.method==='GET'){
                     const store=connect(env),identity=await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}});
                     if(!identity)return json({error:'sign_in_required'},401);
@@ -230,7 +236,8 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     return new Response(response.body,{status:response.status,headers:authHeaders});
                 }
                 if (url.pathname === '/health/ready' && request.method === 'GET') {
-                    await connect(env).query('SELECT 1 AS ready');
+                    const store=connect(env);await store.query('SELECT 1 AS ready');
+                    await store.query('SELECT report_id FROM government_report_progress LIMIT 1');
                     return json({status:'ready',database:'reachable',photos:env.IMAGES?'configured':'unconfigured',version:env.SOURCE_VERSION||'development'});
                 }
                 if (url.pathname === '/health' && request.method === 'GET') return json({ service:'accident-api', version:env.SOURCE_VERSION || 'development',
@@ -240,7 +247,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     const key = url.pathname.slice('/api/images/'.length);
                     if (!imageKey.test(key)) return json({error:'not_found'},404);
                     if (!env.IMAGES) throw new HttpError(503,'images_not_configured');
-                    const rows = await connect(env).query("SELECT r.id FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id WHERE r.photo_key=$1 AND COALESCE(m.status,'active')='active' LIMIT 1",['kv:'+key]);
+                    const rows = await connect(env).query(`SELECT r.id FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id ${demoJoin} WHERE r.photo_key=$1 AND COALESCE(m.status,'active')='active' ${demoVisible} LIMIT 1`,['kv:'+key]);
                     if (!rows.length) return json({error:'not_found'},404);
                     let bytes: ArrayBuffer | null;
                     try {bytes = await env.IMAGES.get(key,'arrayBuffer');} catch {throw new HttpError(503,'image_storage_unavailable');}
@@ -332,7 +339,7 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                 const store = connect(env);
                 if (request.method === 'GET' && !url.pathname.startsWith('/api/reports/')) {
                     if (url.searchParams.has('id')) {
-                        const rows = await store.query("SELECT r.image_url,r.photo_key FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id WHERE r.id=$1 AND COALESCE(m.status,'active')='active'", [reportId(url.searchParams.get('id')!)]);
+                        const rows = await store.query(`SELECT r.image_url,r.photo_key FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id ${demoJoin} WHERE r.id=$1 AND COALESCE(m.status,'active')='active' ${demoVisible}`, [reportId(url.searchParams.get('id')!)]);
                         if (!rows.length) return json({error:'report_not_found'}, 404);
                         const reference = String(rows[0].photo_key || rows[0].image_url || '');
                         return json({imageUrl:reference.startsWith('kv:') ? '/api/images/'+reference.slice(3) : reference});
@@ -340,12 +347,12 @@ export function createApp(connect: (env: Env) => Database = database,authFactory
                     const identity=request.headers.has('Cookie')?await authFactory(env,request,store).api.getSession({headers:request.headers,query:{disableCookieCache:true}}):null;
                     const rows = await store.query(`SELECT r.id,r.type,r.description,r.latitude,r.longitude,r.user_id,r.created_at AS "createdAt",r.expires_at AS "expiresAt",
                         COALESCE(m.vote_count,0) AS "resolutionVotes",
-                        EXISTS(SELECT 1 FROM report_resolution_votes v WHERE v.report_id=r.id AND v.round=m.round AND v.user_id=$1) AS "hasVoted"
+                        EXISTS(SELECT 1 FROM report_resolution_votes v WHERE v.report_id=r.id AND v.round=m.round AND v.user_id=$1) AS "hasVoted" ${governmentEnabled(env)?demoColumns:''}
                         FROM report_catalog r LEFT JOIN report_moderation m ON m.report_id=r.id
-                        WHERE COALESCE(m.status,'active')='active' ORDER BY r.id DESC`,[identity?.user.id||null]);
+                        ${demoJoin} WHERE COALESCE(m.status,'active')='active' ${demoVisible} ORDER BY r.id DESC`,[identity?.user.id||null]);
                     // Keep approved, unresolved reports visible. Expiry changes their
                     // freshness, not their existence; clients exclude history from alerts.
-                    return json(rows.map(({user_id,...row})=>({...row,freshness:row.expiresAt&&new Date(row.expiresAt as string).getTime()>Date.now()?'current':'historical',canResolve:Boolean(identity&&user_id===identity.user.id),canVote:Boolean(identity),resolutionThreshold,latitude:Number(row.latitude),longitude:Number(row.longitude)})));
+                    return json(rows.map(({user_id,...row})=>({...publicProgress(row),freshness:row.expiresAt&&new Date(row.expiresAt as string).getTime()>Date.now()?'current':'historical',canResolve:Boolean(identity&&user_id===identity.user.id),canVote:Boolean(identity),resolutionThreshold,latitude:Number(row.latitude),longitude:Number(row.longitude)})));
                 }
                 if(!['POST','DELETE'].includes(request.method)){headers.set('Allow','GET, POST, DELETE, OPTIONS');return json({error:'method_not_allowed'},405);}
                 if(!origin||!allowed.includes(origin))return json({error:'origin_required'},403);

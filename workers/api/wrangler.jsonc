@@ -12,10 +12,11 @@
   "kv_namespaces": [{ "binding": "IMAGES", "id": "a1ac123152ba4549bcc3fd0e72d87b61" }],
   "vars": {
     "ALLOWED_ORIGINS": "https://accident-api.vercel.app,https://accident-api-git-fix-urgent-runtime-errors-apoke0524s-projects.vercel.app",
-    "SOURCE_VERSION": "v2.1.0-balanced-corners-2026-10-17",
+    "SOURCE_VERSION": "v3.0.0-beta.1",
     "AUTH_MAIL_ENABLED": "1",
     "PLACES_PROVIDER": "tomtom",
     "RIDES_ENABLED": "1",
+    "GOVERNMENT_DEMO_ENABLED": "1",
     "GEMINI_ENABLED": "1",
     "GEMINI_MODEL": "gemini-3.1-flash-lite",
     "ROUTING_URL": "https://valhalla1.openstreetmap.de/route",

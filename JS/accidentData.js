@@ -25,8 +25,13 @@ window.pruneExpiredReports=function(){
     }
     window.userReportLayer?.refreshClusters?.();
     window.updateReportStatus();
+    notifyReportsChanged();
 };
-if(typeof setInterval==='function')setInterval(()=>window.pruneExpiredReports(),60000);
+let reportsPending=null,reportsLastSync=null,reportMutationRevision=0,reportReloadQueued=false;
+function notifyReportsChanged(){window.dispatchEvent?.(new Event('reports-updated'));}
+function reportPageVisible(){return document.visibilityState==='visible'&&document.getElementById('main-app')?.style.visibility==='visible';}
+if(typeof setInterval==='function')setInterval(()=>{window.pruneExpiredReports();if(reportPageVisible())void loadUserReports();},60000);
+document.addEventListener?.('visibilitychange',()=>{if(reportPageVisible())void loadUserReports();});
 
 const riderIcons = {
     arrow: L.divIcon({className:'rider-position',iconSize:[32,32],iconAnchor:[16,16],html:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 27L16 22L4 27Z" fill="#176cc2" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>'}),
@@ -104,6 +109,7 @@ window.deleteUserReport = async function(element, reportId, event) {
                 });
             }
 
+            window.invalidatePublicReports?.();
             if (typeof map !== 'undefined') map.closePopup();
             alert("通報已下架，紀錄保留。");
         } else {
@@ -199,17 +205,29 @@ function setDataState(id, text, state) {
         element.hidden = state === 'ready';
     }
 }
-async function loadUserReports() {
-    window.routingReportsReady = false;
-    window.routingReports = null;
+function loadUserReports(){
+    if(reportsPending)return reportsPending;
+    const pending=readUserReports().finally(()=>{if(reportsPending===pending)reportsPending=null;if(reportReloadQueued){reportReloadQueued=false;void loadUserReports();}});
+    reportsPending=pending;return pending;
+}
+window.refreshPublicReports=loadUserReports;
+window.invalidatePublicReports=function(){
+    reportMutationRevision++;notifyReportsChanged();
+    if(reportsPending){reportReloadQueued=true;return reportsPending.then(()=>loadUserReports());}
+    return loadUserReports();
+};
+async function readUserReports() {
+    const revision=reportMutationRevision;
     setDataState('reportState', '通報載入中', 'loading');
     try {
-        const resR = await fetch(`${API_BASE_URL}/api/reports`, { signal: AbortSignal.timeout(35000) });
+        const resR = await fetch(`${API_BASE_URL}/api/reports`, { cache:'no-store',credentials:'same-origin',signal: AbortSignal.timeout(35000) });
         if (!resR.ok) throw new Error(`通報讀取失敗 (${resR.status})`);
         const reportsData = await resR.json();
+        if(revision!==reportMutationRevision)return;
         const reports = Array.isArray(reportsData) ? reportsData : reportsData?.data;
         if(!Array.isArray(reports))throw Error('通報格式不完整');
-        const visibleReports=reports.filter(report=>!['resolved','pending'].includes(report?.status));
+        if(reports.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('通報內容不完整');
+        const visibleReports=reports.filter(report=>report&& !['resolved','pending'].includes(report.status)&&report.progress?.stage!=='closed');
         const routingReports=visibleReports.filter(report=>!window.ReportPresentation?.historical(report)).map(report=>({id:report?.id,status:report?.status||'active',createdAt:report?.createdAt,expiresAt:report?.expiresAt,latitude:report?.latitude??report?.lat??report?.y,longitude:report?.longitude??report?.lng??report?.x}));
 
         window.userReportedData = [];
@@ -217,13 +235,15 @@ async function loadUserReports() {
         if (!window.userReportLayer) {
             window.userReportLayer = window.createReportLayer().addTo(map);
         }
-        window.replaceMapMarkers('reports', []);
+        const existing=new Map((window.userReportLayer.getLayers?.()||[]).filter(m=>m.reportId!==undefined).map(m=>[m.reportId,m]));
+        const ids=new Set(visibleReports.map(r=>r.id));
+        for(const [id,marker]of existing)if(!ids.has(id))window.userReportLayer.removeLayer(marker);
 
         visibleReports.forEach(report => {
-            const rLat = parseFloat(report.lat || report.latitude || report.y);
-            const rLng = parseFloat(report.lng || report.longitude || report.x);
+            const rLat = parseFloat(report.lat ?? report.latitude ?? report.y);
+            const rLng = parseFloat(report.lng ?? report.longitude ?? report.x);
 
-            if (!isNaN(rLat) && !isNaN(rLng)) {
+            if (Number.isFinite(rLat) && Number.isFinite(rLng) && Math.abs(rLat)<=90 && Math.abs(rLng)<=180) {
                 const rType = report.type || report.accident_type || "民眾通報";
                 const rDesc = report.description || "無詳細說明";
                 const reportId = report.id;
@@ -240,26 +260,36 @@ async function loadUserReports() {
                     ,createdAt:report.createdAt,expiresAt:report.expiresAt
                 });
 
-                const reportMarker = L.marker([rLat, rLng], {
+                const signature=JSON.stringify(report),previous=existing.get(reportId);
+                if(previous?.reportSignature===signature)return;
+                const popupOpen=previous?.isPopupOpen?.(),commentsOpen=previous?.getPopup?.()?.getContent?.()?.querySelector?.('.report-progress-comments')?.open;
+                const reportMarker = previous||L.marker([rLat, rLng], {
                     icon: window.reportMarkerIcon(report), reportData:report,
                     title:(window.ReportPresentation?.historical(report)?'較早通報：':'民眾通報：')+rType
                 });
 
-                reportMarker.reportId = reportId;
+                reportMarker.reportId = reportId;reportMarker.reportSignature=signature;reportMarker.options.reportData=report;
+                if(previous){reportMarker.setLatLng?.([rLat,rLng]);reportMarker.setIcon?.(window.reportMarkerIcon(report));}
                 reportMarker.bindTooltip?.(window.ReportPresentation?.historical(report)?'較早通報・目前狀況未確認':'民眾通報：'+rType);
 
                 const popup = window.createBeautifulPopup(reportId, rType, rDesc, '', reportMarker,report.canResolve===true,report);
-                reportMarker.bindPopup(popup, {maxWidth:280});
-                reportMarker.addTo(window.userReportLayer);
+                if(commentsOpen&&popup?.querySelector?.('.report-progress-comments'))popup.querySelector('.report-progress-comments').open=true;
+                // Replace the content without rebinding popup listeners or closing an open card.
+                if(previous?.setPopupContent)reportMarker.setPopupContent(popup);
+                else reportMarker.bindPopup(popup, {maxWidth:280});
+                if(!previous)reportMarker.addTo(window.userReportLayer);
+                if(popupOpen&&!reportMarker.isPopupOpen?.())reportMarker.openPopup?.();
 
             }
         });
         window.routingReports = routingReports;
         window.routingReportsReady = true;
-        window.updateReportStatus();
+        reportsLastSync=new Date();window.reportsLastSyncedAt=reportsLastSync.toISOString();
+        window.userReportLayer?.refreshClusters?.();window.updateReportStatus();notifyReportsChanged();
     } catch (reportErr) {
+        if(revision!==reportMutationRevision)return;
         window.routingReportsReady = false;
-        setDataState('reportState', '通報暫時無法取得', 'error');
+        setDataState('reportState', reportsLastSync?'通報更新失敗，保留 '+reportsLastSync.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+' 的資料':'通報暫時無法取得', 'error');
         console.warn("⚠️ 民眾通報載入失敗:", reportErr);
     }
 

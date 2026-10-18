@@ -69,7 +69,7 @@
         root.refreshAccount?.(user);
         await prepared;
         root.forceStartSystem();
-        root.loadUserReports?.();
+        (root.invalidatePublicReports||root.loadUserReports)?.();
         root.Onboarding?.maybeStart();
     }
     form.addEventListener('submit',async event=>{
@@ -111,7 +111,7 @@
             root.welcomeVoiceDone=false;el('main-app').style.visibility='hidden';el('main-app').style.pointerEvents='none';el('splash-screen').style.display='flex';el('splash-screen').style.opacity='1';
             el('authContinue').hidden=true;form.hidden=false;el('authPassword').value='';el('authPasswordConfirm').value='';selectMode('login',true);notice('已登出。');
             el('reportForm')?.reset?.();el('enableVoiceBtn').hidden=true;
-            root.ReportTransport?.reset();root.loadUserReports?.();
+            root.ReportTransport?.reset();(root.invalidatePublicReports||root.loadUserReports)?.();
             root.closeAccount?.();
         }catch(error){notice(error.message);el('profileMessage')&&(el('profileMessage').textContent='登出失敗，請稍後重試。');}
         finally{setBusy(false);}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="same-origin"><title>通報示範管理｜機車道路風險</title><link rel="stylesheet" href="government.css"><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css"></head>
+<body>
+ <main id="governmentLogin" class="login-layout">
+  <section class="login-intro"><div class="brand"><span aria-hidden="true">↗</span>機車道路風險</div><p class="eyebrow">通報協作 · 示範工作台</p><h1>讓每一則通報，<br>都有下一步。</h1><p>查看道路通報、更新處理進度，<br>把回應帶回民眾看得見的地方。</p><div class="demo-notice"><strong>這是平台示範後台</strong><p>操作真實通報，但不代表政府機關正式受理，也不是現場已安全的證明。</p></div></section>
+  <section class="login-card" aria-labelledby="loginTitle"><p class="eyebrow">專用管理帳號</p><h2 id="loginTitle">登入示範工作台</h2><p class="muted">僅供獲授權的示範操作人員使用。</p><form id="governmentLoginForm"><label for="governmentUsername">帳號</label><input id="governmentUsername" name="username" autocomplete="username" maxlength="32" required><label for="governmentPassword">密碼</label><input id="governmentPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required><p id="governmentLoginMessage" role="status">正在確認登入狀態…</p><button id="governmentLoginSubmit" class="primary" disabled>登入工作台</button></form><p class="login-footnote">使用後請登出。此頁不提供自行註冊。</p></section>
+ </main>
+ <main id="governmentApp" hidden>
+  <header class="app-header"><a class="brand" href="admin.html"><span aria-hidden="true">↗</span><span>通報協作工作台<small>示範管理 · 非政府正式受理</small></span></a><div class="header-actions"><span id="governmentSyncTime" class="sync-time" role="status">尚未同步</span><button id="governmentRefresh" class="secondary" type="button">立即更新</button><button id="governmentLogout" class="quiet" type="button">登出</button></div></header>
+  <div class="workspace">
+   <section class="workspace-heading"><div><p class="eyebrow">道路通報</p><h1>掌握進度，回應現場。</h1></div><span class="demo-pill">示範操作</span></section>
+   <div id="governmentError" class="error-banner" role="status" hidden></div>
+   <section class="case-toolbar" aria-label="通報篩選"><div class="view-tabs" role="group" aria-label="通報範圍"><button id="governmentCurrent" type="button" aria-pressed="true">目前通報</button><button id="governmentOwnerRemoved" type="button" aria-pressed="false">民眾已下架</button><button id="governmentHistory" type="button" aria-pressed="false">歷史通報</button></div><p class="muted scope-note" id="governmentScopeNote">顯示仍公開、在目前路況時效內的通報。</p>
+    <form id="governmentFilters" class="filters"><div><label for="governmentStage">處理狀態</label><select id="governmentStage"><option value="">全部狀態</option><option value="none">尚無處理資訊</option><option value="accepted">已受理</option><option value="processing">處理中</option><option value="closed">已結案</option></select></div><div><label for="governmentType">通報類型</label><select id="governmentType"><option value="">全部類型</option><option>車禍</option><option>施工</option><option>障礙物</option><option>塞車</option><option>其他</option></select></div><div><label for="governmentCounty">縣市</label><select id="governmentCounty"><option value="">全部縣市</option><option>臺北市</option><option>高雄市</option><option value="unknown">地區未判定</option></select></div><div><label for="governmentDistrict">行政區</label><select id="governmentDistrict" disabled><option value="">先選縣市</option></select></div><div><label for="governmentQuery">通報編號</label><input id="governmentQuery" type="search" inputmode="numeric" maxlength="11" placeholder="例如 123"></div><button class="secondary" type="submit">套用篩選</button></form>
+    <details class="region-note"><summary>地區篩選說明</summary><p>依通報地址明示的縣市、行政區整理，未明示或無法核對時顯示「地區未判定」；不從模糊地標猜測地區。</p></details>
+   </section>
+   <div class="case-layout"><section class="case-inbox" aria-labelledby="governmentListTitle"><div class="list-heading"><h2 id="governmentListTitle">通報清單</h2><span id="governmentCount" class="muted"></span></div><p id="governmentListMessage" role="status">正在載入…</p><div id="governmentCaseList" class="case-list"></div><button id="governmentLoadMore" class="secondary load-more" type="button" hidden>載入更多通報</button></section>
+    <section id="governmentDetail" class="case-detail" tabindex="-1" aria-label="通報詳情"><div class="empty-detail"><span aria-hidden="true">◎</span><h2>從清單選擇一則通報</h2><p>查看位置、照片與處理歷程。</p></div></section>
+   </div>
+  </div>
+ </main>
+ <script src="JS/reportProgress.js"></script><script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script><script src="government.js"></script>
+</body></html>
