@@ -20,10 +20,14 @@
  }
  async function open(id){const token=revision,request=++detailRequest;el('reportHistoryMessage').textContent='正在讀取通報…';
   try{const row=await api('/'+id);if(token!==revision||request!==detailRequest||!dialog.open)return;
-   const wrap=el('reportHistoryDetail');wrap.replaceChildren();const back=node('button','ride-secondary','← 返回通報清單');back.type='button';back.onclick=()=>{wrap.hidden=true;wrap.replaceChildren();el('reportHistoryList').hidden=false;el('reportHistoryMore').hidden=!nextBefore;el('reportHistoryMessage').textContent='';};
-   wrap.append(back,node('h3','',`#${row.id} · ${row.type}`),node('p','report-history-state',status(row)),node('p','',row.location||'位置待確認'),node('p','profile-privacy',root.ReportProgress.time(row.createdAt)),node('p','report-history-description',row.description||'未補充說明'));
-   if(row.photoUrl){const image=node('img','report-history-photo');image.alt='你的原通報照片';image.src=API_BASE_URL+row.photoUrl;image.onerror=()=>{const note=node('p','profile-privacy','照片暫時無法顯示，返回清單後可重試。');image.replaceWith(note);};wrap.append(image);}else wrap.append(node('p','profile-privacy','這則通報未附照片。'));
-   wrap.append(root.ReportProgress.render({stage:row.stage,updatedAt:row.updatedAt,messages:row.messages}));
+   const wrap=el('reportHistoryDetail');wrap.replaceChildren();const back=node('button','report-history-back','← 返回通報清單');back.type='button';back.onclick=()=>{wrap.hidden=true;wrap.replaceChildren();el('reportHistoryList').hidden=false;el('reportHistoryMore').hidden=!nextBefore;el('reportHistoryMessage').textContent='';};
+   const record=node('article','report-history-record'),heading=node('header','report-history-record-heading'),badge=node('span','report-history-state',status(row));
+   heading.append(node('h3','',`#${row.id} · ${row.type}`),badge);
+   const meta=node('div','report-history-meta');meta.append(node('p','report-history-location',row.location||'位置待確認'),node('time','report-history-date',root.ReportProgress.time(row.createdAt)));
+   const body=node('div','report-history-body');body.append(node('p','report-history-description',row.description||'未補充說明'));
+   record.append(heading,meta,body);wrap.append(back,record);
+   if(row.photoUrl){const image=node('img','report-history-photo');image.alt='你的原通報照片';image.src=API_BASE_URL+row.photoUrl;image.onerror=()=>{const note=node('p','profile-privacy','照片暫時無法顯示，返回清單後可重試。');image.replaceWith(note);};body.append(image);}else body.append(node('p','report-history-no-photo','這則通報未附照片。'));
+   record.append(root.ReportProgress.render({stage:row.stage,updatedAt:row.updatedAt,messages:row.messages}));
    el('reportHistoryList').hidden=true;el('reportHistoryMore').hidden=true;wrap.hidden=false;el('reportHistoryMessage').textContent='';dialog.scrollTop=0;
   }catch(e){if(token===revision&&request===detailRequest)el('reportHistoryMessage').textContent=e.message;}
  }

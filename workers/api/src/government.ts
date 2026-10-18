@@ -51,19 +51,22 @@ export async function updateProgress(store:Database,id:number,actor:string,b:Rec
  const note=text(b,'internalNote',1000),message=text(b,'publicMessage',1000),reason=text(b,'reason',500);
  if(undo&&!reason)throw new HttpError(400,'correction_reason_required');
  if(!undo&&(typeof b.stage!=='string'||!stages.includes(b.stage)))throw new HttpError(400,'invalid_government_stage');
- const rows=await store.query(`SELECT r.id,coalesce(m.status,'active') AS status,gp.stage,gp.revision,gp.closed_by ${catalog} WHERE r.id=$1 AND coalesce(m.status,'active')<>'pending'`,[id]);
+ const rows=await store.query(`SELECT r.id,coalesce(m.status,'active') AS status,gp.stage,gp.revision,gp.closed_by,${latestModerationAction} AS "moderationAction" ${catalog} WHERE r.id=$1 AND coalesce(m.status,'active')<>'pending'`,[id]);
  if(!rows.length)throw new HttpError(404,'report_not_found');
  const previous=rows[0],old=String(previous.stage||'none');
  if(Number(previous.revision||0)!==b.revision)throw new HttpError(409,'government_revision_conflict');
  if(undo){if(old!=='closed'||previous.closed_by!==actor)throw new HttpError(409,'government_cannot_undo');}
- else if(previous.status!=='active'||old==='closed')throw new HttpError(409,'report_not_public');
+ else if((previous.status!=='active'&&!(previous.status==='resolved'&&previous.moderationAction==='owner_resolved'))||old==='closed')throw new HttpError(409,'report_not_public');
  else if(rank(b.stage)<rank(old)||b.stage===old&&!note&&!message)throw new HttpError(409,'government_stage_conflict');
  await store.query(`INSERT INTO report_moderation(report_id) SELECT id FROM report_catalog WHERE id=$1 ON CONFLICT DO NOTHING`,[id]);
  await store.query(`INSERT INTO government_report_progress(report_id) VALUES($1) ON CONFLICT DO NOTHING`,[id]);
  // Lock the existing moderation row before writing. Independent owner/community
  // resolution stays effective even if it arrives during closing/undoing a demo case.
  const changed=await store.query(`WITH locked AS (
-  UPDATE report_moderation SET updated_at=updated_at WHERE report_id=$1 AND ($8::boolean OR status='active') RETURNING report_id
+  UPDATE report_moderation m SET updated_at=m.updated_at WHERE m.report_id=$1 AND
+   ($8::boolean OR m.status='active' OR (m.status='resolved' AND
+    (SELECT e.action FROM report_moderation_events e WHERE e.report_id=m.report_id ORDER BY e.id DESC LIMIT 1)='owner_resolved'))
+   RETURNING m.report_id
  ), changed AS (
   UPDATE government_report_progress gp SET
    stage=CASE WHEN $8::boolean THEN gp.before_close ELSE $4 END,

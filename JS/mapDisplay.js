@@ -14,20 +14,20 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
     popupContent.innerHTML = '<small class="report-card-kicker">'+historyNote()+'</small><h3>'+escapeMapText(window.ReportPresentation?.displayType(type)||type)+'</h3><small class="report-age">'+escapeMapText(window.ReportPresentation?.age(moderation.createdAt)||'通報時間待確認')+'</small>'+imageHtml+
         '<p>'+(typeof description==='string' && description.trim() ? escapeMapText(description) : '未補充說明')+'</p>'+
         '<small class="report-resolution-count"></small>'+
-        (canResolve||moderation.canVote?'<button type="button" class="resolve-btn"></button><button type="button" class="resolve-cancel-btn" hidden>取消</button>':'<small class="report-owner-note">登入後可確認現場已解決。</small>')+
+        (canResolve||moderation.canVote?'<div class="report-resolution-actions"><button type="button" class="resolve-cancel-btn" hidden>取消</button><button type="button" class="resolve-btn"></button></div>':'<small class="report-owner-note">登入後可確認現場已解決。</small>')+
         '<p class="resolve-note" role="status" hidden></p>';
     if(window.ReportProgress&&moderation.progress){const progress=window.ReportProgress.render(moderation.progress);popupContent.querySelector('.report-resolution-count').before(progress);progress.querySelector('.report-progress-comments')?.addEventListener('toggle',()=>marker.getPopup?.()?.update?.());}
 
     // The server counts distinct accounts and archives atomically; a failed request
     // must never remove the marker or display a successful resolution.
-    const resolveBtn = popupContent.querySelector('.resolve-btn');
+    const resolveBtn = popupContent.querySelector('.resolve-btn'),actions=popupContent.querySelector('.report-resolution-actions');
     const cancelBtn=popupContent.querySelector('.resolve-cancel-btn'),resolveNote=popupContent.querySelector('.resolve-note');
     let confirming=false,votes=Number(moderation.resolutionVotes)||0,hasVoted=moderation.hasVoted===true;
     const threshold=Number(moderation.resolutionThreshold)||3;
     function resetControls(){
         popupContent.querySelector('.report-resolution-count').textContent=`已解決確認 ${votes} / ${threshold} 人・達標後下架並保留紀錄`;
         if(resolveBtn){resolveBtn.disabled=!canResolve&&hasVoted;resolveBtn.innerText=canResolve?'我已確認・下架自己的通報':hasVoted?'你已回報已解決':'現場已解決・我來確認';}
-        if(cancelBtn){cancelBtn.hidden=true;cancelBtn.disabled=false;}confirming=false;
+        if(cancelBtn){cancelBtn.hidden=true;cancelBtn.disabled=false;}if(actions)actions.dataset.confirming='false';confirming=false;
     }
     resetControls();
     cancelBtn?.addEventListener('click',()=>{resetControls();resolveNote.hidden=true;});
@@ -38,7 +38,7 @@ window.createBeautifulPopup = function(id, type, description, imageUrl, marker,c
         }
 
         if(!confirming){
-            confirming=true;resolveBtn.innerText=canResolve?'確認下架・保留紀錄':'確認現場已解決';cancelBtn.hidden=false;
+            confirming=true;if(actions)actions.dataset.confirming='true';resolveBtn.innerText=canResolve?'確認下架・保留紀錄':'確認現場已解決';cancelBtn.hidden=false;
             resolveNote.textContent=canResolve?'現場狀況已排除才下架；資料與照片會保留。':'請親自確認現場狀況已排除。每個帳號只能確認一次。';resolveNote.hidden=false;return;
         }
         {

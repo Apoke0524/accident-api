@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 function setup(owned=false,hasVoted=false){
     const controls=new Map(),requests=[];let removed=0,closed=0;
-    const control=selector=>{if(!controls.has(selector))controls.set(selector,{hidden:false,disabled:false,handlers:{},addEventListener(e,fn){this.handlers[e]=fn;}});return controls.get(selector);};
+    const control=selector=>{if(!controls.has(selector))controls.set(selector,{dataset:{},hidden:false,disabled:false,handlers:{},addEventListener(e,fn){this.handlers[e]=fn;}});return controls.get(selector);};
     const content={querySelector:control};
     const marker={on(){},remove(){removed++;}};
     const root={document:{createElement:()=>content},API_BASE_URL:'https://worker.test',AbortSignal,
@@ -30,7 +30,7 @@ test('failed or malformed results retain the report and allow retry; confirmed t
 });
 test('owners retain their direct resolution action even after voting; cancelled confirmation sends nothing',async()=>{
     const s=setup(true,true);assert.equal(s.control('.resolve-btn').disabled,false);
-    await s.click();s.control('.resolve-cancel-btn').handlers.click();assert.equal(s.requests.length,0);
+    await s.click();assert.equal(s.control('.resolve-cancel-btn').hidden,false);assert.equal(s.control('.report-resolution-actions').dataset.confirming,'true');s.control('.resolve-cancel-btn').handlers.click();assert.equal(s.requests.length,0);assert.equal(s.control('.resolve-cancel-btn').hidden,true);assert.equal(s.control('.report-resolution-actions').dataset.confirming,'false');
     await s.click();const action=s.click();assert.equal(s.requests[0].options.method,'DELETE');assert.doesNotMatch(s.requests[0].url,/votes/);
     s.requests[0].resolve(Response.json({status:'resolved',resolutionVotes:1,hasVoted:true}));await action;assert.equal(s.removed(),1);
 });

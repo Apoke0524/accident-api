@@ -1648,3 +1648,33 @@ body.route-navigation-active #enableVoiceBtn { display:none!important; }
 .report-progress-step:is(.is-complete,.is-current)::before{background:var(--progress-accent)}.report-progress-step.is-current{color:var(--progress-accent);font-weight:700}.report-progress-step.is-current .report-progress-dot{border-color:var(--progress-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--progress-accent) 16%,transparent)}
 .report-progress .report-progress-time{font-size:11px;margin:12px 0 0;text-align:right}.report-progress-empty{font-size:12px;color:var(--dialog-muted,#637987);text-align:center;margin:0}.report-progress-comments summary{font-size:12px;font-weight:500}.report-progress-comments{margin-top:12px}
 @media(prefers-color-scheme:dark){.report-progress{--progress-accent:#8ed3c6;--progress-line:#506675}.report-card .report-progress-dot{background:var(--night-surface,#1e2934)}}
+
+/* Resolution confirmation uses a deliberate action row in both themes. */
+.report-resolution-actions{display:flex;gap:8px;align-items:stretch;margin-top:12px}
+.report-resolution-actions :is(.resolve-btn,.resolve-cancel-btn){box-sizing:border-box;min-height:44px;margin:0;padding:10px 12px;border:1px solid #d3dee6;border-radius:11px;font:600 13px/1.5 system-ui,sans-serif;cursor:pointer}
+.report-resolution-actions .resolve-btn{flex:1;min-width:0;width:auto;background:#f1f5f8;color:#28465c}
+.report-resolution-actions .resolve-cancel-btn{flex:0 0 auto;min-width:62px;background:transparent;color:#566d7e}
+.report-resolution-actions [hidden]{display:none}
+.report-resolution-actions[data-confirming=true] .resolve-btn{background:#b53b49;border-color:#b53b49;color:white}
+.report-resolution-actions button:focus-visible{outline:2px solid #3d819c;outline-offset:3px}
+.report-resolution-actions button:disabled{opacity:.55;cursor:wait}
+.report-card .resolve-note{margin:10px 0 0;font-size:12px;line-height:1.6;color:#647b8b}
+@media(prefers-color-scheme:dark){.report-resolution-actions :is(.resolve-btn,.resolve-cancel-btn){border-color:#526777}.report-resolution-actions .resolve-btn{background:#304451;color:#edf3f8}.report-resolution-actions .resolve-cancel-btn{background:transparent;color:#c2d0d9}.report-resolution-actions[data-confirming=true] .resolve-btn{background:#a84454;border-color:#a84454;color:#fff}.report-card .resolve-note{color:#bbcad4}}
+/* Private report history groups facts and progress into one readable record. */
+#reportHistoryDialog{padding:28px;outline:none}
+#reportHistoryDialog h2{margin:8px 52px 20px 0}
+#reportHistoryMessage:empty{display:none}
+#reportHistoryDetail .report-history-back{display:inline-flex;align-items:center;width:auto;min-height:40px;margin:0 0 16px;padding:8px 12px;border:1px solid var(--dialog-border);border-radius:10px;background:transparent;color:var(--dialog-muted);font:500 13px/1.5 system-ui;cursor:pointer}
+.report-history-record{padding:20px;border:1px solid var(--dialog-border);border-radius:18px;background:var(--dialog-field);color:var(--dialog-text)}
+.report-history-record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#reportHistoryDetail .report-history-record-heading h3{margin:0;font-size:20px;line-height:1.4}
+.report-history-record .report-history-state{display:inline-flex;align-items:center;flex-shrink:0;margin:0;padding:5px 10px;border:1px solid var(--dialog-border);border-radius:30px;background:var(--dialog-surface);color:var(--dialog-muted);font-size:12px;line-height:1.5}
+.report-history-meta{display:grid;gap:6px;padding:16px 0;margin-bottom:16px;border-bottom:1px solid var(--dialog-border)}
+.report-history-meta .report-history-location{margin:0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.report-history-date{font-size:12px;color:var(--dialog-muted)}
+.report-history-body .report-history-description{margin:0 0 16px;font-size:14px;line-height:1.8}
+.report-history-no-photo{margin:0;padding:18px 12px;text-align:center;border:1px dashed var(--dialog-border);border-radius:12px;background:var(--dialog-surface);color:var(--dialog-muted);font-size:13px;line-height:1.6}
+.report-history-record .report-history-photo{margin:0}
+.report-history-record .report-progress{margin:20px 0 0;border:0;border-top:1px solid var(--dialog-border);border-radius:0;padding:18px 0 0}
+.report-history-back:focus-visible{outline:2px solid var(--dialog-accent);outline-offset:3px}
+@media(max-width:480px){#reportHistoryDialog{padding:22px 18px}#reportHistoryDialog h2{font-size:23px;margin-top:6px}.report-history-record{padding:16px}#reportHistoryDetail .report-history-record-heading h3{font-size:18px}.report-history-record .report-history-state{font-size:11px;padding:4px 8px}.report-history-meta{padding:14px 0}.report-history-record .report-progress-label{font-size:12px}}
