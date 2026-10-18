@@ -250,7 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
             window.notifyUser?.(pending?'通報已送出，審核後才會顯示在地圖。':'通報成功，感謝你分享道路狀況。');
             // Read the authoritative public inventory. Pending reports must never
             // be injected into the routing or warning datasets optimistically.
-            void loadUserReports().then(()=>{
+            void (window.invalidatePublicReports?window.invalidatePublicReports():loadUserReports()).then(()=>{
                 if(pending)return;
                 const marker=window.userReportLayer?.getLayers?.().find(item=>item.reportId===savedReport.id);
                 if(!marker)return;

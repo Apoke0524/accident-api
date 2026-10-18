@@ -38,6 +38,17 @@
         if(value)el('routeEmissionMethod').textContent='採用'+value.source+' '+value.kmL+' km/L；距離 ÷ 油耗 × 2.3210 kg CO₂e/L。汽油使用端估算，不含製造、燃料上游排放或額外怠速；實際油耗依路況不同。';}
     root.FuelEconomy?.ready.then(()=>{if(routePlan){renderChoices();choose(selectedRoute,preference,false);}});
     root.addEventListener?.('fuel-preferences-changed',()=>{if(routePlan){renderChoices();choose(selectedRoute,preference,false);}});
+    root.addEventListener?.('reports-updated',()=>{
+        if(!routePlan||routeRequest||!root.routingReportsReady)return;
+        try{
+            root.RoutePlanning.refresh(routePlan,root.routingHistory,root.routingReports);
+            // Active guidance retains its chosen path even when comparison ranks change.
+            if(active&&selectedRoute&&!routePlan.choices.some(c=>c.route===selectedRoute))routePlan.choices.push({route:selectedRoute,roles:[{preference,label:'導航中'}]});
+            renderChoices();
+            if(!active)choose(routePlan.selection[preference],preference,false);
+            for(const button of el('routeChoices').children)button.setAttribute('aria-pressed',String(button.dataset.routeId===selectedRoute?.id));
+        }catch{message('通報比較暫時無法更新，保留目前路線。',true);}
+    });
     function sources() {
         root.pruneExpiredReports?.();
         if(!Array.isArray(root.routingHistory)||!Array.isArray(root.routingReports)||!root.routingReportsReady)throw Error('歷史資料或通報尚未完整載入，請更新資料後重試。');
@@ -134,6 +145,7 @@
             const snapshot=sources();
             const result=await root.RoutePlanning.plan({origin,destination,...snapshot,signal:controller.signal,request:services.routeCandidates});
             if(revision!==routeRevision)return;
+            if(root.routingReportsReady)root.RoutePlanning.refresh(result,root.routingHistory,root.routingReports);
             routePlan=result;renderChoices();planningFeedback(false);choose(result.selection[preference],preference,!replanning);
             const same=result.choices.length===1?'三種偏好目前找到同一路徑。':'';
             message([same,...result.warnings].filter(Boolean).join(' ')||'依沿線資料比較，請選擇路線。');

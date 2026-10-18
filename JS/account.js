@@ -27,6 +27,7 @@
         const initial=[...(user?.name||'人').trim()][0]?.toUpperCase()||'人';
         el('accountInitial').textContent=initial;el('profileInitial').textContent=initial;
         root.refreshModerationAccess?.(user);
+        root.refreshReportHistoryAccess?.(user);
     }
     async function request(path,options={}){
         const response=await fetch(API_BASE_URL+path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(25000),...options});

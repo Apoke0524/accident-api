@@ -11,7 +11,8 @@ export interface AuthService {
     handler(request:Request):Promise<Response>;
     api:{getSession(context:{headers:Headers;query?:{disableCookieCache:boolean}}):Promise<Identity|null>};
 }
-export type AuthFactory=(env:Env,request:Request,store:Database,options?:{verifiedSignup:boolean})=>AuthService;
+export interface AuthOptions {verifiedSignup?:boolean;government?:boolean}
+export type AuthFactory=(env:Env,request:Request,store:Database,options?:AuthOptions)=>AuthService;
 export async function passwordInput(password:string):Promise<string> {
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(password));
     return btoa(String.fromCharCode(...new Uint8Array(digest)));
@@ -51,20 +52,22 @@ export const createAuth:AuthFactory=(env,request,store,options)=>{
     if(!env.AUTH_SECRET||env.AUTH_SECRET.length<32||!env.DATABASE_URL)throw new HttpError(503,'auth_not_configured');
     return createAuthWithDatabase(env,request,store,drizzle(neon(env.DATABASE_URL)),fetch,options);
 };
-export function createAuthWithDatabase(env:Env,request:Request,store:Database,database:Parameters<typeof drizzleAdapter>[0],mailFetch:typeof fetch=fetch,options?:{verifiedSignup:boolean}):AuthService {
+export function createAuthWithDatabase(env:Env,request:Request,store:Database,database:Parameters<typeof drizzleAdapter>[0],mailFetch:typeof fetch=fetch,options?:AuthOptions):AuthService {
     if(!env.AUTH_SECRET||env.AUTH_SECRET.length<32)throw new HttpError(503,'auth_not_configured');
     const origins=authOrigins(env,request);
     // Vercel's exact-host rewrite keeps cookies first-party. Never accept arbitrary forwarded hosts.
     const forwarded=request.headers.get('X-Forwarded-Host');
     const origin=forwarded&&origins.includes('https://'+forwarded)?'https://'+forwarded:new URL(request.url).origin;
-    const mail=authMailEnabled(env);
+    const government=options?.government===true,mail=!government&&authMailEnabled(env);
     const emailLink=(kind:string,token:string)=>origin+'/#'+kind+'='+encodeURIComponent(token);
     const auth=betterAuth({
-        appName:'機車安全預警',baseURL:origin,basePath:'/api/auth',secret:env.AUTH_SECRET,
+        appName:government?'通報示範管理':'機車安全預警',baseURL:origin,basePath:'/api/auth',secret:government?env.AUTH_SECRET+':government-demo':env.AUTH_SECRET,
         database:drizzleAdapter(database,{provider:'pg',schema}),
         trustedOrigins:origins,
-        databaseHooks:{user:{create:{before:async(user,context)=>options?.verifiedSignup&&context?.path==='/sign-up/email'?{data:{...user,emailVerified:true}}:undefined}}},
-        emailAndPassword:{enabled:true,minPasswordLength:8,maxPasswordLength:128,
+        databaseHooks:{user:{create:{before:async(user,context)=>options?.verifiedSignup&&context?.path==='/sign-up/email'?{data:{...user,emailVerified:true}}:undefined}},
+            // Better Auth's rememberMe:false otherwise uses a fixed 24-hour expiry.
+            session:{create:{before:async(session)=>government?{data:{...session,expiresAt:new Date(Date.now()+8*3600_000)}}:undefined}}},
+        emailAndPassword:{enabled:true,disableSignUp:government,minPasswordLength:8,maxPasswordLength:128,
             requireEmailVerification:false,autoSignIn:true,password:passwordFunctions(store),
             resetPasswordTokenExpiresIn:900,revokeSessionsOnPasswordReset:true,
             ...(mail?{sendResetPassword:async({user,token}:{user:{id:string;email:string};token:string})=>{
@@ -85,13 +88,13 @@ export function createAuthWithDatabase(env:Env,request:Request,store:Database,da
                     throw error;
                 }
             }}}:{}),
-        socialProviders:env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET?{
+        socialProviders:!government&&env.GOOGLE_CLIENT_ID&&env.GOOGLE_CLIENT_SECRET?{
             google:{clientId:env.GOOGLE_CLIENT_ID,clientSecret:env.GOOGLE_CLIENT_SECRET}
         }:{},
         account:{accountLinking:{enabled:false},encryptOAuthTokens:true},
-        session:{expiresIn:7*24*3600,updateAge:24*3600,cookieCache:{enabled:false}},
-        advanced:{useSecureCookies:origin.startsWith('https:'),cookiePrefix:'accident',
-            defaultCookieAttributes:{httpOnly:true,sameSite:'lax',path:'/'},
+        session:{expiresIn:government?8*3600:7*24*3600,updateAge:government?3600:24*3600,cookieCache:{enabled:false}},
+        advanced:{useSecureCookies:origin.startsWith('https:'),cookiePrefix:government?'accident-government':'accident',
+            defaultCookieAttributes:{httpOnly:true,sameSite:'lax',path:government?'/api/government':'/'},
             ipAddress:{ipAddressHeaders:['cf-connecting-ip']}},
         rateLimit:{enabled:true,window:60,max:60,customStorage:{consume:(key,rule)=>consumeLimit(store,key,rule)},
             customRules:{'/sign-in/email':{window:600,max:10},'/sign-up/email':{window:900,max:5},

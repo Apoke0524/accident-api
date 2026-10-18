@@ -199,7 +199,7 @@
                 <details class="inline-help help-row"><summary>油耗來源與使用方式</summary><div class="help-content"><p id="profileFuelEvidence">請依車身或手冊的型式確認，不由車齡自動套用。</p><p>實測油耗＝行駛公里數 ÷ 加油公升數；填寫後優先使用此數值。官方測試值通常比實際行車油耗高。</p><p>油耗用於估算路線與騎乘碳排。這些設定只供你的帳號使用，不會顯示在公開通報上。</p></div></details>
             </fieldset>
             <p id="profileMessage" role="status" aria-live="polite"></p><button id="saveProfileBtn" class="auth-primary" type="submit">儲存設定</button>
-        </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="restartGuideBtn" type="button" class="ride-secondary">再看一次使用導覽</button><button id="moderationBtn" type="button" hidden>管理通報</button>
+        </form><button id="rideHistoryBtn" type="button" class="ride-secondary" hidden>騎乘紀錄</button><button id="reportHistoryBtn" type="button" class="ride-secondary" hidden>通報歷史</button><button id="restartGuideBtn" type="button" class="ride-secondary">再看一次使用導覽</button>
         <div id="accountSecuritySection" class="account-security" hidden><p id="accountSecurityStatus" role="status"></p><div class="account-security-actions"><button id="sendEmailVerificationBtn" type="button" hidden>寄送驗證信</button><button id="accountResetPasswordBtn" type="button" hidden>重設密碼</button></div></div>
         <div class="account-footer"><span>帳號資料僅供本人使用。</span><button id="logoutBtn" type="button">登出</button></div>
     </dialog>
@@ -219,10 +219,12 @@
         <form id="generationForm"><div class="generation-scroll"><fieldset id="generationChoices" aria-label="車款世代"></fieldset></div><p class="generation-footnote">年份與照片僅供辨認；車齡可能與出廠年份不同。</p><button id="generationConfirm" type="submit" class="auth-primary">確認並繼續儲存</button></form>
         <button id="generationLater" type="button" class="generation-later">不確定，稍後設定</button>
     </dialog>
-    <dialog id="moderationDialog" class="map-dialog" aria-labelledby="moderationTitle">
-        <div class="dialog-heading"><div><p class="dialog-kicker">授權管理</p><h2 id="moderationTitle">通報管理</h2></div><button type="button" class="dialog-close" data-close-dialog="moderationDialog" aria-label="關閉通報管理">×</button></div>
-        <p class="legend-note">下架會保留紀錄與照片；恢復後重新計算已解決票數。</p>
-        <p id="moderationMessage" role="status"></p><div id="moderationList"></div>
+
+    <dialog id="reportHistoryDialog" class="map-dialog ride-dialog" aria-labelledby="reportHistoryTitle">
+        <button id="reportHistoryClose" class="dialog-close account-close" type="button" aria-label="關閉通報歷史">×</button>
+        <p class="dialog-kicker">你分享的道路資訊</p><h2 id="reportHistoryTitle">通報歷史</h2>
+        <p id="reportHistoryMessage" role="status"></p><div id="reportHistoryList"></div><button id="reportHistoryMore" class="ride-secondary" type="button" hidden>載入更多</button>
+        <div id="reportHistoryDetail" hidden></div>
     </dialog>
     <button id="reportBtn" class="top-left-report-icon-btn" title="民眾通報" aria-label="民眾通報"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v11H10l-5 4V5Z"/><path d="M9 9h6M9 12h4"/></svg><span>通報</span></button>
 
@@ -363,6 +365,7 @@
     <div id="appNotice" class="app-notice" role="status" hidden></div>
     <script src="JS/uiFeedback.js"></script>
     <script src="JS/reportPresentation.js"></script>
+    <script src="JS/reportProgress.js"></script>
     <script src="JS/accidentData.js"></script>
     <script src="JS/routeRisk.js"></script>
     <script src="JS/routePlanning.js"></script>
@@ -390,8 +393,8 @@
     <script src="JS/fuelEconomy.js"></script>
     <script src="JS/avatarProcessing.js"></script>
     <script src="JS/account.js"></script>
+    <script src="JS/reportHistory.js"></script>
     <script src="JS/accountSecurity.js"></script>
-    <script src="JS/moderation.js"></script>
     <dialog id="onboardingDialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDescription">
         <div id="onboardingSpotlight" aria-hidden="true"></div>
         <section id="onboardingCard">
