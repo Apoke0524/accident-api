@@ -4,7 +4,8 @@ function app(reply,now=()=>Date.now()) {
  const events={},intervals=[],element={dataset:{},style:{visibility:'hidden'},addEventListener(){},value:'all'},layer={entries:[],getLayers(){return this.entries;},removeLayer(marker){this.entries=this.entries.filter(m=>m!==marker);},addTo(){return this;}};
  const presentation=require('../JS/reportPresentation.js');
  const window={ReportPresentation:{...presentation,expired:report=>presentation.expired(report,now()),historical:report=>presentation.historical(report,now())},createReportLayer:()=>layer,replaceMapMarkers(){layer.entries=[];},reportMarkerIcon:report=>({historical:presentation.historical(report,now())}),createBeautifulPopup(){const details={open:false};return {details,querySelector:()=>details};},dispatchEvent(event){events[event.type]?.();}};
- const context={window,document:{visibilityState:'visible',getElementById:()=>element,addEventListener(key,fn){events[key]=fn;}},map:{on(){}},L:{divIcon(){},marker:(_,options)=>({options,bindPopup(popup){this.popup=popup;return this;},setPopupContent(popup){this.popup=popup;return this;},getPopup(){return {getContent:()=>this.popup};},isPopupOpen(){return Boolean(this.open);},openPopup(){this.open=true;},bindTooltip(){return this;},setIcon(icon){this.options.icon=icon;},addTo(group){group.entries.push(this);return this;}})},API_BASE_URL:'https://fixture.invalid',AbortSignal,Event,setInterval:fn=>intervals.push(fn),console:{warn(){}},fetch:async()=>{const value=typeof reply==='function'?await reply():reply;if(value instanceof Error)throw value;return Response.json(value);}};
+ window.ReportDialog={bind(marker,card){marker.reportCard=card;},open(marker){marker.open=true;},close(marker){marker.open=false;},isOpen:marker=>Boolean(marker.open)};
+ const context={window,document:{visibilityState:'visible',getElementById:()=>element,addEventListener(key,fn){events[key]=fn;}},map:{on(){}},L:{divIcon(){},marker:(_,options)=>({options,bindTooltip(){return this;},setIcon(icon){this.options.icon=icon;},addTo(group){group.entries.push(this);return this;}})},API_BASE_URL:'https://fixture.invalid',AbortSignal,Event,setInterval:fn=>intervals.push(fn),console:{warn(){}},fetch:async()=>{const value=typeof reply==='function'?await reply():reply;if(value instanceof Error)throw value;return Response.json(value);}};
  vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/../JS/accidentData.js','utf8'),context);
  return {window,layer,element,events,intervals,load:()=>vm.runInContext('loadUserReports()',context)};
 }
@@ -45,8 +46,9 @@ test('refresh failure preserves last successful map instead of false zero and co
 
 test('progress refresh preserves an open map card and its expanded comments',async()=>{
  let reply=[{id:1,latitude:22.73,longitude:120.3,createdAt:new Date().toISOString(),progress:{stage:'accepted'}}];
- const scene=app(()=>reply);await scene.load();const marker=scene.layer.entries[0],oldPopup=marker.popup;marker.openPopup();oldPopup.details.open=true;
- reply=[{...reply[0],progress:{stage:'processing'}}];await scene.load();assert.equal(scene.layer.entries[0],marker);assert.equal(marker.isPopupOpen(),true);assert.notEqual(marker.popup,oldPopup);assert.equal(marker.popup.details.open,true);
+ const scene=app(()=>reply);await scene.load();const marker=scene.layer.entries[0],oldCard=marker.reportCard;scene.window.ReportDialog.open(marker);oldCard.details.open=true;
+ reply=[{...reply[0],progress:{stage:'processing'}}];await scene.load();assert.equal(scene.layer.entries[0],marker);assert.equal(scene.window.ReportDialog.isOpen(marker),true);assert.notEqual(marker.reportCard,oldCard);assert.equal(marker.reportCard.details.open,true);
+ reply=[];await scene.load();assert.equal(scene.window.ReportDialog.isOpen(marker),false);
 });
 test('one-minute report polling stays off on login and refreshes on return to a visible map',async()=>{
  let requests=0;const scene=app(()=>{requests++;return [];});scene.intervals[0]();assert.equal(requests,0);
