@@ -2,6 +2,7 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
+    <meta name="application-version" content="v3.0.0">
     <meta name="color-scheme" content="only light">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>機車安全預警導航</title>
@@ -84,13 +85,14 @@
         <button id="routeDetailsToggle" type="button" aria-expanded="false" aria-haspopup="dialog" aria-controls="routeInfoDialog">詳情</button>
         <button id="routeChangeOriginBtn" class="route-secondary" type="button" hidden>更換起點</button>
         <p class="route-note">A1、A2 與通報為資料筆數，非事故機率或安全保證。</p>
-        <details class="route-method"><summary>路線與資料說明</summary><p>機車路由試行中，仍須依現場標誌行駛。以沿線 30 公尺內資料比较有限候選；無法辨識平行道路或不同車道。歷史期間不完整，通報不自動過期。</p></details>
+        <details class="route-method"><summary>路線與資料說明</summary><p>平衡最多比最快多 20% 時間，安全優先最多多 50%。兩者依序比較 A1、民眾通報、A2 筆數；筆數相同時選較快的路線，同一路線合併顯示。</p><p>機車路由試行中，仍須依現場標誌行駛。以沿線 30 公尺內資料比較有限候選；無法辨識平行道路或不同車道。歷史期間不完整，通報不自動過期。</p></details>
         <a id="googleDirections" target="_blank" rel="noopener noreferrer">Google Maps 機車路線 ↗</a>
     </section>
     <dialog id="routeInfoDialog" class="map-dialog route-info-dialog" aria-labelledby="routeInfoTitle">
         <div class="dialog-heading"><h2 id="routeInfoTitle">路線詳情</h2><button id="routeInfoClose" type="button" class="dialog-close" aria-label="關閉路線詳情">×</button></div>
         <p id="routeInfoSummary"></p><p id="routeInfoCarbon"></p>
         <p class="route-note">A1、A2 與通報是沿線資料筆數，非事故機率或安全保證。以沿線 30 公尺內資料比較候選，請依現場標誌行駛。</p>
+        <details class="route-method"><summary>路線比較方式</summary><p>平衡最多比最快多 20% 時間，安全優先最多多 50%。兩者依序比較 A1、民眾通報、A2 筆數；筆數相同時選較快的路線，同一路線合併顯示。</p></details>
         <button id="routeInfoChangeOrigin" type="button" class="ride-secondary">更換起點</button>
         <a id="routeInfoGoogle" target="_blank" rel="noopener noreferrer">Google Maps 機車路線 ↗</a>
     </dialog>

@@ -28,7 +28,7 @@ test('degenerate segments work, invalid geometry and invalid weights fail explic
  assert.equal(risk.segmentDistanceM([120,22],[120,22],[120,22]),0);
  assert.throws(()=>risk.exposure([[NaN,22],[120,22]],[]));assert.throws(()=>risk.exposure(route,[],{weights:{A1:-1,A2:1,report:8}}));
 });
-test('fastest ignores hazard weights; safe is within inclusive 1.5 cap; balanced stays between',()=>{
+test('fastest ignores hazard weights; balanced and safe include their 1.2 and 1.5 boundaries',()=>{
  const input=[{id:'fast',duration:100,weightedExposure:100,counts:{A1:3,A2:2,report:0}},{id:'middle',duration:120,weightedExposure:2,counts:{A1:0,A2:2,report:0}},{id:'safe',duration:150,weightedExposure:0,counts:{A1:0,A2:0,report:0}}];
  const selected=risk.selectCandidates(input);assert.equal(selected.fastest.id,'fast');assert.equal(selected.safe.id,'safe');assert.equal(selected.balanced.id,'middle');assert.equal(selected.globallyOptimal,false);
 });
@@ -41,4 +41,4 @@ test('empty, same-route and invalid ETA candidates are explicit rather than thre
  assert.throws(()=>risk.selectCandidates([{...c,duration:0}]));assert.throws(()=>risk.selectCandidates([c,c]));
 });
 
-test('balanced A1 priority applies before the intermediate-time preference',()=>{const candidates=[{id:'fast',duration:330,weightedExposure:37,counts:{A1:2,A2:21,report:0}},{id:'safe',duration:366,weightedExposure:31,counts:{A1:2,A2:15,report:0}},{id:'middle',duration:336,weightedExposure:47,counts:{A1:4,A2:15,report:0}}];const s=risk.selectCandidates(candidates);assert.equal(s.balanced.counts.A1,2);assert.notEqual(s.balanced.id,'middle');candidates.push({id:'low-a1',duration:380,weightedExposure:35,counts:{A1:1,A2:27,report:0}});assert.equal(risk.selectCandidates(candidates).balanced.id,'low-a1');});
+test('balanced still rejects the higher-A1 screenshot route and prioritizes A1 inside its budget',()=>{const candidates=[{id:'fast',duration:330,weightedExposure:37,counts:{A1:2,A2:21,report:0}},{id:'safe',duration:366,weightedExposure:31,counts:{A1:2,A2:15,report:0}},{id:'middle',duration:336,weightedExposure:47,counts:{A1:4,A2:15,report:0}}];const s=risk.selectCandidates(candidates);assert.equal(s.balanced.counts.A1,2);assert.notEqual(s.balanced.id,'middle');candidates.push({id:'low-a1',duration:380,weightedExposure:35,counts:{A1:1,A2:27,report:0}});assert.equal(risk.selectCandidates(candidates).balanced.id,'low-a1');});

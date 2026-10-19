@@ -1,6 +1,6 @@
 /* Shared candidate comparison; proximity is provisional, not a road/lane match. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RouteRisk=api;})(typeof window==='undefined'?globalThis:window,function(){
-const provisional=Object.freeze({radiusM:30,weights:Object.freeze({A1:8,A2:1,report:8}),safeTimeRatio:1.5});
+const provisional=Object.freeze({radiusM:30,weights:Object.freeze({A1:8,A2:1,report:8}),balancedTimeRatio:1.2,safeTimeRatio:1.5});
 function point(p){return Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(v=>typeof v==='number'&&Number.isFinite(v))&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;}
 function coordinate(v,limit){if(!['number','string'].includes(typeof v)||String(v).trim()==='')return null;const n=Number(v);return Number.isFinite(n)&&Math.abs(n)<=limit?n:null;}
 function sources(history,reports=[]){
@@ -51,25 +51,24 @@ function exposure(coordinates,riskPoints,{radiusM=provisional.radiusM,weights=pr
  }
  return {counts,matched,weightedExposure:counts.A1*weights.A1+counts.A2*weights.A2+counts.report*weights.report,countUnit:'資料筆數',method:'near-polyline-provisional',roadMatched:false};
 }
-function selectCandidates(candidates,{safeTimeRatio=provisional.safeTimeRatio}={}){
- if(!Number.isFinite(safeTimeRatio)||safeTimeRatio<1)throw Error('invalid_time_ratio');
+function selectCandidates(candidates,{balancedTimeRatio=provisional.balancedTimeRatio,safeTimeRatio=provisional.safeTimeRatio}={}){
+ if(!Number.isFinite(balancedTimeRatio)||!Number.isFinite(safeTimeRatio)||balancedTimeRatio<1||safeTimeRatio<balancedTimeRatio)throw Error('invalid_time_ratio');
  if(!Array.isArray(candidates)||!candidates.length)return {status:'no_candidates',fastest:null,safe:null,balanced:null};
- const ids=new Set();
- for(const c of candidates){if(!c||typeof c.id!=='string'||ids.has(c.id)||!Number.isFinite(c.duration)||c.duration<=0||!Number.isFinite(c.weightedExposure)||c.weightedExposure<0)throw Error('invalid_candidate');ids.add(c.id);}
+ const ids=new Set(),withCounts=candidates.some(c=>c?.counts!==undefined);
+ for(const c of candidates){if(!c||typeof c.id!=='string'||ids.has(c.id)||!Number.isFinite(c.duration)||c.duration<=0||!Number.isFinite(c.weightedExposure)||c.weightedExposure<0||withCounts&&['A1','report','A2'].some(k=>!Number.isSafeInteger(c.counts?.[k])||c.counts[k]<0))throw Error('invalid_candidate');ids.add(c.id);}
  const fastest=[...candidates].sort((a,b)=>a.duration-b.duration||a.id.localeCompare(b.id))[0];
- const limit=fastest.duration*safeTimeRatio,rank=(a,b)=>a.weightedExposure-b.weightedExposure||a.duration-b.duration||a.id.localeCompare(b.id);
- const best=[...candidates].sort(rank)[0],allowed=candidates.filter(c=>c.duration<=limit);
+ // Both preferences use the same priorities; only their detour budgets differ.
+ // A quicker route wins ties, so extra travel without fewer records is not rewarded.
+ // Aggregate-only research callers retain their existing weighted comparison.
+ const rank=(a,b)=>(withCounts?a.counts.A1-b.counts.A1||a.counts.report-b.counts.report||a.counts.A2-b.counts.A2:a.weightedExposure-b.weightedExposure)||a.duration-b.duration||a.id.localeCompare(b.id);
+ const limit=fastest.duration*safeTimeRatio,balancedLimit=fastest.duration*balancedTimeRatio;
+ const within=cap=>c=>c.duration<=cap+Number.EPSILON*Math.max(1,cap)*4;
+ const best=[...candidates].sort(rank)[0],allowed=candidates.filter(within(limit));
  const safe=[...allowed].sort(rank)[0];
- // Apply the PRD's A1 priority before preferring an intermediate travel time.
- const minA1=Math.min(...allowed.map(c=>c.counts?.A1||0));
- const fewerA1=allowed.filter(c=>(c.counts?.A1||0)===minA1);
- const minReports=Math.min(...fewerA1.map(c=>c.counts?.report||0));
- const eligible=fewerA1.filter(c=>(c.counts?.report||0)===minReports);
- const between=eligible.filter(c=>c.duration>fastest.duration&&c.duration<safe.duration);
- const balanced=[...(between.length?between:eligible)].sort((a,b)=>
-  Math.abs(a.duration-(fastest.duration+safe.duration)/2)-Math.abs(b.duration-(fastest.duration+safe.duration)/2)||rank(a,b))[0];
- return {status:best.duration>limit?'better_exposure_over_limit':'within_limit',fastest,safe,balanced,timeLimitSeconds:limit,
-  overLimitOption:best.duration>limit?best:null,requiresUserChoice:best.duration>limit,
+ const balanced=[...candidates.filter(within(balancedLimit))].sort(rank)[0];
+ const overLimit=!within(limit)(best);
+ return {status:overLimit?'better_exposure_over_limit':'within_limit',fastest,safe,balanced,timeLimitSeconds:limit,balancedTimeLimitSeconds:balancedLimit,
+  overLimitOption:overLimit?best:null,requiresUserChoice:overLimit,
   candidateCount:candidates.length,searchCoverage:'sampled-candidates-only',globallyOptimal:false};
 }
 function uniqueRoutes(candidates){

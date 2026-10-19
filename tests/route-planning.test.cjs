@@ -3,7 +3,12 @@ const planning=require('../JS/routePlanning.js'),risk=require('../JS/routeRisk.j
 const root=path.join(__dirname,'..'),snapshot=JSON.parse(fs.readFileSync(path.join(root,'docs/v2/route-probe-results.json')));
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'data/manifest.json'))),history=JSON.parse(fs.readFileSync(path.join(root,'data',manifest.file)));
 const endpoints={origin:{lat:22.639,lng:120.3028},destination:{lat:22.6512,lng:120.3494}};
-test('app comparison reproduces public routes, cap, record counts and same-path grouping',async()=>{
+test('app comparison applies separate budgets to frozen public routes and preserves record counts',async()=>{
+ const expected={
+  'nuk-nanzi':['baseline-0','baseline-0','baseline-0'],
+  'zuoying-kaohsiung':['baseline-1','baseline-1','baseline-1'],
+  'kaohsiung-chengcing':['baseline-2','baseline-0','avoid-0']
+ };
  for(const item of snapshot.results){
   const calls=[];
   const result=await planning.plan({...endpoints,history,reports:[],pause:async()=>{},request:async(_,__,excluded)=>{
@@ -11,12 +16,13 @@ test('app comparison reproduces public routes, cap, record counts and same-path 
   }});
   assert.equal(result.selection.fastest.duration,item.selection.fastest.duration);
   assert.equal(result.selection.safe.duration,item.selection.safe.duration);
-  assert.equal(result.selection.balanced.counts.A1,Math.min(...result.routes.filter(r=>r.duration<=result.selection.fastest.duration*1.5).map(r=>r.counts.A1)));
+  assert.deepEqual(['fastest','balanced','safe'].map(k=>result.selection[k].id),expected[item.id]);
+  assert.ok(result.selection.balanced.duration<=result.selection.fastest.duration*1.2);
   assert.deepEqual(result.selection.safe.counts,item.selection.safe.counts);
   assert.ok(result.selection.safe.duration<=result.selection.fastest.duration*1.5);
   assert.ok(calls.length<=2);assert.ok(calls[1]?.length<=8);
   assert.equal(result.legalNetworkVerified,false);
-  if(item.id==='nuk-nanzi')assert.equal(result.choices.length,1);
+  assert.equal(result.choices.length,item.id==='kaohsiung-chengcing'?3:1);
  }
 });
 const route=(duration,lat,id)=>({id,duration,distance:1000,coordinates:[[120.3,lat],[120.31,lat]]});
