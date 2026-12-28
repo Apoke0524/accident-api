@@ -136,4 +136,4 @@ GitHub Actions 執行 Java、前端與 Worker 回歸，以及型別、建置、�
 
 ## 聯絡
 
-產品與服務聯絡：**accidentapi.notify@gmail.com**。請勿透過郵件或 GitHub Issues 提供密碼、API 金鑰或私人完整行程資料。
+產品與服務聯絡：**accidentapi.notify@gmail.com**。
